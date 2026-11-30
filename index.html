@@ -933,7 +933,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Nov 30 07:23';
+const BUILD='Nov 30 08:03';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -5610,7 +5610,7 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
     if(r.area){y-=4;pg.drawText('INSPECTED AREA',{x:M,y,size:10,font:helvB,color:INK});y-=15;
       wrap(r.area,helv,10.5,W-M*2).forEach(ln=>{pg.drawText(ln,{x:M,y,size:10.5,font:helv,color:INK});y-=14;});}
     // ---- photos: keep each one's real shape, and make them as large as the page allows ----
-    const gap=10, availW=W-M*2, footH=22, bottom=M+footH;
+    const gap=10, availW=W-M*2, footH=22, bottom=M+footH, photoFloor=bottom+22;   // keep a clear gap above the footer
     const secs=[];
     if(r.beforeImg&&r.beforeImg.length)secs.push(['BEFORE',r.beforeImg]);
     if(r.afterImg&&r.afterImg.length)secs.push(['AFTER',r.afterImg]);
@@ -5636,9 +5636,9 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
     if(secs.length===1){   // only before or only after: let it use the full width
       const [label,imgs]=secs[0],top=y-6,headH=16;
       pg.drawText(label,{x:M,y:top-11,size:10,font:helvB,color:INK});
-      place(imgs,M,top-headH,availW,top-headH-bottom);
+      place(imgs,M,top-headH,availW,top-headH-photoFloor);
     }else if(secs.length){   // before | after as two balanced columns, each using the full height
-      const colW=(availW-gap)/2,top=y-6,headH=16,band=top-headH-bottom;
+      const colW=(availW-gap)/2,top=y-6,headH=16,band=top-headH-photoFloor;
       pg.drawText('BEFORE',{x:M,y:top-11,size:10,font:helvB,color:INK});
       pg.drawText('AFTER',{x:M+colW+gap,y:top-11,size:10,font:helvB,color:INK});
       place(r.beforeImg,M,top-headH,colW,band);
