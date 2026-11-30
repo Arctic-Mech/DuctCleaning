@@ -939,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Nov 30 12:12';
+const BUILD='Nov 30 12:35';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -5659,6 +5659,16 @@ function mkExportLabel(m){
   const sz=normDoor(m.doorSize),q=Math.max(1,+m.doorQty||1);return sz?sz+(q>1?' \u00d7'+q:''):'';
 }
 // ---- interactive-PDF builder (validated against real E-size sheets) ----
+// report pins that sit on top of each other are spread into a small rosette so each one's clickable link is reachable
+function declusterPins(pins,R){const gap=2.4*R,pos=pins.map(p=>({x:p.x,y:p.y}));
+  const adj=pins.map(()=>[]);
+  for(let i=0;i<pins.length;i++)for(let j=i+1;j<pins.length;j++)if(Math.hypot(pins[i].x-pins[j].x,pins[i].y-pins[j].y)<gap){adj[i].push(j);adj[j].push(i);}
+  const seen=pins.map(()=>false);
+  for(let i=0;i<pins.length;i++){if(seen[i])continue;const g=[],st=[i];seen[i]=true;while(st.length){const k=st.pop();g.push(k);adj[k].forEach(n=>{if(!seen[n]){seen[n]=true;st.push(n);}});}
+    if(g.length<2)continue;
+    const cx=g.reduce((s,k)=>s+pins[k].x,0)/g.length, cy=g.reduce((s,k)=>s+pins[k].y,0)/g.length, rad=g.length===2?gap/2:(gap/2)/Math.sin(Math.PI/g.length);
+    g.sort((a,b)=>pins[a].x-pins[b].x||pins[a].y-pins[b].y).forEach((k,t)=>{const ang=-Math.PI/2+2*Math.PI*t/g.length;pos[k]={x:cx+rad*Math.cos(ang),y:cy+rad*Math.sin(ang)};});}
+  return pos;}
 async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
   content=content||{reports:true,markups:false};
   const {PDFDocument, rgb, StandardFonts, PDFName, PDFNumber, LineCapStyle, BlendMode}=PDFLib;
@@ -5786,18 +5796,17 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
       const repPages=[];
       for(const r of plan.reports){r.beforeImg=await embedJpgs(r.before);r.afterImg=await embedJpgs(r.after);
         const rp=out.addPage([612,792]);drawReportPage(rp,r,plan,pg);repPages.push(rp);allRep.push({r,plan,page:rp});}
-      const annots=[];
+      const annots=[],R=Math.max(10,pw*0.0085);
+      const pins=plan.reports.map(r=>({x:r.nx*pw,y:(1-r.ny)*ph}));
+      const pos=declusterPins(pins,R);   // spread stacked pins so each stays separately clickable
       plan.reports.forEach((r,i)=>{
-        const x=r.nx*pw, y=(1-r.ny)*ph, R=Math.max(10,pw*0.0085);
-        const col=r.status==='Completed'?GREEN:AMBER;
+        const {x,y}=pos[i], col=r.status==='Completed'?GREEN:AMBER;
         pg.drawCircle({x,y,size:R,color:col,opacity:0.42,borderColor:col,borderWidth:Math.max(1.4,R*0.2),borderOpacity:1});
         const fs=R*1.0, tw=helvB.widthOfTextAtSize(String(r.num),fs);
         pg.drawText(String(r.num),{x:x-tw/2,y:y-fs*0.35,size:fs,font:helvB,color:rgb(1,1,1)});
-        const LR=R*2;
-        const ctx=out.context, dest=ctx.obj([repPages[i].ref, PDFName.of('Fit')]);
-        const annot=ctx.obj({Type:PDFName.of('Annot'),Subtype:PDFName.of('Link'),Rect:[x-LR,y-LR,x+LR,y+LR],
-          Border:[0,0,0],A:{Type:PDFName.of('Action'),S:PDFName.of('GoTo'),D:dest}});
-        annots.push(ctx.register(annot));
+        const LR=R, ctx=out.context, dest=ctx.obj([repPages[i].ref, PDFName.of('Fit')]);   // link only the pin itself, so neighbours don't cover it
+        annots.push(ctx.register(ctx.obj({Type:PDFName.of('Annot'),Subtype:PDFName.of('Link'),Rect:[x-LR,y-LR,x+LR,y+LR],
+          Border:[0,0,0],A:{Type:PDFName.of('Action'),S:PDFName.of('GoTo'),D:dest}})));
       });
       pg.node.set(PDFName.of('Annots'), out.context.obj(annots));
     }
