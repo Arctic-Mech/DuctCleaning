@@ -933,7 +933,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Nov 30 08:03';
+const BUILD='Nov 30 11:48';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -4752,8 +4752,10 @@ function estMenu(e){
   const body=document.createElement('div');body.className='actionlist';
   const ren=mkAction(I.edit,'Rename estimate');const del=mkAction(I.trash,'Delete estimate','danger');
   const cp=mkAction(I.copy,'Copy takeoff summary'),csv=mkAction(I.download,'Download takeoff (CSV)');
-  body.append(ren,cp,csv,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
+  const cal=mkAction(I.ruler,'Set standards from this job (target hours)');
+  body.append(ren,cal,cp,csv,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
   ren.onclick=()=>{ctl.close();estForm(e);};
+  cal.onclick=()=>{ctl.close();estCalibrateSheet(e);};
   cp.onclick=async()=>{ctl.close();try{await navigator.clipboard.writeText(estTakeoffText(e));toast('Takeoff copied');}catch(x){toast('Copy isn’t available here');}};
   csv.onclick=()=>{ctl.close();const blob=new Blob(['\ufeff'+estTakeoffCsv(e)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);
     a.download=((e.number||'estimate')+' '+(e.name||'')).trim().replace(/[\\/:*?"<>|]+/g,'-')+' takeoff.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);};
@@ -4766,6 +4768,62 @@ function estMenu(e){
     S.estdraws=S.estdraws.filter(d=>d.estId!==e.id);
     S.estimates=S.estimates.filter(x=>x.id!==e.id);await pDel('estimates',e.id).catch(()=>{});
     S.route=['jobs','estimates'];render();toast('Estimate deleted');};
+}
+/* ---------- calibrate standards from one template job ----------
+   Pick a measured estimate, say how many hours it should come out to, and solve the hours-per-foot so this job equals
+   that total — the width-band curve (how much more a bigger duct costs per foot) and branch load are applied, and the
+   duct-type multipliers (MPS/LPS/Return/Exhaust) are left exactly as they are. Those numbers become the standards for
+   future estimates. (A single job sets the overall rate; the size curve is shown here, pre-filled, and you can adjust it.) */
+const EST_CALCURVE=[0.7,0.85,1,1.2,1.45,1.75,2.1];   // a sensible "bigger duct = more per foot" starting curve
+function estCalibWeights(e,c,bands){const s=estSettings(),m=estCatBase(s,c),T=m.type;let L=0,fL=0,A=0,fA=0,uA=0;
+  estDrawsOf(e.id).forEach(d=>{const rs=estRunsOf(d.id);rs.forEach(r=>estRunParts(r,d).forEach(p=>{
+    const f=(T[r.kind||'mps']||1)*(bands[estBandOf(p.win)]||1)*(c==='clean'?estRuleFactor(s,p.win):1);
+    L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;}));uA+=estUnionAreaFt(d,rs);});
+  return {L,fL,A,fA,uA,branches:estBranchCount(e.id),m,s};}
+function estCalibrateSheet(e){
+  const s0=estSettings();
+  const cats=EST_CATS.filter(([c])=>{const b=estCatBase(s0,c);return b.hrPerLf>0||b.hrPerSf>0;});
+  let cat=(cats[0]&&cats[0][0])||'clean',basis,bands;
+  const loadCat=()=>{const b=estCatBase(estSettings(),cat);basis=b.hrPerLf>0?'lf':(b.hrPerSf>0?'sf':'lf');bands=b.bands.some(x=>x!==1)?b.bands.slice():EST_CALCURVE.slice();};
+  loadCat();
+  const body=document.createElement('div');
+  const fmt=x=>x==null?'—':(x>=100?Math.round(x):Math.round(x*10)/10).toLocaleString();
+  const readBands=()=>bands.map((v,i)=>{const el=body.querySelector('#bcal'+i);const x=el?parseFloat(el.value):v;return isNaN(x)||x<=0?1:x;});
+  const solve=H=>{const w=estCalibWeights(e,cat,readBands()),br=(e.branchMode==='none')?0:w.branches*w.m.hrPerBranch;
+    const denom=basis==='lf'?w.fL:(w.A>0?w.uA*w.fA/w.A:0),R=(denom>0&&H>br)?(H-br)/denom:0;return {R,br,denom,w};};
+  const prev=()=>{const el=body.querySelector('#calPrev');if(!el)return;const H=parseFloat(body.querySelector('#calH').value);
+    if(!(H>0)){el.textContent='Enter the target hours above.';return;}
+    const {R,br,denom}=solve(H);
+    if(denom<=0){el.textContent='This estimate has no measured duct to calibrate from.';return;}
+    if(!(R>0)){el.innerHTML=`Target is below the branch time (${fmt(br)} h). Raise the target, or lower hours-per-branch in Standards.`;return;}
+    el.innerHTML=`Will set <b>${(Math.round(R*1000)/1000)}</b> hrs per ${basis==='lf'?'linear foot':'square foot'}${br?` (branches add ${fmt(br)} h)`:''}. This job → <b>${fmt(H)} h</b> by ${basis}.`;};
+  const draw=()=>{const curH=estCatHours(e,cat)[basis];
+    body.innerHTML=`<p class="cl-note">Enter the hours this job should come out to. The app sets your <b>hours per foot</b> and the <b>width-band curve</b> for ${EST_CATS.find(x=>x[0]===cat)[1]} so this job equals that — the <b>duct-type multipliers (MPS / LPS / Return / Exhaust) are left unchanged</b>. These become the standards future estimates use.</p>
+      ${cats.length>1?`<div class="seg" id="calCat" style="margin:12px 0 0">${EST_CATS.map(([c,l])=>`<button type="button" data-c="${c}"${c===cat?' class="on"':''}>${l}</button>`).join('')}</div>`:''}
+      <div class="seg" id="calBasis" style="margin:12px 0 10px">${[['lf','Hours by lf'],['sf','Hours by sf']].map(([k,l])=>`<button type="button" data-b="${k}"${k===basis?' class="on"':''}>${l}</button>`).join('')}</div>
+      <div class="field"><label>Target hours for this job (by ${basis})</label><input class="inp" id="calH" inputmode="decimal" placeholder="${curH!=null?'now '+fmt(curH):'e.g. 120'}" value="${esc(e._calT||'')}"></div>
+      <div class="cl-subhead" style="margin-top:4px">Width-band curve — how much more a bigger duct costs per foot (×). A single job can't set these on its own, so start from this and adjust.</div>
+      <div class="facgrid">${EST_BANDS.map((_,i)=>`<div class="field"><label>${estBandLabel(i)} ×</label><input class="inp" id="bcal${i}" inputmode="decimal" value="${bands[i]}"></div>`).join('')}</div>
+      <p class="cl-note" id="calPrev" style="margin-top:8px"></p>
+      <p class="cl-note" style="font-size:12px;color:var(--muted)">Applying turns automatic fine-tuning off so these exact numbers are used; you can turn it back on in Standards → Fine-tune.</p>`;
+    body.querySelectorAll('#calCat [data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c;loadCat();draw();});
+    body.querySelectorAll('#calBasis [data-b]').forEach(b=>b.onclick=()=>{bands=readBands();basis=b.dataset.b;draw();});
+    const hIn=body.querySelector('#calH');hIn.oninput=()=>{e._calT=hIn.value;prev();};
+    body.querySelectorAll('[id^=bcal]').forEach(el=>el.oninput=prev);prev();};
+  draw();
+  const foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Set standards from this job';
+  const ctl=sheetShell({title:'Calibrate standards',bodyNode:body,footNode:foot,full:true});
+  foot.onclick=async()=>{const H=parseFloat(body.querySelector('#calH').value);
+    if(!(H>0)){toast('Enter the target hours');return;}
+    const {R,denom,br}=solve(H);
+    if(denom<=0){toast('No measured duct in this estimate');return;}
+    if(!(R>0)){toast('Target is below the branch time');return;}
+    const bb=readBands(),base=estCatBase(estSettings(),cat);
+    const m2={hrPerLf:base.hrPerLf,hrPerSf:base.hrPerSf,hrPerBranch:base.hrPerBranch,type:Object.assign({},base.type),bands:bb.slice()};
+    m2[basis==='lf'?'hrPerLf':'hrPerSf']=+R.toFixed(4);
+    const doc=Object.assign({id:'default'},(S.estsetArr&&S.estsetArr[0])||{});estSetCat(doc,cat,m2);doc.autoTune=false;doc.tunedSig='';
+    S.estsetArr=[doc];delete e._calT;await pPut('estsettings',doc).catch(()=>toast('Not saved — check connection'));
+    ctl.close();render();toast('Standards set from “'+(e.name||'this job')+'” — '+EST_CATS.find(x=>x[0]===cat)[1]+' now '+fmt(H)+' h by '+basis);};
 }
 async function addEstPlanFlow(est,file){
   const boot=document.getElementById('boot');boot.style.display='grid';
