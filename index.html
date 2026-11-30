@@ -933,7 +933,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Nov 30 06:37';
+const BUILD='Nov 30 07:02';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -1683,7 +1683,7 @@ async function addPlanFlow(job,file){
         const page=await pdf.getPage(p+1);
         const vp1=page.getViewport({scale:1});
         const prev=p===0?preview:await renderPagePreview(page);
-        const d={id:uid(),jobId:job.id,name:numPages>1?(base+' — p'+(p+1)):base,
+        const d={id:uid(),jobId:job.id,name:numPages>1?(base+' — Pg. '+(p+1)):base,
           img:prev.url,w:prev.w,h:prev.h,pw:vp1.width,ph:vp1.height,
           pdfKey,pageIndex:p,pdfChunks:chunks.length,createdAt:now()+p};
         await pPut('drawings',d);S.drawings.push(d);added.push(d);
@@ -2788,6 +2788,10 @@ const REVISIT_DEFAULT='3 Months';   // quarterly cleaning is the house recommend
 async function migrateRevisit(){const todo=S.reports.filter(r=>r.status==='Completed'&&!r.revisit);if(!todo.length)return;
   for(const r of todo){r.revisit=REVISIT_DEFAULT;try{await pPut('reports',r);}catch(e){console.warn('revisit migrate',r.id,e);}}
   console.log('set quarterly re-visit on',todo.length,'completed reports');}
+// one-time: tidy the old multi-page suffix "— p2" to "— Pg. 2" on plans and estimate drawings
+async function migratePlanNames(){const rx=/ — p(\d+)$/;
+  for(const [arr,coll] of [[S.drawings,'drawings'],[S.estdraws,'estdrawings']]){
+    for(const d of (arr||[])){if(d&&rx.test(d.name||'')){d.name=d.name.replace(rx,' — Pg. $1');try{await pPut(coll,d);}catch(e){console.warn('plan name migrate',d.id,e);}}}}}
 // the date the next cleaning is due = this report's date + its re-visit interval
 function revisitDue(r){const m=parseInt(r&&r.revisit,10),base=r&&(r.date||r.updatedAt||r.createdAt);if(!m||!base)return null;const d=new Date(base);d.setMonth(d.getMonth()+m);return d;}
 function revisitDueStr(r){const d=revisitDue(r);return d?d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'';}
@@ -2805,7 +2809,7 @@ function reportPreview(r,o){o=o||{};
       ${r.type?`<span class="pv-type">${esc(typeLabel(r))}</span>`:'<span class="pv-type" style="color:var(--muted);font-weight:500">No type set</span>'}
     </div>
     <dl class="kv pv-kv">
-      ${r.revisit?`<dt>Re-visit</dt><dd>${esc(r.revisit)}${revisitDueStr(r)?' · next clean by '+esc(revisitDueStr(r)):''}</dd>`:''}
+      ${r.revisit?`<dt>Re-visit</dt><dd>${esc(r.revisit)}${revisitDueStr(r)?' · '+esc(revisitDueStr(r)):''}</dd>`:''}
       <dt>Plan</dt><dd>${esc(d?d.name:'')}</dd>
       ${(r.updatedAt||r.createdAt)?`<dt>Date</dt><dd>${esc(new Date(r.updatedAt||r.createdAt).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}))}</dd>`:''}
     </dl>
@@ -4786,7 +4790,7 @@ async function addEstPlanFlow(est,file){
         await pPut('pdfchunks',{id:pdfKey+'_'+i,pdfKey,estId:est.id,idx:i,data:chunks[i]});}
       for(let p=0;p<numPages;p++){const page=await pdf.getPage(p+1);const v1=page.getViewport({scale:1});
         const prev=p===0?preview:await renderPagePreview(page);
-        const d={id:uid(),estId:est.id,name:numPages>1?(base+' — p'+(p+1)):base,img:prev.url,w:prev.w,h:prev.h,
+        const d={id:uid(),estId:est.id,name:numPages>1?(base+' — Pg. '+(p+1)):base,img:prev.url,w:prev.w,h:prev.h,
           pw:v1.width,ph:v1.height,pdfKey,pageIndex:p,pdfChunks:chunks.length,cal:null,createdAt:now()+p};
         await pPut('estdrawings',d);S.estdraws.push(d);added.push(d);}
     }catch(e){console.error(e);foot.disabled=false;foot.textContent='Save drawing';toast('Save failed — check connection');return;}
@@ -5575,7 +5579,7 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
   const wrap=(txt,font,size,maxw)=>{const words=String(txt||'').split(/\s+/);const lines=[];let ln='';
     for(const w of words){const t=ln?ln+' '+w:w;if(font.widthOfTextAtSize(t,size)>maxw&&ln){lines.push(ln);ln=w;}else ln=t;}
     if(ln)lines.push(ln);return lines;};
-  function drawReportPage(pg,r,plan){
+  function drawReportPage(pg,r,plan,planPage){
     const W=pg.getWidth(),H=pg.getHeight(),M=48; let y=H-M;
     if(logo){const lw=96,lh=lw*(logo.height/logo.width);pg.drawImage(logo,{x:M,y:y-lh+6,width:lw,height:lh});}
     else{pg.drawText(company||'Arctic',{x:M,y:y-6,size:20,font:helvB,color:INK});}
@@ -5584,14 +5588,21 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
     y-=44;
     const sub=(job.name||'')+'  \u00b7  '+(job.number||'')+(job.address?('  \u00b7  '+job.address.replace(/\n/g,', ')):'');
     pg.drawText(sub,{x:M,y,size:9.5,font:helv,color:MUT}); y-=16;
-    pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:2,color:rgb(0.12,0.5,0.85)}); y-=24;
+    pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:2,color:rgb(0.12,0.5,0.85)}); const lineY=y; y-=24;
+    // a tap-to-return button (top right) that jumps back to this report's plan page
+    if(planPage){const label='«  Back to drawing',fs=9.5,padx=11,bh2=20,bw2=padx*2+helvB.widthOfTextAtSize(label,fs),bx=W-M-bw2,by=lineY-4-bh2;
+      pg.drawRectangle({x:bx,y:by,width:bw2,height:bh2,color:rgb(0.93,0.96,1),borderColor:rgb(0.12,0.5,0.85),borderWidth:0.9});
+      pg.drawText(label,{x:bx+padx,y:by+bh2/2-fs*0.35,size:fs,font:helvB,color:rgb(0.12,0.5,0.85)});
+      const ctx=out.context,dest=ctx.obj([planPage.ref,PDFName.of('Fit')]);
+      pg.node.set(PDFName.of('Annots'),ctx.obj([ctx.register(ctx.obj({Type:PDFName.of('Annot'),Subtype:PDFName.of('Link'),Rect:[bx,by,bx+bw2,by+bh2],
+        Border:[0,0,0],A:{Type:PDFName.of('Action'),S:PDFName.of('GoTo'),D:dest}}))]));}
     const row=(k,v,vcol)=>{const lines=wrap(v,helvB,11,W-M-150);pg.drawText(k,{x:M,y,size:10,font:helv,color:MUT});
       lines.forEach((ln,i)=>pg.drawText(ln,{x:M+100,y:y-i*14,size:11,font:helvB,color:vcol||INK}));y-=Math.max(20,14*lines.length+6);};
     row('Type', r.type==='Other'?(r.typeOther||'Other'):(r.type||'\u2014'));
     row('Status', r.status, r.status==='Completed'?GREEN:AMBER);
     row('Plan', plan.name);
     if(r.date) row('Date', new Date(r.date).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}));
-    if(r.revisit){const due=revisitDueStr(r);row('Re-visit', r.revisit+(due?'  (next clean by '+due+')':''));}
+    if(r.revisit){const due=revisitDueStr(r);row('Re-visit', r.revisit+(due?'  ·  '+due:''));}
     const eq=(r.equipment||[]).filter(e=>e.item||e.notes);
     if(eq.length){y-=6;pg.drawText('SERVICED EQUIPMENT',{x:M,y,size:10,font:helvB,color:INK});y-=16;
       eq.forEach(e=>{pg.drawText(e.item||'\u2014',{x:M,y,size:10.5,font:helvB,color:INK});
@@ -5677,7 +5688,7 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
     if(content.reports){
       const repPages=[];
       for(const r of plan.reports){r.beforeImg=await embedJpgs(r.before);r.afterImg=await embedJpgs(r.after);
-        const rp=out.addPage([612,792]);drawReportPage(rp,r,plan);repPages.push(rp);allRep.push({r,plan,page:rp});}
+        const rp=out.addPage([612,792]);drawReportPage(rp,r,plan,pg);repPages.push(rp);allRep.push({r,plan,page:rp});}
       const annots=[];
       plan.reports.forEach((r,i)=>{
         const x=r.nx*pw, y=(1-r.ny)*ph, R=Math.max(10,pw*0.0085);
@@ -5847,7 +5858,7 @@ function checkForUpdate(){
   // 2) then the latest from the server
   try{const f=await loadStores();applyStores(f);
     if(!shown)show();else{restoreUser();refreshAfterSync();}
-    migrateRevisit().catch(()=>{});}
+    migrateRevisit().catch(()=>{});migratePlanNames().then(()=>render()).catch(()=>{});}
   catch(e){
     console.error(e);
     if(!shown)bootError('Connected to Firebase, but reads were denied. Make sure Firestore and Storage security rules allow access, then reload.');

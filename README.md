@@ -27,7 +27,8 @@ iPhone-first web app for Arctic's duct cleaning field inspections. Live at
   ("3 of 4 completed" with a progress bar); with 6+ jobs a search box finds jobs by name, number or
   address. **Mark job finished** (job ⋯ menu) folds a job into "Show finished jobs" at the bottom of
   the home list (search still finds it; it can be moved back). The home ⋯ menu sets the appearance (match phone / light / dark) and opens Estimates.
-- **Plans**: upload a PDF and name it. A multi-page PDF becomes one plan per page.
+- **Plans**: upload a PDF and name it. A multi-page PDF becomes one plan per page (named "… — Pg. N";
+  older "… — pN" names are tidied to this on load).
   **Replace PDF (keep tags)** swaps in a clean copy of the same drawing without moving any pins.
 - **Reports**: tap the plan to drop an auto-numbered pin. Each report has type
   (Supply / Return / Exhaust / Other), status, re-visit time frame, serviced equipment,
@@ -145,8 +146,9 @@ iPhone-first web app for Arctic's duct cleaning field inspections. Live at
   paste into a bid or email) and **Download takeoff (CSV)** for a spreadsheet, including actual hours.
 - **Export**: choose what the PDF includes — **Reports**, **Markups**, or **Both**.
   - *Reports*: each plan is a full-resolution vector page with numbered pins; tapping a pin jumps to
-    that report's page. Report pages keep each photo's real shape (no stretching) and size the
-    before/after photos as large as the page allows, laid out as balanced BEFORE / AFTER columns.
+    that report's page, and each report page has a **« Back to drawing** button that jumps back to its
+    plan page. Report pages keep each photo's real shape (no stretching) and size the before/after
+    photos as large as the page allows, laid out as balanced BEFORE / AFTER columns.
   - *Markups*: each plan page shows the exhaust / cleaning-access / note tags and freehand drawings.
   - *Both*: report pins and markups on the same plan pages, with report pages following.
   On iPhone / iPad the finished PDF opens a **PDF ready** sheet: **Share or save to Files…** (Mail,
