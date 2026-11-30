@@ -33,8 +33,8 @@ iPhone-first web app for Arctic's duct cleaning field inspections. Live at
 - **Reports**: tap the plan to drop an auto-numbered pin. Each report has type
   (Supply / Return / Exhaust / Other), status, re-visit time frame, serviced equipment,
   inspected area, and before/after photos. Reports can also be opened from the job screen.
-  The re-visit time frame defaults to **3 Months** (quarterly); the report shows the computed
-  *next-clean-by* date. Already-completed reports with no re-visit set are back-filled to 3 Months
+  The recommended re-visit defaults to **3 Months** (quarterly); the report shows it with the next
+  due date (e.g. "3 Months · Mar 2, 2027"). Already-completed reports with no re-visit set are back-filled to 3 Months
   (their photos are untouched).
   Equipment items suggest ones already used on reports, then common items (supply duct, VAV box…).
   A new report can **copy details from the last report** (type, re-visit, equipment, area — not
@@ -146,15 +146,14 @@ iPhone-first web app for Arctic's duct cleaning field inspections. Live at
   paste into a bid or email) and **Download takeoff (CSV)** for a spreadsheet, including actual hours.
 - **Export**: choose what the PDF includes — **Reports**, **Markups**, or **Both**.
   - *Reports*: each plan is a full-resolution vector page with numbered pins; tapping a pin jumps to
-    that report's page, and each report page has a **« Back to drawing** button that jumps back to its
-    plan page. Report pages keep each photo's real shape (no stretching) and size the before/after
-    photos as large as the page allows, laid out as balanced BEFORE / AFTER columns.
+    that report's page, and each report page has a **« Back to drawing** button (shown on screen, left
+    off when the PDF is printed) that jumps back to its plan page. Report pages keep each photo's real
+    shape (no stretching) and size the before/after photos as large as the page allows, laid out as
+    balanced BEFORE / AFTER columns.
   - *Markups*: each plan page shows the exhaust / cleaning-access / note tags and freehand drawings.
   - *Both*: report pins and markups on the same plan pages, with report pages following.
   On iPhone / iPad the finished PDF opens a **PDF ready** sheet: **Share or save to Files…** (Mail,
   Messages, AirDrop, Files) or **Open / download**; elsewhere it downloads.
-  **Summary page first** (on by default, a checkbox on the Export screen): job details, report /
-  completed / open / plan counts and an index of every report — each row jumps to its report page.
   The source plan's own embedded annotations (e.g. old Bluebeam markups) are stripped for a clean export.
   When a job has more than one plan, a per-plan picker chooses which pages to include.
   When markups are included, a **Markups to show** selector picks the tag types (exhaust / access /
