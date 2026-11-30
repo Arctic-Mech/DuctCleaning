@@ -939,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Nov 30 11:54';
+const BUILD='Nov 30 12:12';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -1870,6 +1870,23 @@ function viewDrawing(app){
     drawReports(d.id).forEach(r=>{const dd=Math.hypot(cx-sx(r.nx),cy-sy(r.ny));if(dd<26&&dd<bestD){bestD=dd;best={type:'report',r};}});
     return best;
   }
+  // every pin/tag under the tap, nearest first — so stacked ones can all be reached
+  function hitAll(cx,cy){
+    const rect=viewer.getBoundingClientRect(),out=[];
+    const sx=n=>rect.left+VW.tx+n*VW.baseW*VW.scale, sy=n=>rect.top+VW.ty+n*VW.baseH*VW.scale;
+    tappableMarkers().forEach(m=>{const dd=Math.hypot(cx-sx(m.nx),cy-sy(m.ny));if(dd<22)out.push({type:'marker',m,d:dd});});
+    drawReports(d.id).forEach(r=>{const dd=Math.hypot(cx-sx(r.nx),cy-sy(r.ny));if(dd<26)out.push({type:'report',r,d:dd});});
+    return out.sort((a,b)=>a.d-b.d);
+  }
+  function openHit(h){if(h.type==='report'){if(mode==='place'&&placeKind==='report')setMode('view');reportPreview(h.r);}else markerSheet(h.m,mkOpts(h.m));}
+  // overlapping pins/tags: let the user pick which one to open
+  function pickOverlap(hits){const body=document.createElement('div');body.className='actionlist';
+    hits.forEach(h=>{let label,icon;
+      if(h.type==='report'){const r=h.r,tl=typeLabel(r);label='Report #'+r.num+(tl&&tl!=='—'?' · '+tl:'')+' · '+r.status;icon=I.pin;}
+      else{const m=h.m;label=MK[m.kind].label+' '+mkCode(m)+(m.kind==='note'&&m.note?' · '+String(m.note).replace(/\s+/g,' ').slice(0,28):'');icon=I[MK[m.kind].icon]||I.loc;}
+      const a=mkAction(icon,label);a.onclick=()=>{ctl.close();openHit(h);};body.append(a);});
+    const ctl=sheetShell({title:hits.length+' here — pick one',bodyNode:body});
+  }
   VW.focus=(m)=>{
     revealGroup(mkGroupOf(m));
     const rect=viewer.getBoundingClientRect();const Sc=Math.max(VW.scale,3);
@@ -2405,11 +2422,10 @@ function viewDrawing(app){
         pPut('markers',m).catch(err=>{console.error(err);toast('Save failed — check connection');});
         setMode('view');VW.renderMarkers();toast(mkCode(m)+' moved');return;
       }
-      const hit=hitAny(downPt.x,downPt.y);
-      if(hit){
-        if(hit.type==='report'){if(mode==='place'&&placeKind==='report')setMode('view');reportPreview(hit.r);}
-        else markerSheet(hit.m,mkOpts(hit.m));
-      }else if(mode==='place')placeAt(downPt.x,downPt.y);
+      const hits=hitAll(downPt.x,downPt.y);
+      if(hits.length>1)pickOverlap(hits);         // stacked pins/tags — choose which one
+      else if(hits.length===1)openHit(hits[0]);
+      else if(mode==='place')placeAt(downPt.x,downPt.y);
     }
   }
   viewer.addEventListener('pointerup',endPt);
