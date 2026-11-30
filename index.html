@@ -933,7 +933,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Nov 21 03:06';
+const BUILD='Nov 30 06:37';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -2778,11 +2778,19 @@ async function replacePlanPdf(d,file){
 function newReport(d,nx,ny){
   const num=(drawReports(d.id).reduce((m,r)=>Math.max(m,r.num),0))+1;
   const r={id:uid(),jobId:d.jobId,drawId:d.id,num,type:'',typeOther:'',status:'Open',
-    revisit:'',equipment:[{item:'',notes:''}],area:'',before:[],after:[],
+    revisit:REVISIT_DEFAULT,equipment:[{item:'',notes:''}],area:'',before:[],after:[],
     nx,ny,createdAt:now(),draft:true};
   reportEditor(r,true);
 }
 const REVISIT=['','3 Months','6 Months','8 Months','12 Months','18 Months','24 Months'];
+const REVISIT_DEFAULT='3 Months';   // quarterly cleaning is the house recommendation
+// one-time: give already-completed reports the quarterly re-visit if they have none (photos are separate docs, untouched)
+async function migrateRevisit(){const todo=S.reports.filter(r=>r.status==='Completed'&&!r.revisit);if(!todo.length)return;
+  for(const r of todo){r.revisit=REVISIT_DEFAULT;try{await pPut('reports',r);}catch(e){console.warn('revisit migrate',r.id,e);}}
+  console.log('set quarterly re-visit on',todo.length,'completed reports');}
+// the date the next cleaning is due = this report's date + its re-visit interval
+function revisitDue(r){const m=parseInt(r&&r.revisit,10),base=r&&(r.date||r.updatedAt||r.createdAt);if(!m||!base)return null;const d=new Date(base);d.setMonth(d.getMonth()+m);return d;}
+function revisitDueStr(r){const d=revisitDue(r);return d?d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'';}
 const RTYPES=['Supply','Return','Exhaust','Other'];
 const typeLabel=r=> r.type==='Other' ? (r.typeOther||'Other') : (r.type||'—');
 
@@ -2797,7 +2805,7 @@ function reportPreview(r,o){o=o||{};
       ${r.type?`<span class="pv-type">${esc(typeLabel(r))}</span>`:'<span class="pv-type" style="color:var(--muted);font-weight:500">No type set</span>'}
     </div>
     <dl class="kv pv-kv">
-      ${r.revisit?`<dt>Re-visit</dt><dd>${esc(r.revisit)}</dd>`:''}
+      ${r.revisit?`<dt>Re-visit</dt><dd>${esc(r.revisit)}${revisitDueStr(r)?' · next clean by '+esc(revisitDueStr(r)):''}</dd>`:''}
       <dt>Plan</dt><dd>${esc(d?d.name:'')}</dd>
       ${(r.updatedAt||r.createdAt)?`<dt>Date</dt><dd>${esc(new Date(r.updatedAt||r.createdAt).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}))}</dd>`:''}
     </dl>
@@ -5583,7 +5591,7 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
     row('Status', r.status, r.status==='Completed'?GREEN:AMBER);
     row('Plan', plan.name);
     if(r.date) row('Date', new Date(r.date).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}));
-    if(r.revisit) row('Re-visit', r.revisit);
+    if(r.revisit){const due=revisitDueStr(r);row('Re-visit', r.revisit+(due?'  (next clean by '+due+')':''));}
     const eq=(r.equipment||[]).filter(e=>e.item||e.notes);
     if(eq.length){y-=6;pg.drawText('SERVICED EQUIPMENT',{x:M,y,size:10,font:helvB,color:INK});y-=16;
       eq.forEach(e=>{pg.drawText(e.item||'\u2014',{x:M,y,size:10.5,font:helvB,color:INK});
@@ -5591,12 +5599,44 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
         y-=16+nl.length*13+6;});}
     if(r.area){y-=4;pg.drawText('INSPECTED AREA',{x:M,y,size:10,font:helvB,color:INK});y-=15;
       wrap(r.area,helv,10.5,W-M*2).forEach(ln=>{pg.drawText(ln,{x:M,y,size:10.5,font:helv,color:INK});y-=14;});}
-    const strip=(label,imgs)=>{if(!imgs||!imgs.length)return;y-=10;
-      pg.drawText(label,{x:M,y,size:10,font:helvB,color:INK});y-=6;
-      const gap=8,cols=3,cw=(W-M*2-gap*(cols-1))/cols,chh=cw*0.75;let x=M,placed=0;
-      for(const im of imgs){if(placed&&placed%cols===0){x=M;y-=chh+gap;}try{pg.drawImage(im,{x,y:y-chh,width:cw,height:chh});}catch(e){}x+=cw+gap;placed++;}
-      y-=chh+gap;};
-    strip('BEFORE', r.beforeImg); strip('AFTER', r.afterImg);
+    // ---- photos: keep each one's real shape, and make them as large as the page allows ----
+    const gap=10, availW=W-M*2, footH=22, bottom=M+footH;
+    const secs=[];
+    if(r.beforeImg&&r.beforeImg.length)secs.push(['BEFORE',r.beforeImg]);
+    if(r.afterImg&&r.afterImg.length)secs.push(['AFTER',r.afterImg]);
+    // lay a set of photos into boxW x boxH, choosing the column count that makes them largest with aspect ratios kept
+    const place=(imgs,x0,yTop,boxW,boxH)=>{
+      let best=null;
+      for(let cols=1;cols<=Math.min(3,imgs.length);cols++){
+        const cw=(boxW-gap*(cols-1))/cols,rows=[];
+        for(let i=0;i<imgs.length;i+=cols)rows.push(imgs.slice(i,i+cols));
+        const rh=rows.map(rw=>Math.max(...rw.map(im=>cw*(im.height/im.width))));
+        const totalH=rh.reduce((a,b)=>a+b,0)+gap*(rows.length-1);
+        const sc=Math.min(1,boxH/totalH);
+        const area=(cw*sc)*(cw*sc)*imgs.reduce((a,im)=>a+im.height/im.width,0);
+        if(!best||area>best.area)best={cw,rows,rh,sc,totalH,area};
+      }
+      const {cw,rows,rh,sc,totalH}=best,usedH=totalH*sc;
+      let yy=yTop-(boxH>usedH?(boxH-usedH)/2:0);   // centre the block in its band
+      rows.forEach((rw,ri)=>{const rowH=rh[ri]*sc,cellW=cw*sc,rowW=rw.length*cellW+(rw.length-1)*gap,sx=x0+(boxW-rowW)/2;
+        rw.forEach((im,ci)=>{const ih=cw*(im.height/im.width)*sc,x=sx+ci*(cellW+gap);
+          try{pg.drawImage(im,{x,y:yy-ih-(rowH-ih)/2,width:cellW,height:ih});}catch(e){}});
+        yy-=rowH+gap;});
+    };
+    if(secs.length===1){   // only before or only after: let it use the full width
+      const [label,imgs]=secs[0],top=y-6,headH=16;
+      pg.drawText(label,{x:M,y:top-11,size:10,font:helvB,color:INK});
+      place(imgs,M,top-headH,availW,top-headH-bottom);
+    }else if(secs.length){   // before | after as two balanced columns, each using the full height
+      const colW=(availW-gap)/2,top=y-6,headH=16,band=top-headH-bottom;
+      pg.drawText('BEFORE',{x:M,y:top-11,size:10,font:helvB,color:INK});
+      pg.drawText('AFTER',{x:M+colW+gap,y:top-11,size:10,font:helvB,color:INK});
+      place(r.beforeImg,M,top-headH,colW,band);
+      place(r.afterImg,M+colW+gap,top-headH,colW,band);
+    }
+    // a light footer anchors the page
+    pg.drawLine({start:{x:M,y:bottom},end:{x:W-M,y:bottom},thickness:0.6,color:rgb(0.85,0.87,0.9)});
+    pg.drawText((company||'Arctic')+'  ·  '+(job.name||'')+'  ·  Report #'+r.num,{x:M,y:bottom-12,size:8,font:helv,color:MUT});
   }
   // draw the markup layer (freehand strokes + tags) onto a plan page
   function drawMarkups(pg,plan){
@@ -5806,7 +5846,8 @@ function checkForUpdate(){
     if(c.jobs&&(c.jobs.length||(c.checklist&&c.checklist.length))){applyStores(c);show();}}catch(e){}
   // 2) then the latest from the server
   try{const f=await loadStores();applyStores(f);
-    if(!shown)show();else{restoreUser();refreshAfterSync();}}
+    if(!shown)show();else{restoreUser();refreshAfterSync();}
+    migrateRevisit().catch(()=>{});}
   catch(e){
     console.error(e);
     if(!shown)bootError('Connected to Firebase, but reads were denied. Make sure Firestore and Storage security rules allow access, then reload.');
