@@ -23,6 +23,10 @@ iPhone-first web app for Arctic's duct cleaning field inspections. Live at
   Replacement-ordered, tracking and replace-by options. **Edit list** adds items (type or paste a
   list), reorders them by dragging the handle, and can uncheck everything for a fresh check. Changes
   show up live on every phone.
+  When someone starts the **first report on a job** the truck checklist is cleared once for that job:
+  every item is unchecked and flagged to re-check, each keeps **"Last: <name> · <when>"** so you can see
+  who last verified it, and the home card shows an orange **"Truck stock needs checking"** banner until
+  the crew ticks the list off again.
 - **Jobs**: name, number, optional address (the job screen has a **Directions** link that opens Maps). Each job card shows how many reports are completed
   ("3 of 4 completed" with a progress bar); with 6+ jobs a search box finds jobs by name, number or
   address. **Mark job finished** (job ⋯ menu) folds a job into "Show finished jobs" at the bottom of
@@ -144,6 +148,12 @@ iPhone-first web app for Arctic's duct cleaning field inspections. Live at
   **Takeoff export** (estimate ⋯ menu): **Copy takeoff summary** (totals, lf / sq ft by duct type,
   hours by lf and sf for each kind of labor, lf / sq ft **by size** (duct type × width), and every run with its size range and branches — ready to
   paste into a bid or email) and **Download takeoff (CSV)** for a spreadsheet, including actual hours.
+  **Set standards from this job** (estimate ⋯ menu): use a measured estimate as a template — enter the
+  hours it should come out to, and the app solves **hours-per-foot** so the job equals that, applying the
+  **width-band curve** (shown pre-filled and editable, since one job can't set the seven bands by itself)
+  and the branch load. **Duct-type multipliers (MPS / LPS / Return / Exhaust) are left unchanged.** Works
+  for Cleaning / Install / Shop fab and by lf or sf; applying turns automatic fine-tuning off so the
+  calibrated numbers are used directly.
 - **Export**: choose what the PDF includes — **Reports**, **Markups**, or **Both**.
   - *Reports*: each plan is a full-resolution vector page with numbered pins; tapping a pin jumps to
     that report's page, and each report page has a **« Back to drawing** button (shown on screen, left

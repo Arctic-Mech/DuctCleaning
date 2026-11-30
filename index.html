@@ -406,6 +406,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
 .cl-cell{display:flex;align-items:stretch;gap:4px;border:1px solid var(--line);border-radius:11px;
   background:var(--surface-2);min-height:50px;overflow:hidden}
 .cl-cell.in{border-color:color-mix(in srgb,var(--good) 45%,var(--line));background:color-mix(in srgb,var(--good) 9%,var(--surface-2))}
+.cl-cell.recheck{border-color:color-mix(in srgb,var(--warn) 55%,var(--line));background:color-mix(in srgb,var(--warn) 10%,var(--surface-2))}
+.cl-who.cl-last{color:var(--warn);font-weight:600}
+.cl-needcheck{display:flex;align-items:center;gap:7px;color:var(--warn);font-weight:800;font-size:14px;line-height:1.25}
+.cl-needcheck svg{width:17px;height:17px;flex:none}
+.cl-head-alert{background:color-mix(in srgb,var(--warn) 9%,transparent)}
+.cl-bar.alert i{background:var(--warn)}
 .cl-check{flex:none;align-self:stretch;width:44px;display:grid;place-items:center;border:none;background:transparent}
 .cl-check:active .cl-box{transform:scale(.9)}
 .cl-open{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;
@@ -933,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Nov 30 11:48';
+const BUILD='Nov 30 11:54';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -1310,6 +1316,7 @@ function renderChecklistCard(card){
     card.querySelector('#clAddFirst').onclick=checklistEditSheet;return;
   }
   const open=clIsOpen(),nIn=items.filter(i=>i.checkedAt).length;
+  const nReCheck=items.filter(i=>i.needsCheck&&!i.checkedAt).length;   // reset for a new job, not yet re-checked
   const nNeed=items.filter(i=>i.needOrder&&!i.orderedAt).length;
   const nOrd=items.filter(i=>i.orderedAt).length;
   const nOver=items.filter(i=>(clDue(i)||{}).cls==='over').length;
@@ -1319,17 +1326,19 @@ function renderChecklistCard(card){
     if(it.orderedAt)b.push('<span class="cl-bdg ord">Ordered</span>');
     if(it.trackReplace&&due)b.push(`<span class="cl-bdg ${due.cls==='over'?'over':due.cls==='soon'?'soon':'rep'}">${due.cls==='over'?'Overdue':'Due '+esc(fmtDay(it.replaceBy))}</span>`);
     else if(it.trackReplace&&it.replacedAt)b.push(`<span class="cl-bdg rep">${esc(agoDays(it.replacedAt))}</span>`);
-    const who=it.checkedAt?`<span class="cl-who">${I.check}<span>${esc(it.checkedName||'')} · ${esc(fmtStamp(it.checkedAt))}</span></span>`:'';
-    return `<div class="cl-cell${it.checkedAt?' in':''}" data-cl="${it.id}">
+    const reCheck=it.needsCheck&&!it.checkedAt;
+    const who=it.checkedAt?`<span class="cl-who">${I.check}<span>${esc(it.checkedName||'')} · ${esc(fmtStamp(it.checkedAt))}</span></span>`
+      :(reCheck&&it.lastAt?`<span class="cl-who cl-last"><span>Last: ${esc(it.lastName||'')} · ${esc(fmtStamp(it.lastAt))}</span></span>`:'');
+    return `<div class="cl-cell${it.checkedAt?' in':''}${reCheck?' recheck':''}" data-cl="${it.id}">
       <button type="button" class="cl-check" data-check="${it.id}" aria-pressed="${!!it.checkedAt}" aria-label="${it.checkedAt?'Uncheck':'Check off'} ${esc(it.name)}"><span class="cl-box">${I.check}</span></button>
       <button type="button" class="cl-open" data-edit="${it.id}">
         <span class="cl-name">${esc(it.name)}</span>${who}${b.length?`<span class="cl-badges">${b.join('')}</span>`:''}</button>
     </div>`;
   };
   const board=clBoard();
-  card.innerHTML=`<button type="button" class="cl-head" id="clHead" aria-expanded="${open}">
-      <span class="cl-sum"><span><b>${nIn}</b> of ${items.length} in truck${nNeed?` · <span class="cl-warn">${nNeed} to order</span>`:''}${nOrd?` · <span class="cl-warn">${nOrd} ordered</span>`:''}${nOver?` · <span class="cl-over">${nOver} overdue</span>`:''}</span>
-        <span class="cl-bar"><i style="width:${Math.round(nIn/items.length*100)}%"></i></span></span>
+  card.innerHTML=`<button type="button" class="cl-head${nReCheck?' cl-head-alert':''}" id="clHead" aria-expanded="${open}">
+      <span class="cl-sum">${nReCheck?`<span class="cl-needcheck">${I.truck} Truck stock needs checking — ${nReCheck} left to tick off</span>`:''}<span><b>${nIn}</b> of ${items.length} in truck${nNeed?` · <span class="cl-warn">${nNeed} to order</span>`:''}${nOrd?` · <span class="cl-warn">${nOrd} ordered</span>`:''}${nOver?` · <span class="cl-over">${nOver} overdue</span>`:''}</span>
+        <span class="cl-bar${nReCheck?' alert':''}"><i style="width:${Math.round(nIn/items.length*100)}%"></i></span></span>
       <span class="cl-chev${open?' open':''}">${I.chev}</span></button>
     ${open?`<div class="cl-board">${board.map(col=>`<div class="cl-col">${col.map(row).join('')}</div>`).join('')}</div>`:''}`;
   card.querySelector('#clHead').onclick=()=>{CL_OPEN=!open;renderChecklistCard(card);};
@@ -1345,7 +1354,7 @@ function clSetLatest(it){
 }
 async function clCheck(id){
   const u=await ensureUser(CL_ASK);const it=clFind(id);if(!it)return;
-  Object.assign(it,{checkedAt:now(),checkedBy:u.id,checkedName:fullName(u)},CL_CLEAR_ORDER);clSave(it);
+  Object.assign(it,{checkedAt:now(),checkedBy:u.id,checkedName:fullName(u),needsCheck:false},CL_CLEAR_ORDER);clSave(it);
 }
 function clToggle(id){
   const it=clFind(id);if(!it)return;
@@ -2777,10 +2786,25 @@ async function replacePlanPdf(d,file){
 /* ============================ report editor ============================ */
 function newReport(d,nx,ny){
   const num=(drawReports(d.id).reduce((m,r)=>Math.max(m,r.num),0))+1;
+  truckCheckForJob(d.jobId);   // starting the job's first report: the truck stock needs re-checking
   const r={id:uid(),jobId:d.jobId,drawId:d.id,num,type:'',typeOther:'',status:'Open',
     revisit:REVISIT_DEFAULT,equipment:[{item:'',notes:''}],area:'',before:[],after:[],
     nx,ny,createdAt:now(),draft:true};
   reportEditor(r,true);
+}
+// Once per job: when its first report is started, clear the shared truck checklist so the crew re-checks
+// the truck for this job. Items keep who/when they were last checked (shown as history) and are flagged to re-check.
+function truckCheckForJob(jobId){
+  const job=S.jobs.find(x=>x.id===jobId);if(!job||job.truckChecked)return;   // only once per job
+  const first=jobReports(jobId).length===0;                                   // and only on the genuine first report
+  job.truckChecked=now();pPut('jobs',job).catch(()=>{});
+  if(!first||!S.checklist.length)return;
+  S.checklist.forEach(it=>{
+    if(it.checkedAt){it.lastBy=it.checkedBy;it.lastName=it.checkedName;it.lastAt=it.checkedAt;}   // remember who last checked it
+    Object.assign(it,CL_CLEAR_CHECK);it.needsCheck=true;pPut('checklist',it).catch(()=>{});
+  });
+  clChanged();
+  toast('New job — truck stock needs checking. The checklist was reset; check the truck and tick it off.');
 }
 const REVISIT=['','3 Months','6 Months','8 Months','12 Months','18 Months','24 Months'];
 const REVISIT_DEFAULT='3 Months';   // quarterly cleaning is the house recommendation
