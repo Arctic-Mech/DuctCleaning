@@ -121,6 +121,10 @@ iPhone-first web app for Arctic's duct cleaning field inspections. Live at
   and **hours by sf** side by side (not summed) plus access doors — pick whichever your crew prices
   by. Estimating is desktop/laptop oriented (mouse wheel zooms); the drawing renders at high
   resolution for sharp zooming.
+  **Measuring options** (per estimate): **Follow my taps** lays the run line exactly where you tap —
+  no auto-snapping or tracing around corners (width for sq ft is still read straight across your line).
+  **Linear feet only** is for single-line drawings: runs are plain lines (your taps), and square feet is
+  dropped everywhere on that estimate.
   **Standards tabs**: **Cleaning**, **Install** and **Shop fab** each have their own hours per lf,
   hours per sf, hours per branch, duct-type multipliers and **width-band multipliers** (under 6″,
   6–10″, 10–14″, 14–20″, 20–28″, 28–40″, 40″+), applied to each measured piece. **Display** picks

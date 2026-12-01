@@ -939,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Nov 30 12:35';
+const BUILD='Nov 30 17:06';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3074,6 +3074,8 @@ function estSettings(){const d={hrPerLf:0,hrPerSf:0,lfPerDoor:0,hrPerBranch:0,fM
     if(v.tuned&&typeof v.tuned==='object')d.tuned=v.tuned;if(typeof v.tunedSig==='string')d.tunedSig=v.tunedSig;}
   d.autoTune=!(v&&v.autoTune===false);d.tuned=d.tuned||{};
   EST_SHOW.forEach(([k,,def])=>{if(typeof d.show[k]!=='boolean')d.show[k]=def;});return d;}
+// per-estimate measuring options: follow my taps (no auto-snap) and linear-feet-only (single-line drawings, no sq ft)
+function estOptsFor(d){const e=d&&estFind(d.estId);return {noSnap:!!(e&&(e.noSnap||e.lfOnly)),lfOnly:!!(e&&e.lfOnly)};}
 // one kind of labor's numbers: rates, duct-type multipliers, width-band multipliers (cleaning keeps its original fields)
 function estCatBase(s,c){const v=(s.cats&&s.cats[c])||{},T=v.type||{},B=Array.isArray(v.bands)?v.bands:[];
   const m={hrPerLf:+v.hrPerLf||0,hrPerSf:+v.hrPerSf||0,hrPerBranch:+v.hrPerBranch||0,type:{},bands:EST_BANDS.map((_,i)=>B[i]>0?+B[i]:1)};
@@ -4701,7 +4703,7 @@ function viewEstimate(app){
       <div class="jobhead"><div class="num mono">${esc(e.number)}</div><h2>${esc(e.name)}</h2>
         <div class="stats"><div class="s"><b>${draws.length}</b><span>Drawings</span></div>
           <div class="s"><b>${ft1(totL)}</b><span>Linear ft</span></div>
-          <div class="s"><b>${Math.round(totA)}</b><span>Sq ft</span></div></div></div>
+          ${e.lfOnly?'':`<div class="s"><b>${Math.round(totA)}</b><span>Sq ft</span></div>`}</div></div>
       ${(()=>{const s=estSettings(),sh=s.show,bmode=(e.branchMode==='none')?'none':'flat';const H={};EST_CATS.forEach(([c])=>H[c]=estCatHours(e,c));
         const branches=H.clean.branches,dv=estDerived(totL,totA,branches,bmode,H.clean.kL,H.clean.kA),facOn=estFactorsActive(s);
         const multi=sh.installLf||sh.installSf||sh.fabLf||sh.fabSf;
@@ -4709,11 +4711,12 @@ function viewEstimate(app){
         const noteAdd=bmode==='none'?'nothing':(H.clean.m.hrPerBranch>0?ft1(H.clean.m.hrPerBranch)+'h per branch':'nothing yet (set it in Standards)');
         const tunedN=Math.max(0,...EST_CATS.map(([c])=>H[c].m.tunedJobs||0));
         const tiles=[];
+        const sfOff=!!e.lfOnly;   // single-line drawing: no square feet anywhere on the card
         if(sh.cleanLf)tiles.push([dv.hasLf?ft1(dv.hrsLf):'—',multi?'Cleaning hrs by lf':'Hrs by lf']);
-        if(sh.cleanSf)tiles.push([dv.hasSf?ft1(dv.hrsSf):'—',multi?'Cleaning hrs by sf':'Hrs by sf']);
+        if(sh.cleanSf&&!sfOff)tiles.push([dv.hasSf?ft1(dv.hrsSf):'—',multi?'Cleaning hrs by sf':'Hrs by sf']);
         if(sh.branches)tiles.push([bBig,`Branches (${branches})`]);
         if(sh.doors)tiles.push([dv.hasDoor?dv.doors:'—','Access doors']);
-        [['install','Install'],['fab','Shop fab']].forEach(([c,l])=>{if(sh[c+'Lf'])tiles.push([H[c].lf!=null?ft1(H[c].lf):'—',l+' hrs by lf']);if(sh[c+'Sf'])tiles.push([H[c].sf!=null?ft1(H[c].sf):'—',l+' hrs by sf']);});
+        [['install','Install'],['fab','Shop fab']].forEach(([c,l])=>{if(sh[c+'Lf'])tiles.push([H[c].lf!=null?ft1(H[c].lf):'—',l+' hrs by lf']);if(sh[c+'Sf']&&!sfOff)tiles.push([H[c].sf!=null?ft1(H[c].sf):'—',l+' hrs by sf']);});
         const facLine=[];if(facOn)facLine.push(`Labor factors applied: <b>×${H.clean.kL.toFixed(3)}</b> on lf hours · <b>×${H.clean.kA.toFixed(3)}</b> on sf hours`);
         [['install','Install'],['fab','Shop fab']].forEach(([c,l])=>{if((sh[c+'Lf']||sh[c+'Sf'])&&(Math.abs(H[c].kL-1)>1e-4||Math.abs(H[c].kA-1)>1e-4))facLine.push(`${l}: ×${H[c].kL.toFixed(3)} lf · ×${H[c].kA.toFixed(3)} sf`);});
         return `<div class="card est-card" style="padding:14px 16px;margin-top:12px">
@@ -4731,6 +4734,11 @@ function viewEstimate(app){
           return `<div class="card" id="estActual" style="padding:14px 16px;margin-top:12px"><div class="eyebrow" style="margin-bottom:8px">Actual hours (after the job)</div>
           ${cats.map(([c,l])=>`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><label for="act_${c}" style="flex:1">${l}<span>${cmp(c)}</span></label><input class="inp" id="act_${c}" inputmode="decimal" style="width:96px" value="${+a[c]>0?+a[c]:''}" placeholder="hours"></div>`).join('')}
           <label style="display:flex;align-items:center;gap:10px;margin-top:10px"><input type="checkbox" id="actTune"${e.tuneUse?' checked':''} style="width:20px;height:20px"><span>Use this job to fine-tune the multipliers</span></label></div>`;})():''}`;})()}
+      <div class="card" style="padding:12px 16px;margin-top:12px">
+        <div class="eyebrow" style="margin-bottom:6px">Measuring</div>
+        <label class="cl-row" style="display:flex;align-items:center;gap:10px;padding:7px 0"><input type="checkbox" id="estNoSnap"${(e.noSnap||e.lfOnly)?' checked':''}${e.lfOnly?' disabled':''} style="width:20px;height:20px"><span>Follow my taps — don’t auto-snap lines around corners${e.lfOnly?' <span style="color:var(--muted)">(always on in linear-feet-only mode)</span>':''}</span></label>
+        <label class="cl-row" style="display:flex;align-items:center;gap:10px;padding:7px 0"><input type="checkbox" id="estLfOnly"${e.lfOnly?' checked':''} style="width:20px;height:20px"><span>Linear feet only — single-line drawings (no square feet)</span></label>
+      </div>
       <div class="section-head"><h2>Drawings</h2></div>
       ${draws.length?`<div class="card" style="padding:0">${list}</div>`
         :`<div class="empty"><div class="ic">${I.plan}</div><h2>No drawings yet</h2><p>Upload a PDF to measure.</p></div>`}
@@ -4746,6 +4754,8 @@ function viewEstimate(app){
   app.querySelectorAll('#estActual input[id^="act_"]').forEach(inp=>inp.onchange=async()=>{const c=inp.id.slice(4),x=parseFloat(inp.value);e.actual=Object.assign({},e.actual||{});if(x>0)e.actual[c]=x;else delete e.actual[c];
     await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));if(e.tuneUse)await estAutoRetune().catch(()=>{});render();});
   {const t=app.querySelector('#actTune');if(t)t.onchange=async()=>{e.tuneUse=t.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));const auto=estSettings().autoTune;if(auto)await estAutoRetune().catch(()=>{});toast(t.checked?(auto?'Used for fine-tuning — estimates updated':'This job will fine-tune the multipliers (Standards → Fine-tune)'):'No longer used for fine-tuning');render();};}
+  {const ns=app.querySelector('#estNoSnap');if(ns)ns.onchange=async()=>{e.noSnap=ns.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));toast(ns.checked?'Lines will follow your taps exactly':'Lines will snap to the ducts');render();};}
+  {const lo=app.querySelector('#estLfOnly');if(lo)lo.onchange=async()=>{e.lfOnly=lo.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));toast(lo.checked?'Linear feet only — new runs are plain lines, no square feet':'Square feet back on');render();};}
   estAutoRetuneSoon();   // runs edited or jobs checked on another device
   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go('estmeasure',{estDrawId:b.dataset.d}));
   const input=app.querySelector('#estInput');
@@ -5257,7 +5267,7 @@ function viewEstMeasure(app){
     temp.push(+nx.toFixed(6),+ny.toFixed(6));
     if(mode==='cal'){if(temp.length===4)askLength();else refresh();return;}
     const tid=++tapSeq;tempTaps.push(1);tempIds.push(tid);tempRaw.push([+nx.toFixed(6),+ny.toFixed(6)]);refresh();   /* the tap itself, before any snapping */
-    if(mode==='run'&&!tied){const buf={pts:temp,taps:tempTaps,pieces:tempPieces,arc:tempArc,ids:tempIds};
+    if(mode==='run'&&!tied&&!estOptsFor(d).noSnap){const buf={pts:temp,taps:tempTaps,pieces:tempPieces,arc:tempArc,ids:tempIds};
       snapChain=snapChain.then(()=>snapRunTap(buf,tid,nx,ny)).catch(()=>{});}}
   // move run tap k onto the centreline of the duct piece under it; an elbow contributes its whole arc
   async function snapRunTap(buf,tid,nx,ny){
@@ -5312,12 +5322,15 @@ function viewEstMeasure(app){
     await snapChain;                                  // let this run's own snaps finish (they edit buf)
     if(buf.length<4)return;
     const pts=buf.slice();if(role==='main')label=estAutoLabel(estRunsOf(d.id),myKind);
-    const run={id,estId:d.estId,drawId:d.id,pts,kind:myKind,widthMode:'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
+    const o=estOptsFor(d);
+    const run={id,estId:d.estId,drawId:d.id,pts,kind:myKind,widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
     if(exit){runGroup=null;}   // Add run stays on the same run; Finish ends it
     S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
-    refresh();hint.innerHTML=`${I.info}<span>Reading width…</span>`;
-    const two=!run.tieStart&&(raw.length?raw.length:pts.length)===4;if(two)hint.innerHTML=`${I.info}<span>Finding the duct path…</span>`;
-    try{const m=await estMeasureRun(d,pts,true,raw.length===pts.length?null:raw,{route:two,onNoRoute:()=>toast('Couldn’t follow the duct between the two taps — add a tap at each turn')});
+    refresh();
+    if(o.lfOnly){toast((role==='branch'?'Branch':run.label)+' · '+ft1(estLenFt(run.pts,d))+' lf added');return;}   // linear feet only: the line is exactly your taps, no width/sf
+    hint.innerHTML=`${I.info}<span>Reading width…</span>`;
+    const two=!o.noSnap&&!run.tieStart&&(raw.length?raw.length:pts.length)===4;if(two)hint.innerHTML=`${I.info}<span>Finding the duct path…</span>`;
+    try{const m=await estMeasureRun(d,pts,!o.noSnap,raw.length===pts.length?null:raw,{route:two,onNoRoute:()=>toast('Couldn’t follow the duct between the two taps — add a tap at each turn')});
       if(m){{const keep=run.tieStart?run.pts.slice(0,2):null;run.pts=m.pts;if(keep){run.pts[0]=keep[0];run.pts[1]=keep[1];}}run.segW=m.segW;/* measured points (centred, elbows as arcs) always go with their widths */run.wProf=m.wProf;run.edgeL=m.edgeL;run.edgeR=m.edgeR;}
       else{const img=await estImage(d);const e=estDetectEdges(pts,img,estMaxPx(d,img));
         if(e){run.edgeL=e.edgeL;run.edgeR=e.edgeR;}
@@ -5337,8 +5350,8 @@ function viewEstMeasure(app){
       const part=isFill?'Fill':(isBranch?'Branch':'Main run');
       body.innerHTML=`<div class="cl-stat"><div class="cl-statrow"><i class="estdot" style="background:${estKindOf(cur).color}"></i><span><b>${esc(glabel)}</b> · ${part} · ${estKindOf(cur).label}${isFill
           ?(()=>{const a=estAreaFt(cur,d),wi=estFillWidthFt(cur,d)*12;const tr=cur.center&&cur.center.length;return ` · ${tr?'traced line':'linear'} <b>${ft1(tr?estCenterLenFt(cur,d):estFillPieceLen(cur,d)*estFpp(d))} ft</b>${wi>0?` · width <b>${Math.round(wi*2)/2}″</b>`:''} · <b>${a<100?ft1(a):Math.round(a)} sq ft</b>`;})()
-          :` · linear <b>${ft1(estLenFt(cur.pts,d))} ft</b> · width <b>${cur.widthMode==='manual'?ftIn(estWidthFt(cur,d)):(estRunSizes(cur,d)||ftIn(estWidthFt(cur,d)))}</b> · <b>${Math.round(estAreaFt(cur,d))} sq ft</b>`}</span></div>
-        <div class="cl-statrow"><span>${isFill?((cur.center&&cur.center.length)?'Your traced line is used as this run’s linear footage.':(estGroupTraced(cur)?'This run’s linear footage comes from its traced line.':'Area and centreline length are measured from the drawing’s lines (length = area ÷ width).')):('Width read '+(cur.widthMode==='auto'?'automatically from the drawing':'by hand')+'.')}</span></div></div>
+          :(cur.widthMode==='line'?` · linear <b>${ft1(estLenFt(cur.pts,d))} ft</b> · <span style="color:var(--muted)">line only</span>`:` · linear <b>${ft1(estLenFt(cur.pts,d))} ft</b> · width <b>${cur.widthMode==='manual'?ftIn(estWidthFt(cur,d)):(estRunSizes(cur,d)||ftIn(estWidthFt(cur,d)))}</b> · <b>${Math.round(estAreaFt(cur,d))} sq ft</b>`)}</span></div>
+        <div class="cl-statrow"><span>${isFill?((cur.center&&cur.center.length)?'Your traced line is used as this run’s linear footage.':(estGroupTraced(cur)?'This run’s linear footage comes from its traced line.':'Area and centreline length are measured from the drawing’s lines (length = area ÷ width).')):(cur.widthMode==='line'?'Linear feet only — the line follows your taps.':'Width read '+(cur.widthMode==='auto'?'automatically from the drawing':'by hand')+'.')}</span></div></div>
         ${isFill&&cur.center&&cur.center.length?`<button type="button" class="btn" id="rClearTrace" style="width:100%;margin-top:10px">Use measured length instead of the traced line</button>`:''}
         <div class="cl-subhead">Duct type</div>
         <div class="estkinds" id="rKind">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-k="${k}" class="${(cur.kind||'mps')===k?'on':''}" style="--kc:${DUCT_KINDS[k].color}">${DUCT_KINDS[k].short}</button>`).join('')}</div>
@@ -5465,7 +5478,7 @@ function viewEstMeasure(app){
     if(!todo.length||!d.cal)return;
     for(const r of todo){if(!viewer.isConnected)return;if(!S.estruns.includes(r)||estSegW(r))continue;
       hint.innerHTML=`${I.info}<span>Reading width…</span>`;
-      try{const m=await estMeasureRun(d,r.pts,true);if(!m||!S.estruns.includes(r))continue;
+      try{const m=await estMeasureRun(d,r.pts,!estOptsFor(d).noSnap);if(!m||!S.estruns.includes(r))continue;
         {const keep=r.tieStart?r.pts.slice(0,2):null;r.pts=m.pts;if(keep){r.pts[0]=keep[0];r.pts[1]=keep[1];}}
         r.segW=m.segW;r.wProf=m.wProf;r.edgeL=m.edgeL;r.edgeR=m.edgeR;pPut('estruns',r).catch(()=>toast('Not saved — check connection'));
         if(viewer.isConnected)refresh();}catch(e){console.warn('re-measure',e);}}
