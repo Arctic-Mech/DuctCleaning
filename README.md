@@ -152,6 +152,10 @@ iPhone-first web app for Arctic's duct cleaning field inspections. Live at
   **Takeoff export** (estimate ⋯ menu): **Copy takeoff summary** (totals, lf / sq ft by duct type,
   hours by lf and sf for each kind of labor, lf / sq ft **by size** (duct type × width), and every run with its size range and branches — ready to
   paste into a bid or email) and **Download takeoff (CSV)** for a spreadsheet, including actual hours.
+  **Export drawings (PDF)** (estimate ⋯ menu): a bid exhibit — a cover page with the scope by duct
+  type (lf / sq ft) and then each plan with the measured work shown as the translucent duct-coloured
+  **area** (sq ft), or, for a linear-feet-only estimate, the duct-coloured **line marking**. No tap /
+  endpoint dots and the plan's own markups are stripped.
   **Set standards from this job** (estimate ⋯ menu): use a measured estimate as a template — enter the
   hours it should come out to, and the app solves **hours-per-foot** so the job equals that, applying the
   **width-band curve** (shown pre-filled and editable, since one job can't set the seven bands by itself)

@@ -939,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Nov 30 17:06';
+const BUILD='Dec 01 09:30';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -4798,13 +4798,82 @@ async function offerScaleToOthers(d){if(!d||!d.cal)return;
   if(!await confirmDialog({title:'Use this scale on the other sheets?',message:`${others.length} other drawing${others.length>1?'s':''} in this estimate ${others.length>1?'are':'is'} the same sheet size and ${others.length>1?'have':'has'} no scale yet. Set ${others.length>1?'them':'it'} to ${d.cal.preset?d.cal.preset:'the same scale'} too? (You can change any sheet's scale later.)`,confirmText:'Use on '+(others.length>1?'all '+others.length:'it'),danger:false}))return;
   for(const x of others){x.cal=JSON.parse(JSON.stringify(d.cal));await pPut('estdrawings',x).catch(()=>{});}
   render();toast('Scale set on '+others.length+' more drawing'+(others.length>1?'s':''));}
+// Export the estimate's drawings as a PDF bid exhibit: each plan with the measured work shown as the
+// translucent duct-coloured area (sq ft), or — for runs with no width (LF-only) — the colour line marking.
+// No tap/endpoint dots. A small legend names the duct types and their lf / sq ft.
+async function estExportDrawings(e,btn){
+  if(!window.PDFLib){toast('PDF engine still loading — try again');return;}
+  const draws=estDrawsOf(e.id);if(!draws.length){toast('Add a drawing first');return;}
+  if(!draws.some(d=>estRunsOf(d.id).length)){toast('Measure some duct first');return;}
+  const {PDFDocument,rgb,PDFName,StandardFonts,LineCapStyle}=window.PDFLib;
+  const boot=document.getElementById('boot');boot.style.display='grid';const old=btn&&btn.innerHTML;if(btn){btn.disabled=true;}
+  try{
+    const out=await PDFDocument.create();
+    const helv=await out.embedFont(StandardFonts.Helvetica),helvB=await out.embedFont(StandardFonts.HelveticaBold);
+    let logo=null;try{logo=await out.embedPng(await fetchBytes('logo.png'));}catch(_){}
+    const hex=h=>{h=String(h||'').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return isNaN(n)?rgb(.1,.1,.1):rgb(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255);};
+    const lfOnly=!!e.lfOnly;
+    // ---- cover page: estimate, and the scope by duct type (own page, so it's never rotated or over the plan) ----
+    const kindTot={};EST_KINDS.forEach(([k])=>kindTot[k]={lf:0,sf:0});let anySf=false;
+    draws.forEach(d=>estRunsOf(d.id).forEach(r=>{const k=r.kind||'mps';if(!kindTot[k])kindTot[k]={lf:0,sf:0};estRunParts(r,d).forEach(p=>{kindTot[k].lf+=p.lf;kindTot[k].sf+=p.sf;if(p.sf>0)anySf=true;});}));
+    const showSf=anySf&&!lfOnly;
+    {const W=612,H=792,M=54,cov=out.addPage([W,H]);let y=H-M,INK=rgb(0.1,0.12,0.14),MUT=rgb(0.45,0.5,0.55);
+     if(logo){const lw=120,lh=lw*(logo.height/logo.width);cov.drawImage(logo,{x:M,y:y-lh+8,width:lw,height:lh});}else cov.drawText('Arctic',{x:M,y:y-4,size:22,font:helvB,color:INK});
+     cov.drawText('Bid exhibit',{x:W-M-helv.widthOfTextAtSize('Bid exhibit',12),y:y-2,size:12,font:helv,color:MUT});y-=40;
+     cov.drawText((e.name||'Estimate'),{x:M,y,size:22,font:helvB,color:INK});y-=20;
+     cov.drawText([e.number,draws.length+' drawing'+(draws.length!==1?'s':''),new Date().toLocaleDateString()].filter(Boolean).join('   ·   '),{x:M,y,size:10.5,font:helv,color:MUT});y-=16;
+     cov.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:2,color:rgb(0.12,0.5,0.85)});y-=30;
+     cov.drawText('SCOPE BY DUCT TYPE',{x:M,y,size:11,font:helvB,color:INK});y-=22;
+     let totL=0,totS=0;EST_KINDS.forEach(([k,lab])=>{const t=kindTot[k];if(!t||(t.lf<=0&&t.sf<=0))return;totL+=t.lf;totS+=t.sf;
+       cov.drawCircle({x:M+7,y:y+3,size:7,color:hex(DUCT_KINDS[k].color)});
+       cov.drawText(DUCT_KINDS[k].label,{x:M+22,y,size:12,font:helvB,color:INK});
+       const v=ft1(t.lf)+' lf'+(showSf&&t.sf>0?'   ·   '+(t.sf<100?ft1(t.sf):Math.round(t.sf))+' sq ft':'');
+       cov.drawText(v,{x:W-M-helv.widthOfTextAtSize(v,12),y,size:12,font:helv,color:INK});y-=24;});
+     y-=4;cov.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:0.8,color:rgb(0.82,0.85,0.88)});y-=22;
+     cov.drawText('Total',{x:M+22,y,size:12,font:helvB,color:INK});
+     const tv=ft1(totL)+' lf'+(showSf&&totS>0?'   ·   '+(totS<100?ft1(totS):Math.round(totS))+' sq ft':'');
+     cov.drawText(tv,{x:W-M-helvB.widthOfTextAtSize(tv,12),y,size:12,font:helvB,color:INK});y-=34;
+     cov.drawText(lfOnly?'The coloured lines on the following pages show the duct in this bid.':'The coloured areas on the following pages show the duct in this bid.',{x:M,y,size:10.5,font:helv,color:MUT});}
+    for(const d of draws){const rs=estRunsOf(d.id);if(!rs.length)continue;
+      let pg;let bytes=null;try{bytes=await loadDrawingPdfBytes(d);}catch(_){}
+      if(bytes){const src=await PDFDocument.load(bytes);const pi=Math.min(d.pageIndex||0,src.getPageCount()-1);[pg]=await out.copyPages(src,[pi]);out.addPage(pg);}
+      else{let img=null;try{img=await out.embedJpg(dataUrlToBytes(d.img));}catch(_){}const w=(img?img.width:d.w)||1200,h=(img?img.height:d.h)||1600;pg=out.addPage([w,h]);if(img)pg.drawImage(img,{x:0,y:0,width:w,height:h});}
+      const pw=pg.getWidth(),ph=pg.getHeight(),S=pw/1000,Hs=1000*ph/pw;
+      pg.node.set(PDFName.of('Annots'),out.context.obj([]));   // drop the source plan's own markups
+      const P=(nx,ny)=>nx*1000+','+ny*Hs;
+      const poly=flat=>{let dd='';for(let i=0;i<flat.length;i+=2)dd+=(i?'L':'M')+P(flat[i],flat[i+1]);return dd+'Z ';};
+      const line=flat=>{let dd='';for(let i=0;i<flat.length;i+=2)dd+=(i?'L':'M')+P(flat[i],flat[i+1]);return dd;};
+      const areaByCol={},strokes=[],marks=[];
+      rs.forEach(r=>{const col=estKindOf(r).color;const add=p=>areaByCol[col]=(areaByCol[col]||'')+p;
+        if(r.widthMode==='fill'){if(r.fillPoly&&r.fillPoly.length>=6)add(poly(r.fillPoly));return;}
+        if(estAreaEdited(r)){estAreaRings(r).forEach(fp=>add(poly(fp)));return;}
+        if(estHasEdges(r)){const L=r.edgeL,R=r.edgeR,f=[];for(let i=0;i<L.length;i+=2)f.push(L[i],L[i+1]);for(let i=R.length-2;i>=0;i-=2)f.push(R[i],R[i+1]);add(poly(f));return;}
+        const sw=(estSegW(r)||r.widthFrac||r.widthMode==='manual')?estEffFrac(r,d):0;
+        if(sw>0&&!lfOnly)strokes.push({col,d:line(r.pts),w:sw*1000});      // a measured band with no outline: a thick colour stroke
+        else marks.push({col,d:line(r.pts)});                              // no width (LF-only): the colour line marking
+      });
+      for(const col in areaByCol)pg.drawSvgPath(areaByCol[col],{x:0,y:ph,scale:S,color:hex(col),opacity:0.3});
+      strokes.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:s.w,borderOpacity:0.3,borderLineCap:LineCapStyle.Butt}));
+      marks.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:2.6,borderOpacity:0.95,borderLineCap:LineCapStyle.Round}));
+    }
+    const bytesOut=await out.save();
+    const fname=((e.number||'estimate')+' '+(e.name||'')).trim().replace(/[\\/:*?"<>|]+/g,'-')+' — bid.pdf';
+    const blob=new Blob([bytesOut],{type:'application/pdf'});
+    let file=null;try{file=new File([blob],fname,{type:'application/pdf'});}catch(_){}
+    boot.style.display='none';if(btn){btn.disabled=false;btn.innerHTML=old;}
+    if(file&&navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fname});return;}catch(x){if(x&&x.name==='AbortError')return;}}
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);toast('Bid PDF downloaded');
+  }catch(err){console.error(err);boot.style.display='none';if(btn){btn.disabled=false;btn.innerHTML=old;}toast('Export failed — try again');}
+}
 function estMenu(e){
   const body=document.createElement('div');body.className='actionlist';
   const ren=mkAction(I.edit,'Rename estimate');const del=mkAction(I.trash,'Delete estimate','danger');
   const cp=mkAction(I.copy,'Copy takeoff summary'),csv=mkAction(I.download,'Download takeoff (CSV)');
   const cal=mkAction(I.ruler,'Set standards from this job (target hours)');
-  body.append(ren,cal,cp,csv,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
+  const exp=mkAction(I.share,'Export drawings (PDF) — bid exhibit');
+  body.append(ren,exp,cal,cp,csv,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
   ren.onclick=()=>{ctl.close();estForm(e);};
+  exp.onclick=()=>{ctl.close();estExportDrawings(e);};
   cal.onclick=()=>{ctl.close();estCalibrateSheet(e);};
   cp.onclick=async()=>{ctl.close();try{await navigator.clipboard.writeText(estTakeoffText(e));toast('Takeoff copied');}catch(x){toast('Copy isn’t available here');}};
   csv.onclick=()=>{ctl.close();const blob=new Blob(['\ufeff'+estTakeoffCsv(e)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);
