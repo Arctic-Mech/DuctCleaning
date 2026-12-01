@@ -939,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 01 09:30';
+const BUILD='Dec 01 18:08';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -4689,11 +4689,11 @@ function estForm(existing){
 function viewEstimate(app){
   const e=estFind(S.estId);if(!e){S.route=['jobs','estimates'];return render();}
   const draws=estDrawsOf(e.id);
-  let totL=0,totA=0;draws.forEach(d=>{estRunsOf(d.id).forEach(r=>{totL+=estRunLenFt(r,d);});totA+=estUnionAreaFt(d,estRunsOf(d.id));});
+  let totL=0,totA=0,totG=0;draws.forEach(d=>{estRunsOf(d.id).forEach(r=>{totL+=estRunLenFt(r,d);});totA+=estUnionAreaFt(d,estRunsOf(d.id));totG+=(d.grilles||[]).length;});
   let list='';
-  draws.forEach(d=>{const rs=estRunsOf(d.id);let l=0;rs.forEach(r=>l+=estRunLenFt(r,d));
+  draws.forEach(d=>{const rs=estRunsOf(d.id);let l=0;rs.forEach(r=>l+=estRunLenFt(r,d));const ng=(d.grilles||[]).length;
     list+=`<button class="row" data-d="${d.id}"><span class="thumb">${d.img?`<img src="${esc(d.img)}" alt="">`:I.plan}</span>
-      <span class="grow"><h3>${esc(d.name)}</h3><span class="meta">${d.cal?'':'No scale yet · '}${rs.length} run${rs.length!==1?'s':''}${rs.length?' · '+ft1(l)+' lf':''}</span></span>
+      <span class="grow"><h3>${esc(d.name)}</h3><span class="meta">${d.cal?'':'No scale yet · '}${rs.length} run${rs.length!==1?'s':''}${rs.length?' · '+ft1(l)+' lf':''}${ng?' · '+ng+' grille'+(ng!==1?'s':''):''}</span></span>
       <span class="chev">${I.chev}</span></button>`;});
   app.innerHTML=`
     <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button>
@@ -4703,7 +4703,8 @@ function viewEstimate(app){
       <div class="jobhead"><div class="num mono">${esc(e.number)}</div><h2>${esc(e.name)}</h2>
         <div class="stats"><div class="s"><b>${draws.length}</b><span>Drawings</span></div>
           <div class="s"><b>${ft1(totL)}</b><span>Linear ft</span></div>
-          ${e.lfOnly?'':`<div class="s"><b>${Math.round(totA)}</b><span>Sq ft</span></div>`}</div></div>
+          ${e.lfOnly?'':`<div class="s"><b>${Math.round(totA)}</b><span>Sq ft</span></div>`}
+          ${totG?`<div class="s"><b>${totG}</b><span>Grilles</span></div>`:''}</div></div>
       ${(()=>{const s=estSettings(),sh=s.show,bmode=(e.branchMode==='none')?'none':'flat';const H={};EST_CATS.forEach(([c])=>H[c]=estCatHours(e,c));
         const branches=H.clean.branches,dv=estDerived(totL,totA,branches,bmode,H.clean.kL,H.clean.kA),facOn=estFactorsActive(s);
         const multi=sh.installLf||sh.installSf||sh.fabLf||sh.fabSf;
@@ -4804,7 +4805,7 @@ async function offerScaleToOthers(d){if(!d||!d.cal)return;
 async function estExportDrawings(e,btn){
   if(!window.PDFLib){toast('PDF engine still loading — try again');return;}
   const draws=estDrawsOf(e.id);if(!draws.length){toast('Add a drawing first');return;}
-  if(!draws.some(d=>estRunsOf(d.id).length)){toast('Measure some duct first');return;}
+  if(!draws.some(d=>estRunsOf(d.id).length||(d.grilles||[]).length)){toast('Measure some duct first');return;}
   const {PDFDocument,rgb,PDFName,StandardFonts,LineCapStyle}=window.PDFLib;
   const boot=document.getElementById('boot');boot.style.display='grid';const old=btn&&btn.innerHTML;if(btn){btn.disabled=true;}
   try{
@@ -4833,6 +4834,10 @@ async function estExportDrawings(e,btn){
      cov.drawText('Total',{x:M+22,y,size:12,font:helvB,color:INK});
      const tv=ft1(totL)+' lf'+(showSf&&totS>0?'   ·   '+(totS<100?ft1(totS):Math.round(totS))+' sq ft':'');
      cov.drawText(tv,{x:W-M-helvB.widthOfTextAtSize(tv,12),y,size:12,font:helvB,color:INK});y-=34;
+     const totG=draws.reduce((n,d)=>n+((d.grilles||[]).length),0);
+     if(totG){cov.drawCircle({x:M+7,y:y+3,size:7,color:hex('#e11d48')});
+       cov.drawText('Grilles / registers',{x:M+22,y,size:12,font:helvB,color:INK});
+       const gv=totG+' count';cov.drawText(gv,{x:W-M-helv.widthOfTextAtSize(gv,12),y,size:12,font:helv,color:INK});y-=28;}
      cov.drawText(lfOnly?'The coloured lines on the following pages show the duct in this bid.':'The coloured areas on the following pages show the duct in this bid.',{x:M,y,size:10.5,font:helv,color:MUT});}
     for(const d of draws){const rs=estRunsOf(d.id);if(!rs.length)continue;
       let pg;let bytes=null;try{bytes=await loadDrawingPdfBytes(d);}catch(_){}
@@ -4855,13 +4860,14 @@ async function estExportDrawings(e,btn){
       for(const col in areaByCol)pg.drawSvgPath(areaByCol[col],{x:0,y:ph,scale:S,color:hex(col),opacity:0.3});
       strokes.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:s.w,borderOpacity:0.3,borderLineCap:LineCapStyle.Butt}));
       marks.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:2.6,borderOpacity:0.95,borderLineCap:LineCapStyle.Round}));
+      if(Array.isArray(d.grilles)&&d.grilles.length&&d.grilleW>0&&d.grilleH>0){const hw=d.grilleW/2,hh=d.grilleH/2;
+        d.grilles.forEach(g=>{const box=`M${P(g[0]-hw,g[1]-hh)}L${P(g[0]+hw,g[1]-hh)}L${P(g[0]+hw,g[1]+hh)}L${P(g[0]-hw,g[1]+hh)}Z `;
+          pg.drawSvgPath(box,{x:0,y:ph,scale:S,color:hex('#e11d48'),opacity:0.28,borderColor:hex('#e11d48'),borderWidth:1.6,borderOpacity:0.95});});}
     }
     const bytesOut=await out.save();
     const fname=((e.number||'estimate')+' '+(e.name||'')).trim().replace(/[\\/:*?"<>|]+/g,'-')+' — bid.pdf';
     const blob=new Blob([bytesOut],{type:'application/pdf'});
-    let file=null;try{file=new File([blob],fname,{type:'application/pdf'});}catch(_){}
     boot.style.display='none';if(btn){btn.disabled=false;btn.innerHTML=old;}
-    if(file&&navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fname});return;}catch(x){if(x&&x.name==='AbortError')return;}}
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);toast('Bid PDF downloaded');
   }catch(err){console.error(err);boot.style.display='none';if(btn){btn.disabled=false;btn.innerHTML=old;}toast('Export failed — try again');}
 }
@@ -5008,7 +5014,7 @@ function viewEstMeasure(app){
   const ink=app.querySelector('#eink'),labels=app.querySelector('#elabels'),hint=app.querySelector('#evHint'),ehires=app.querySelector('#ehires');
   const sub=app.querySelector('#evSub'),totBtn=app.querySelector('#evTot'),vbar=app.querySelector('#evbar');
   let baseW=viewer.clientWidth||360, baseH=baseW*asp;
-  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false; // temp: flat normalized pts being placed
+  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, grilleStep='size', grilleTmp=[]; // temp: flat normalized pts being placed
   EVW={get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
   const dotR=()=>Math.max(0.6,4200/(scale*baseW));   // ~4px on screen at any zoom
   const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();
@@ -5090,6 +5096,11 @@ function viewEstMeasure(app){
     if(mode==='fill'&&fillStep==='trace'&&fillTemp.length){const fc=fillTarget&&fillTarget.mode==='new'?DUCT_KINDS[fillTarget.kind].color:estKindOf(estRunMain(estRunsOf(d.id),fillGroupId)||{}).color;
       if(fillTemp.length>=2)h+=lineSvg(fillTemp,fc,'ftmp',true);
       for(let i=0;i<fillTemp.length;i+=2){const [x,y]=toPx(fillTemp[i],fillTemp[i+1]);h+=`<circle class="esc" cx="${x}" cy="${y}" r="${dotR().toFixed(2)}" fill="${fc}" vector-effect="non-scaling-stroke"/>`;}}
+    // grille count: a red box on each counted grille
+    if(Array.isArray(d.grilles)&&d.grilles.length&&d.grilleW>0&&d.grilleH>0){const hw=d.grilleW/2,hh=d.grilleH/2;
+      d.grilles.forEach(g=>{const [x,y]=toPx(g[0]-hw,g[1]-hh),[x2,y2]=toPx(g[0]+hw,g[1]+hh);
+        h+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(x2-x).toFixed(1)}" height="${(y2-y).toFixed(1)}" fill="#e11d48" fill-opacity="0.28" stroke="#e11d48" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;});}
+    if(mode==='grille'&&grilleStep==='size'){for(let i=0;i<grilleTmp.length;i+=2){const [x,y]=toPx(grilleTmp[i],grilleTmp[i+1]);h+=`<circle class="esc" cx="${x}" cy="${y}" r="${dotR().toFixed(2)}" fill="#e11d48" vector-effect="non-scaling-stroke"/>`;}}
     ink.innerHTML=h;ink.querySelectorAll('[data-run]').forEach(el=>el.addEventListener('click',ev=>{ev.stopPropagation();runSheet(el.getAttribute('data-run'));}));
   }
   function drawLabels(){
@@ -5117,12 +5128,15 @@ function viewEstMeasure(app){
     document.documentElement.classList.toggle('placing',mode!=='view');
     if(mode==='view'){
       hint.innerHTML=d.cal?`${I.move}<span>Pinch to zoom · drag&nbsp;to&nbsp;pan</span>`:`${I.info}<span>Set the scale to start measuring</span>`;
+      const ng=(d.grilles||[]).length;
       vbar.innerHTML=`<button class="btn" id="eCal">${I.ruler} ${d.cal?'Scale':'Set scale'}</button>
         <button class="btn primary block" id="eRun"${d.cal?'':' disabled style="opacity:.5"'}>${I.pen} Measure run</button>
-        <button class="btn" id="eFill"${d.cal?'':' disabled style="opacity:.5"'}>${I.fill} Fill</button>`;
+        <div class="drawbar"><button class="btn block" id="eFill"${d.cal?'':' disabled style="opacity:.5"'}>${I.fill} Fill</button>
+        <button class="btn block" id="eGrille">${I.grid||I.plus} Grilles${ng?' ('+ng+')':''}</button></div>`;
       vbar.querySelector('#eCal').onclick=scaleSheet;
       vbar.querySelector('#eRun').onclick=()=>{if(!d.cal){toast('Set the scale first');return;}startRun();};
       vbar.querySelector('#eFill').onclick=()=>{if(!d.cal){toast('Set the scale first');return;}startFill();};
+      vbar.querySelector('#eGrille').onclick=()=>startGrille();
     }else if(mode==='cal'){
       hint.innerHTML=`${I.ruler}<span>Tap the two ends of a known length (${2-Math.floor(temp.length/2)} left)</span>`;
       vbar.innerHTML=`<button class="btn block" id="eUndo"${temp.length?'':' disabled style="opacity:.5"'}>${I.undo} Undo</button>
@@ -5165,6 +5179,24 @@ function viewEstMeasure(app){
       vbar.querySelector('#efPlus').onclick=()=>{editR=Math.min(2000,Math.max(editR+1,Math.round(editR*1.3)));renderBar();};
       vbar.querySelector('#efCancel').onclick=()=>editCancel();
       vbar.querySelector('#efDone').onclick=()=>editDone();
+    }else if(mode==='grille'){
+      const n=(d.grilles||[]).length;
+      if(grilleStep==='size'){
+        const left=2-Math.floor(grilleTmp.length/2);
+        hint.innerHTML=`${I.grid||I.ruler}<span>Draw one grille: tap two opposite corners (${left} left) to set the size</span>`;
+        vbar.innerHTML=`<div class="estrun"><div class="drawbar"><button class="dt" id="eGrUndo"${grilleTmp.length?'':' disabled style="opacity:.4"'}>${I.undo}</button>
+          <button class="btn primary done" id="eGrCancel">${I.x} Cancel</button></div></div>`;
+        vbar.querySelector('#eGrUndo').onclick=()=>{grilleTmp=grilleTmp.slice(0,-2);refresh();};
+        vbar.querySelector('#eGrCancel').onclick=()=>{mode='view';grilleTmp=[];refresh();};
+      }else{
+        hint.innerHTML=`${I.grid||I.ruler}<span>Tap the middle of each grille · tap one again to remove · <b>${n}</b> counted</span>`;
+        vbar.innerHTML=`<div class="estrun"><button class="btn" id="eGrSize" style="justify-content:flex-start">${I.ruler} Resize grille box</button>
+          <div class="drawbar"><button class="dt" id="eGrUndo2"${n?'':' disabled style="opacity:.4"'}>${I.undo}</button>
+          <button class="btn primary done" id="eGrDone">${I.check} Done (${n})</button></div></div>`;
+        vbar.querySelector('#eGrSize').onclick=()=>{grilleStep='size';grilleTmp=[];refresh();};
+        vbar.querySelector('#eGrUndo2').onclick=()=>{if((d.grilles||[]).length){d.grilles.pop();saveGrilleSoon();refresh();}};
+        vbar.querySelector('#eGrDone').onclick=()=>grilleFinish();
+      }
     }else{
       const nv=temp.length/2;
       const curRun=runGroup?estRunMain(estRunsOf(d.id),runGroup):null;
@@ -5204,6 +5236,28 @@ function viewEstMeasure(app){
   }
   function startRun(parent){mode='run';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];snapGen++;tempTie=false;tempTieRun=null;runGroup=parent||null;refresh();}
   function startFill(){fillChooser();}
+  let grilleSaveT=null;
+  function saveGrilleSoon(){clearTimeout(grilleSaveT);grilleSaveT=setTimeout(()=>{pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));},600);}
+  function startGrille(){mode='grille';grilleStep=(d.grilleW>0&&d.grilleH>0)?'count':'size';grilleTmp=[];if(!Array.isArray(d.grilles))d.grilles=[];refresh();}
+  function grilleTap(cx,cy){
+    const {nx,ny}=toNorm(cx,cy);if(nx<0||nx>1||ny<0||ny>1){toast('Tap on the drawing');return;}
+    if(grilleStep==='size'){
+      grilleTmp.push(nx,ny);
+      if(grilleTmp.length>=4){
+        d.grilleW=Math.max(0.004,Math.abs(grilleTmp[2]-grilleTmp[0]));
+        d.grilleH=Math.max(0.004,Math.abs(grilleTmp[3]-grilleTmp[1]));
+        grilleTmp=[];grilleStep='count';saveGrilleSoon();
+      }
+      refresh();return;
+    }
+    // count: remove if tapping an existing grille, else add
+    if(!Array.isArray(d.grilles))d.grilles=[];
+    const hw=(d.grilleW||0.02)/2,hh=(d.grilleH||0.02)/2;
+    const hit=d.grilles.findIndex(g=>Math.abs(g[0]-nx)<=hw&&Math.abs(g[1]-ny)<=hh);
+    if(hit>=0)d.grilles.splice(hit,1);else d.grilles.push([nx,ny]);
+    saveGrilleSoon();refresh();
+  }
+  function grilleFinish(){clearTimeout(grilleSaveT);pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));mode='view';grilleTmp=[];refresh();toast((d.grilles||[]).length+' grille'+((d.grilles||[]).length!==1?'s':'')+' counted');}
   function fillChooser(){
     const rs=estRunsOf(d.id);const mains=rs.filter(estIsMain);let fk=estKind;
     const body=document.createElement('div');
@@ -5530,7 +5584,7 @@ function viewEstMeasure(app){
     else if(panStart&&ptrs.size===1){tx=panStart.tx+(ev.clientX-panStart.x);ty=panStart.ty+(ev.clientY-panStart.y);
       moved=Math.max(moved,Math.hypot(ev.clientX-downXY.x,ev.clientY-downXY.y));apply();}});
   function up(ev){if(mode==='filledit'){editPainting=false;return;}if(!ptrs.has(ev.pointerId))return;const was1=ptrs.size===1;ptrs.delete(ev.pointerId);
-    if(ptrs.size<2)pinch=null;if(ptrs.size===0){if(was1&&moved<6){if(mode==='fill'){if(fillStep==='trace')fillAddPoint(ev.clientX,ev.clientY);else doFill(ev.clientX,ev.clientY);}else if(mode!=='view')addPoint(ev.clientX,ev.clientY);else{const id=runAt(ev.clientX,ev.clientY);if(id)runSheet(id);}}panStart=null;}}
+    if(ptrs.size<2)pinch=null;if(ptrs.size===0){if(was1&&moved<6){if(mode==='grille')grilleTap(ev.clientX,ev.clientY);else if(mode==='fill'){if(fillStep==='trace')fillAddPoint(ev.clientX,ev.clientY);else doFill(ev.clientX,ev.clientY);}else if(mode!=='view')addPoint(ev.clientX,ev.clientY);else{const id=runAt(ev.clientX,ev.clientY);if(id)runSheet(id);}}panStart=null;}}
   viewer.addEventListener('pointerup',up);viewer.addEventListener('pointercancel',up);
   // mouse-wheel / trackpad zoom around the cursor
   viewer.addEventListener('wheel',ev=>{ev.preventDefault();const r=viewer.getBoundingClientRect();
