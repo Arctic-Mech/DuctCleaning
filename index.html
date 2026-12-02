@@ -939,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 02 16:52';
+const BUILD='Dec 02 17:00';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -5806,18 +5806,11 @@ function mkExportLabel(m){
   const sz=normDoor(m.doorSize),q=Math.max(1,+m.doorQty||1);return sz?sz+(q>1?' \u00d7'+q:''):'';
 }
 // ---- interactive-PDF builder (validated against real E-size sheets) ----
-// report pins keep their EXACT centre. When two sit on top of each other, each is shrunk (same centre)
-// just enough that neither is hidden and each one's own circle stays clickable — never moved.
-function pinRadii(pins,R){const n=pins.length,MIN=R*0.4,rad=pins.map(()=>R);
-  // 1) shrink each pin so its own circle clears its nearest neighbour (centre fixed)
+// The pins are drawn full size and may overlap. Only each pin's clickable LINK rectangle is shrunk
+// (same centre, never moved) so that two links stop overlapping and the one underneath stays tappable.
+function pinLinkRadii(pins,R){const n=pins.length,rad=pins.map(()=>R);
   for(let i=0;i<n;i++){let dmin=Infinity;for(let j=0;j<n;j++){if(j===i)continue;const dd=Math.hypot(pins[i].x-pins[j].x,pins[i].y-pins[j].y);if(dd<dmin)dmin=dd;}
-    if(dmin<2*R)rad[i]=Math.max(MIN,Math.min(R,dmin*0.46));}   // 0.46·(nearest gap) keeps a pair just clear, floored so the number still reads
-  // 2) pins drawn biggest→smallest (smallest on top). For any that still overlap at (near) the same centre,
-  //    make the upper one strictly smaller so it nests as a visible inner ring and the lower one is never hidden.
-  const order=pins.map((_,i)=>i).sort((a,b)=>rad[b]-rad[a]||a-b);
-  for(let a=0;a<order.length;a++)for(let b=a+1;b<order.length;b++){const i=order[a],j=order[b];
-    if(Math.hypot(pins[i].x-pins[j].x,pins[i].y-pins[j].y)<rad[i]+rad[j]&&rad[j]>=rad[i]-0.5)
-      rad[j]=Math.max(R*0.16,rad[i]-Math.max(2,R*0.22));}
+    if(dmin<2*R)rad[i]=Math.max(R*0.16,Math.min(R,dmin*0.46));}   // 0.46·(nearest gap): two links just clear each other; floored so a tap still lands
   return rad;}
 async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
   content=content||{reports:true,markups:false};
@@ -5948,14 +5941,13 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
         const rp=out.addPage([612,792]);drawReportPage(rp,r,plan,pg);repPages.push(rp);allRep.push({r,plan,page:rp});}
       const annots=[],R=Math.max(10,pw*0.0085);
       const pins=plan.reports.map(r=>({x:r.nx*pw,y:(1-r.ny)*ph}));
-      const rads=pinRadii(pins,R);   // keep every pin's centre; shrink stacked ones so none is hidden
-      // draw biggest first so a smaller (shrunk) pin ends up on top of a larger neighbour it sits inside
-      plan.reports.map((r,i)=>i).sort((a,b)=>rads[b]-rads[a]).forEach(i=>{
-        const r=plan.reports[i], {x,y}=pins[i], pr=rads[i], col=r.status==='Completed'?GREEN:AMBER;
-        pg.drawCircle({x,y,size:pr,color:col,opacity:0.42,borderColor:col,borderWidth:Math.max(1.1,pr*0.2),borderOpacity:1});
-        const fs=pr*1.0, tw=helvB.widthOfTextAtSize(String(r.num),fs);
+      const linkR=pinLinkRadii(pins,R);   // pins stay full size; only the clickable link shrinks so stacked ones stay reachable
+      plan.reports.forEach((r,i)=>{
+        const {x,y}=pins[i], col=r.status==='Completed'?GREEN:AMBER;
+        pg.drawCircle({x,y,size:R,color:col,opacity:0.42,borderColor:col,borderWidth:Math.max(1.4,R*0.2),borderOpacity:1});
+        const fs=R*1.0, tw=helvB.widthOfTextAtSize(String(r.num),fs);
         pg.drawText(String(r.num),{x:x-tw/2,y:y-fs*0.35,size:fs,font:helvB,color:rgb(1,1,1)});
-        const LR=pr, ctx=out.context, dest=ctx.obj([repPages[i].ref, PDFName.of('Fit')]);   // link only the pin itself, so neighbours don't cover it
+        const LR=linkR[i], ctx=out.context, dest=ctx.obj([repPages[i].ref, PDFName.of('Fit')]);   // shrunk link so a neighbour's link doesn't cover it
         annots.push(ctx.register(ctx.obj({Type:PDFName.of('Annot'),Subtype:PDFName.of('Link'),Rect:[x-LR,y-LR,x+LR,y+LR],
           Border:[0,0,0],A:{Type:PDFName.of('Action'),S:PDFName.of('GoTo'),D:dest}})));
       });
