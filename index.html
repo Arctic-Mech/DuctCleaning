@@ -939,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 02 17:00';
+const BUILD='Dec 02 21:10';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -1240,6 +1240,7 @@ function viewJobs(app){
   {const jq=app.querySelector('#jobQ');if(jq){jq.oninput=()=>{S.jobQuery=jq.value;const pos=jq.selectionStart;render();const n=document.getElementById('jobQ');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}};}}
   app.querySelector('#estBtn').onclick=()=>go('estimates',{estId:null,estDrawId:null});
   app.querySelector('#clEdit').onclick=checklistEditSheet;
+  truckSyncFlags();   // a form made for a not-yet-reset job auto-flags the list, even before it's opened
   renderChecklistCard(app.querySelector('#clCard'));
 }
 
@@ -2808,20 +2809,32 @@ function newReport(d,nx,ny){
     nx,ny,createdAt:now(),draft:true};
   reportEditor(r,true);
 }
-// Once per job: when its first report is started, clear the shared truck checklist so the crew re-checks
-// the truck for this job. Items keep who/when they were last checked (shown as history) and are flagged to re-check.
-function truckCheckForJob(jobId){
-  const job=S.jobs.find(x=>x.id===jobId);if(!job||job.truckChecked)return;   // only once per job
-  const first=jobReports(jobId).length===0;                                   // and only on the genuine first report
-  job.truckChecked=now();pPut('jobs',job).catch(()=>{});
-  if(!first||!S.checklist.length)return;
+// The shared truck checklist resets at most ONCE per job. A job uses its one reset the first time a
+// form is started/made for it (that's a form newer than the last tick-off), after which more forms on
+// the same job never reset it again. Items keep who/when they were last checked (shown as history).
+const truckLastCheck=()=>S.checklist.reduce((m,it)=>Math.max(m,it.checkedAt||0,it.lastAt||0),0);
+// jobs that still owe a truck check: no reset used yet, and a form made since the list was last ticked off
+function truckPendingJobs(){const last=truckLastCheck();return S.jobs.filter(j=>!j.truckChecked&&jobReports(j.id).some(r=>(r.createdAt||0)>last));}
+function truckResetList(){if(!S.checklist.length)return;
   S.checklist.forEach(it=>{
     if(it.checkedAt){it.lastBy=it.checkedBy;it.lastName=it.checkedName;it.lastAt=it.checkedAt;}   // remember who last checked it
-    Object.assign(it,CL_CLEAR_CHECK);it.needsCheck=true;pPut('checklist',it).catch(()=>{});
+    if(it.checkedAt||!it.needsCheck){Object.assign(it,CL_CLEAR_CHECK);it.needsCheck=true;pPut('checklist',it).catch(()=>{});}   // idempotent: don't wipe an existing re-check history
   });
-  clChanged();
-  toast('New job — truck stock needs checking. The checklist was reset; check the truck and tick it off.');
+  clChanged();}
+// starting a form: the job uses its one reset (if it hasn't already) so the truck gets re-checked
+function truckCheckForJob(jobId){
+  const job=S.jobs.find(x=>x.id===jobId);if(!job||job.truckChecked)return;   // only once per job
+  job.truckChecked=now();pPut('jobs',job).catch(()=>{});
+  if(!S.checklist.length)return;
+  const already=S.checklist.some(it=>it.needsCheck&&!it.checkedAt);
+  truckResetList();
+  if(!already)toast('New job — truck stock needs checking. The checklist was reset; check the truck and tick it off.');
 }
+// reactive auto-flag: a form made (even on another device, or without going through newReport) for a job
+// that hasn't used its reset flags the shared list on its own — one reset per job is still enforced.
+function truckSyncFlags(){const pend=truckPendingJobs();if(!pend.length)return;
+  pend.forEach(j=>{j.truckChecked=now();pPut('jobs',j).catch(()=>{});});
+  truckResetList();}
 const REVISIT=['','3 Months','6 Months','8 Months','12 Months','18 Months','24 Months'];
 const REVISIT_DEFAULT='3 Months';   // quarterly cleaning is the house recommendation
 // one-time: give already-completed reports the quarterly re-visit if they have none (photos are separate docs, untouched)
@@ -6046,6 +6059,7 @@ function restoreUser(){
 }
 // fresh data arrived after the app was already showing: redraw without yanking anything out from under you
 function refreshAfterSync(){
+  truckSyncFlags();   // forms synced from another device can owe a truck check — flag it regardless of the current screen
   const route=S.route[S.route.length-1];
   if(document.querySelector('#sheets .scrim'))return;            // a form is open; the next screen picks it up
   if(route==='drawing'){if(VW&&VW.renderPins){VW.renderPins();VW.renderMarkers();}return;}
