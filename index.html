@@ -939,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 01 18:08';
+const BUILD='Dec 02 16:46';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3092,9 +3092,9 @@ function estPieceFactor(s,c,m,kind,widthIn){return (m.type[kind||'mps']||1)*(m.b
 // labor factor for a piece of duct (cleaning): duct-type × width band × width rules
 function estFactorFor(kind,widthIn,s){s=s||estSettings();return estPieceFactor(s,'clean',estCat(s,'clean'),kind,widthIn);}
 // hours for one kind of labor on an estimate: by lf and by sf (sf on the union area, so overlaps count once), branch time included
-function estCatHours(e,c){const s=estSettings(),m=estCat(s,c);let L=0,fL=0,A=0,fA=0,uA=0;
-  estDrawsOf(e.id).forEach(d=>{const rs=estRunsOf(d.id);rs.forEach(r=>estRunParts(r,d).forEach(p=>{const f=estPieceFactor(s,c,m,r.kind,p.win);L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;}));uA+=estUnionAreaFt(d,rs);});
-  const branches=estBranchCount(e.id),br=(e.branchMode==='none')?0:branches*m.hrPerBranch,kL=L>0?fL/L:1,kA=A>0?fA/A:1;
+function estCatHours(e,c){const s=estSettings(),m=estCat(s,c);let L=0,fL=0,A=0,fA=0;
+  estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(mem=>estGroupParts(d,mem).forEach(p=>{const f=estPieceFactor(s,c,m,p.kind,p.win);L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;})));
+  const branches=estBranchCount(e.id),br=(e.branchMode==='none')?0:branches*m.hrPerBranch,kL=L>0?fL/L:1,kA=A>0?fA/A:1,uA=A;
   return {lf:m.hrPerLf>0?L*kL*m.hrPerLf+br:null,sf:m.hrPerSf>0?uA*kA*m.hrPerSf+br:null,br,kL,kA,branches,L,uA,m};}
 function estCatUsed(s,c){const m=estCat(s,c);return m.hrPerLf>0||m.hrPerSf>0;}
 
@@ -3104,9 +3104,9 @@ function estCatUsed(s,c){const m=estCat(s,c);return m.hrPerLf>0||m.hrPerSf>0;}
    hours-per-sf rate and the per-branch time: least squares on the log of estimated ÷ actual, each multiplier pulled
    gently toward your own numbers so a few jobs mostly correct the overall rate and the finer multipliers move as
    jobs accumulate. Returns current vs suggested values and the error before / after, or null with no data. */
-function estJobRows(e,c,s){const rows=[];let A=0,uA=0;
-  estDrawsOf(e.id).forEach(d=>{const rs=estRunsOf(d.id);rs.forEach(r=>estRunParts(r,d).forEach(p=>{const rule=c==='clean'?estRuleFactor(s,p.win):1;rows.push({k:EST_KINDS.findIndex(x=>x[0]===(r.kind||'mps')),b:estBandOf(p.win),lf:p.lf*rule,sf:p.sf*rule});A+=p.sf;}));uA+=estUnionAreaFt(d,rs);});
-  const sc=A>0?uA/A:1;rows.forEach(q=>{if(q.k<0)q.k=0;q.sf*=sc;});return {rows,n:e.branchMode==='none'?0:estBranchCount(e.id)};}
+function estJobRows(e,c,s){const rows=[];
+  estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(mem=>estGroupParts(d,mem).forEach(p=>{const rule=c==='clean'?estRuleFactor(s,p.win):1;rows.push({k:EST_KINDS.findIndex(x=>x[0]===(p.kind||'mps')),b:estBandOf(p.win),lf:p.lf*rule,sf:p.sf*rule});})));
+  rows.forEach(q=>{if(q.k<0)q.k=0;});return {rows,n:e.branchMode==='none'?0:estBranchCount(e.id)};}
 // a job's pieces summed per duct type × width band (all the fit needs, and far fewer terms)
 function estAggRows(rows){const M={};rows.forEach(q=>{const key=q.k+'_'+q.b,o=M[key]||(M[key]={k:q.k,b:q.b,lf:0,sf:0});o.lf+=q.lf;o.sf+=q.sf;});return Object.values(M).filter(q=>q.lf>0||q.sf>0);}
 function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estCatBase(s,c),inUse=estCat(s,c);src=src||(e=>estJobRows(e,c,s));   /* src: a job's pieces (tests pass their own) */
@@ -3175,7 +3175,7 @@ function estRunParts(r,d){const rIn=w=>Math.round(w*24)/2;
   return [{lf:estLenFt(r.pts,d),sf:estAreaFt(r,d),win:rIn(estWidthFt(r,d))}];}
 // factor-weighted totals for an estimate: kL / kA = effective multipliers on lf and sf labor
 function estFactored(estId){const s=estSettings();let L=0,fL=0,A=0,fA=0;
-  estDrawsOf(estId).forEach(d=>estRunsOf(d.id).forEach(r=>estRunParts(r,d).forEach(p=>{const f=estFactorFor(r.kind,p.win,s);L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;})));
+  estDrawsOf(estId).forEach(d=>estGroupsOf(d).forEach(mem=>estGroupParts(d,mem).forEach(p=>{const f=estFactorFor(p.kind,p.win,s);L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;})));
   return {L,fL,A,fA,kL:L>0?fL/L:1,kA:A>0?fA/A:1};}
 function estFactorsActive(s){s=s||estSettings();if(estCat(s,'clean').bands.some(x=>x!==1))return true;return ['fMps','fLps','fRet','fExh'].some(k=>s[k]>0&&s[k]!==1)||(s.wideIn>0&&s.wideF>0&&s.wideF!==1)||(s.narrowIn>0&&s.narrowF>0&&s.narrowF!==1);}
 function estBranchCount(estId){let n=0;estDrawsOf(estId).forEach(d=>{estRunsOf(d.id).forEach(r=>{if(r.role==='branch'||(!r.role&&r.tieStart&&r.widthMode!=='fill'))n++;});});return n;}
@@ -4635,6 +4635,14 @@ function estUnionAreaFt(d,runs){const fpp=estFpp(d);if(!runs.length||!fpp)return
     total+=Math.max(0,Math.min(sum,sum-overlap));cv.width=cv.height=1;}
   return total;
 }
+// a drawing's runs split into groups (a main run with its branches and fills); each group is one physical duct run
+function estGroupsOf(d){const rs=estRunsOf(d.id),g={},order=[];rs.forEach(r=>{const k=estGroupOf(r);if(!g[k]){g[k]=[];order.push(k);}g[k].push(r);});return order.map(k=>g[k]);}
+// pieces of one run group, with sq ft scaled so they sum to the group's UNION area (tie-ins/overlapping fills within the run deduped once)
+function estGroupParts(d,members){const parts=[];members.forEach(r=>estRunParts(r,d).forEach(p=>parts.push({kind:r.kind||'mps',lf:p.lf,sf:p.sf,win:p.win})));
+  const P=parts.reduce((s,p)=>s+p.sf,0),U=estUnionAreaFt(d,members);if(P>U&&P>0){const k=U/P;parts.forEach(p=>p.sf*=k);}return parts;}
+// total sq ft of a drawing = the sum of its run groups' union areas. Different runs are different ducts, so they add up
+// (two ducts that merely cross in the 2-D plan are not one duct); only overlaps within a single run are deduped.
+function estDrawAreaFt(d,runs){const rs=runs||estRunsOf(d.id),g={};rs.forEach(r=>{const k=estGroupOf(r);(g[k]=g[k]||[]).push(r);});let a=0;for(const k in g)a+=estUnionAreaFt(d,g[k]);return a;}
 
 
 /* ---------- estimates list ---------- */
@@ -4689,7 +4697,7 @@ function estForm(existing){
 function viewEstimate(app){
   const e=estFind(S.estId);if(!e){S.route=['jobs','estimates'];return render();}
   const draws=estDrawsOf(e.id);
-  let totL=0,totA=0,totG=0;draws.forEach(d=>{estRunsOf(d.id).forEach(r=>{totL+=estRunLenFt(r,d);});totA+=estUnionAreaFt(d,estRunsOf(d.id));totG+=(d.grilles||[]).length;});
+  let totL=0,totA=0,totG=0;draws.forEach(d=>{estRunsOf(d.id).forEach(r=>{totL+=estRunLenFt(r,d);});totA+=estDrawAreaFt(d);totG+=(d.grilles||[]).length;});
   let list='';
   draws.forEach(d=>{const rs=estRunsOf(d.id);let l=0;rs.forEach(r=>l+=estRunLenFt(r,d));const ng=(d.grilles||[]).length;
     list+=`<button class="row" data-d="${d.id}"><span class="thumb">${d.img?`<img src="${esc(d.img)}" alt="">`:I.plan}</span>
@@ -4767,12 +4775,15 @@ function viewEstimate(app){
 function estTakeoff(e){const rows=[],byKind={},bySize={};let totL=0,totA=0;const kl=k=>(EST_KINDS.find(x=>x[0]===k)||['','Other'])[1];
   estDrawsOf(e.id).forEach(d=>{const rs=estRunsOf(d.id),groups=[];rs.forEach(r=>{const g=estGroupOf(r);if(groups.indexOf(g)<0)groups.push(g);});
     groups.forEach(g=>{const mem=rs.filter(r=>estGroupOf(r)===g),main=estRunMain(rs,g)||mem[0];let L=0,lo=Infinity,hi=0;
-      mem.forEach(r=>{L+=estRunLenFt(r,d);estRunParts(r,d).forEach(p=>{if(p.win>0&&p.lf>0.5){lo=Math.min(lo,p.win);hi=Math.max(hi,p.win);}
-        if(p.win>0&&(p.lf>0||p.sf>0)){const k=(r.kind||'mps')+'|'+p.win,o=bySize[k]||(bySize[k]={type:kl(r.kind||'mps'),k:r.kind||'mps',win:p.win,lf:0,sf:0});o.lf+=p.lf;o.sf+=p.sf;}});});
-      const A=estUnionAreaFt(d,mem),k=main.kind||'mps',br=mem.filter(r=>r.role==='branch'||(!r.role&&r.tieStart&&r.widthMode!=='fill')).length;
+      mem.forEach(r=>L+=estRunLenFt(r,d));
+      const gp=estGroupParts(d,mem);   // pieces scaled so their sq ft sums to this run's union area
+      gp.forEach(p=>{if(p.win>0&&p.lf>0.5){lo=Math.min(lo,p.win);hi=Math.max(hi,p.win);}
+        if(p.win>0&&(p.lf>0||p.sf>0)){const k=(p.kind||'mps')+'|'+p.win,o=bySize[k]||(bySize[k]={type:kl(p.kind||'mps'),k:p.kind||'mps',win:p.win,lf:0,sf:0});o.lf+=p.lf;o.sf+=p.sf;}});
+      const A=gp.reduce((s,p)=>s+p.sf,0),k=main.kind||'mps',br=mem.filter(r=>r.role==='branch'||(!r.role&&r.tieStart&&r.widthMode!=='fill')).length;
       rows.push({sheet:d.name||'',label:main.label||kl(k),type:kl(k),lf:L,sf:A,size:hi>0?(lo===hi?lo+'″':lo+'–'+hi+'″'):'',branches:br});
+      totA+=A;   // drawing/estimate total = sum of each run's union area, so by-run / by-type / by-size all reconcile
       const t=byKind[k]||(byKind[k]={type:kl(k),lf:0,sf:0});t.lf+=L;t.sf+=A;});
-    rs.forEach(r=>totL+=estRunLenFt(r,d));totA+=estUnionAreaFt(d,rs);});
+    rs.forEach(r=>totL+=estRunLenFt(r,d));});
   const s=estSettings(),hrs=[];EST_CATS.forEach(([c,l])=>{const h=estCatHours(e,c);if(h.lf!=null||h.sf!=null)hrs.push({cat:l,lf:h.lf,sf:h.sf,tuned:h.m.tunedJobs||0});});
   const ko=k=>EST_KINDS.findIndex(x=>x[0]===k);
   return {rows,sizes:Object.values(bySize).sort((a,b)=>ko(a.k)-ko(b.k)||b.win-a.win),kinds:EST_KINDS.map(([k])=>byKind[k]).filter(Boolean),totL,totA,doors:s.lfPerDoor>0?Math.ceil(totL/s.lfPerDoor):0,branches:estBranchCount(e.id),hrs,actual:e.actual||{}};}
@@ -4816,7 +4827,7 @@ async function estExportDrawings(e,btn){
     const lfOnly=!!e.lfOnly;
     // ---- cover page: estimate, and the scope by duct type (own page, so it's never rotated or over the plan) ----
     const kindTot={};EST_KINDS.forEach(([k])=>kindTot[k]={lf:0,sf:0});let anySf=false;
-    draws.forEach(d=>estRunsOf(d.id).forEach(r=>{const k=r.kind||'mps';if(!kindTot[k])kindTot[k]={lf:0,sf:0};estRunParts(r,d).forEach(p=>{kindTot[k].lf+=p.lf;kindTot[k].sf+=p.sf;if(p.sf>0)anySf=true;});}));
+    draws.forEach(d=>estGroupsOf(d).forEach(mem=>estGroupParts(d,mem).forEach(p=>{const k=p.kind||'mps';if(!kindTot[k])kindTot[k]={lf:0,sf:0};kindTot[k].lf+=p.lf;kindTot[k].sf+=p.sf;if(p.sf>0)anySf=true;})));
     const showSf=anySf&&!lfOnly;
     {const W=612,H=792,M=54,cov=out.addPage([W,H]);let y=H-M,INK=rgb(0.1,0.12,0.14),MUT=rgb(0.45,0.5,0.55);
      if(logo){const lw=120,lh=lw*(logo.height/logo.width);cov.drawImage(logo,{x:M,y:y-lh+8,width:lw,height:lh});}else cov.drawText('Arctic',{x:M,y:y-4,size:22,font:helvB,color:INK});
@@ -4900,11 +4911,11 @@ function estMenu(e){
    duct-type multipliers (MPS/LPS/Return/Exhaust) are left exactly as they are. Those numbers become the standards for
    future estimates. (A single job sets the overall rate; the size curve is shown here, pre-filled, and you can adjust it.) */
 const EST_CALCURVE=[0.7,0.85,1,1.2,1.45,1.75,2.1];   // a sensible "bigger duct = more per foot" starting curve
-function estCalibWeights(e,c,bands){const s=estSettings(),m=estCatBase(s,c),T=m.type;let L=0,fL=0,A=0,fA=0,uA=0;
-  estDrawsOf(e.id).forEach(d=>{const rs=estRunsOf(d.id);rs.forEach(r=>estRunParts(r,d).forEach(p=>{
-    const f=(T[r.kind||'mps']||1)*(bands[estBandOf(p.win)]||1)*(c==='clean'?estRuleFactor(s,p.win):1);
-    L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;}));uA+=estUnionAreaFt(d,rs);});
-  return {L,fL,A,fA,uA,branches:estBranchCount(e.id),m,s};}
+function estCalibWeights(e,c,bands){const s=estSettings(),m=estCatBase(s,c),T=m.type;let L=0,fL=0,A=0,fA=0;
+  estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(mem=>estGroupParts(d,mem).forEach(p=>{
+    const f=(T[p.kind||'mps']||1)*(bands[estBandOf(p.win)]||1)*(c==='clean'?estRuleFactor(s,p.win):1);
+    L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;})));
+  return {L,fL,A,fA,uA:A,branches:estBranchCount(e.id),m,s};}
 function estCalibrateSheet(e){
   const s0=estSettings();
   const cats=EST_CATS.filter(([c])=>{const b=estCatBase(s0,c);return b.hrPerLf>0||b.hrPerSf>0;});
@@ -5112,7 +5123,7 @@ function viewEstMeasure(app){
   function refresh(){if(!viewer.isConnected)return;renderInk();drawLabels();updateChrome();}   // async work may finish after you leave the view
   function updateChrome(){
     sub.textContent=d.cal?('Scale set · '+estRunsOf(d.id).length+' run'+(estRunsOf(d.id).length!==1?'s':'')):'No scale yet — set one first';
-    let L=0;estRunsOf(d.id).forEach(r=>{L+=estRunLenFt(r,d);});const A=estUnionAreaFt(d,estRunsOf(d.id));
+    let L=0;estRunsOf(d.id).forEach(r=>{L+=estRunLenFt(r,d);});const A=estDrawAreaFt(d);
     if(estRunsOf(d.id).length){totBtn.hidden=false;totBtn.innerHTML=`${I.ruler}<b>${ft1(L)}</b> lf · <b>${Math.round(A)}</b> sq ft`;}
     else totBtn.hidden=true;
     const used=[...new Set(estRunsOf(d.id).map(r=>r.kind||'mps'))];
@@ -5526,7 +5537,7 @@ function viewEstMeasure(app){
   };
   function runsListSheet(){
     const body=document.createElement('div');const rs=estRunsOf(d.id);
-    let L=0;rs.forEach(r=>{L+=estLenFt(r.pts,d);});const A=estUnionAreaFt(d,rs);
+    let L=0;rs.forEach(r=>{L+=estLenFt(r.pts,d);});const A=estDrawAreaFt(d,rs);
     const groups=[];const seen={};rs.forEach(r=>{const g=estGroupOf(r);if(!seen[g]){seen[g]=[];groups.push(g);}seen[g].push(r);});
     const rowsHtml=groups.map(g=>{const mem=seen[g];const main=estRunMain(rs,g)||mem[0];const glabel=main.label||estGroupLabel(rs,main)||'Run';
       let gl=0;mem.forEach(m=>gl+=estRunLenFt(m,d));const ga=estUnionAreaFt(d,mem);
