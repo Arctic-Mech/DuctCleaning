@@ -939,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 02 21:10';
+const BUILD='Dec 03 21:00';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -1025,9 +1025,22 @@ function renumberMarkers(jobId,kind){
     .forEach((m,i)=>{if(m.num!==i+1){m.num=i+1;pPut('markers',m).catch(()=>{});}});
 }
 function renumberAllMarkers(jobId){Object.keys(MK).forEach(k=>renumberMarkers(jobId,k));}
-function renumberReports(drawId){
-  S.reports.filter(r=>r.drawId===drawId).sort(byNumThenAge)
+// Reports are numbered across the WHOLE job (one sequence per job, not per drawing). Keep them gap-free,
+// ordered by when they were created so a number never jumps around after a delete.
+function renumberReports(jobId){
+  S.reports.filter(r=>r.jobId===jobId).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)||(a.num||0)-(b.num||0))
     .forEach((r,i)=>{if(r.num!==i+1){r.num=i+1;pPut('reports',r).catch(()=>{});}});
+}
+// one-time: existing jobs were numbered per drawing (so two plans could both have a #1). Renumber each
+// job into a single 1..N sequence by creation order; skip jobs that are already clean.
+function migrateReportNumbers(){
+  const byJob={};S.reports.forEach(r=>{(byJob[r.jobId]=byJob[r.jobId]||[]).push(r);});
+  Object.keys(byJob).forEach(jid=>{const rs=byJob[jid],nums=rs.map(r=>r.num||0);
+    const clean=new Set(nums).size===rs.length&&Math.min(...nums)===1&&Math.max(...nums)===rs.length;
+    if(clean)return;
+    rs.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)||(a.num||0)-(b.num||0))
+      .forEach((r,i)=>{if(r.num!==i+1){r.num=i+1;pPut('reports',r).catch(()=>{});}});
+  });
 }
 
 
@@ -1219,7 +1232,7 @@ function viewJobs(app){
         ${SAFE.zoom<1?'smaller':'bigger'} than it should be. To fix: open the site in Safari, tap <b>aA</b> in the address bar, and set it to <b>100%</b>.
         Then close and reopen this app.</div>
       ${whatsNewHtml()}
-      <div class="eyebrow cl-eyebrow"><span>Truck checklist</span><button type="button" class="linkbtn" id="clEdit">Edit list</button></div>
+      <div class="eyebrow cl-eyebrow"><span>Truck checklist</span><span style="display:flex;gap:14px"><button type="button" class="linkbtn" id="clReset">Reset</button><button type="button" class="linkbtn" id="clEdit">Edit list</button></span></div>
       <div class="card cl-card" id="clCard"></div>
       <div class="eyebrow" style="margin-top:24px">Jobs</div>
       ${jobs.length>=6?`<div class="jobsearch"><input class="inp" id="jobQ" type="search" placeholder="Search jobs by name, number or address" value="${esc(S.jobQuery||'')}" autocomplete="off"></div>`:''}
@@ -1240,6 +1253,7 @@ function viewJobs(app){
   {const jq=app.querySelector('#jobQ');if(jq){jq.oninput=()=>{S.jobQuery=jq.value;const pos=jq.selectionStart;render();const n=document.getElementById('jobQ');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}};}}
   app.querySelector('#estBtn').onclick=()=>go('estimates',{estId:null,estDrawId:null});
   app.querySelector('#clEdit').onclick=checklistEditSheet;
+  {const rb=app.querySelector('#clReset');if(rb)rb.onclick=truckResetSheet;}
   truckSyncFlags();   // a form made for a not-yet-reset job auto-flags the list, even before it's opened
   renderChecklistCard(app.querySelector('#clCard'));
 }
@@ -2802,7 +2816,7 @@ async function replacePlanPdf(d,file){
 
 /* ============================ report editor ============================ */
 function newReport(d,nx,ny){
-  const num=(drawReports(d.id).reduce((m,r)=>Math.max(m,r.num),0))+1;
+  const num=(jobReports(d.jobId).reduce((m,r)=>Math.max(m,r.num||0),0))+1;   // one number sequence for the whole job
   truckCheckForJob(d.jobId);   // starting the job's first report: the truck stock needs re-checking
   const r={id:uid(),jobId:d.jobId,drawId:d.id,num,type:'',typeOther:'',status:'Open',
     revisit:REVISIT_DEFAULT,equipment:[{item:'',notes:''}],area:'',before:[],after:[],
@@ -2835,6 +2849,38 @@ function truckCheckForJob(jobId){
 function truckSyncFlags(){const pend=truckPendingJobs();if(!pend.length)return;
   pend.forEach(j=>{j.truckChecked=now();pPut('jobs',j).catch(()=>{});});
   truckResetList();}
+// ---- manual reset of the truck checklist (PIN-protected, with undo / redo) ----
+const TRUCK_PIN='2325';
+let truckUndoSnap=null, truckRedoSnap=null;   // session-memory snapshots for undo / redo of a manual reset
+const truckSnapFields=['checkedAt','checkedBy','checkedName','needsCheck','lastBy','lastName','lastAt'];
+function truckSnapshot(){return S.checklist.map(it=>{const o={id:it.id};truckSnapFields.forEach(k=>o[k]=it[k]??null);return o;});}
+function truckRestore(snap){if(!snap)return;const by={};snap.forEach(s=>by[s.id]=s);
+  S.checklist.forEach(it=>{const s=by[it.id];if(!s)return;truckSnapFields.forEach(k=>it[k]=s[k]);pPut('checklist',it).catch(()=>{});});
+  clChanged();}
+function truckManualReset(){truckUndoSnap=truckSnapshot();truckResetList();truckRedoSnap=truckSnapshot();}
+function truckResetSheet(){
+  const body=document.createElement('div');
+  body.innerHTML=`<p class="cl-note" style="margin:2px 0 12px">Enter the manager PIN to reset the truck checklist so the whole crew re-checks the truck.</p>
+    <input class="inp mono" id="tpPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="PIN" autocomplete="off" style="font-size:22px;letter-spacing:8px;text-align:center">
+    <p id="tpErr" style="color:var(--danger);min-height:18px;margin:8px 2px 0;font-size:13px"></p>
+    <div id="tpActs" hidden>
+      <button type="button" class="btn danger block" id="tpReset">Reset — require a fresh truck check</button>
+      <div style="display:flex;gap:10px;margin-top:10px"><button type="button" class="btn block" id="tpUndo">Undo reset</button>
+        <button type="button" class="btn ghost block" id="tpRedo">Redo reset</button></div>
+      <p class="cl-note" style="margin-top:12px">Reset marks every item “needs re-check” (keeping who last checked it). Undo restores exactly what was ticked before your last reset.</p>
+    </div>`;
+  const foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Unlock';
+  const ctl=sheetShell({title:'Reset truck checklist',bodyNode:body,footNode:foot});
+  const pin=body.querySelector('#tpPin'),err=body.querySelector('#tpErr'),acts=body.querySelector('#tpActs');
+  setTimeout(()=>{try{pin.focus();}catch(e){}},60);
+  const refresh=()=>{body.querySelector('#tpUndo').disabled=!truckUndoSnap;body.querySelector('#tpRedo').disabled=!truckRedoSnap;};
+  const unlock=()=>{if(pin.value.trim()!==TRUCK_PIN){err.textContent='Wrong PIN';pin.value='';try{pin.focus();}catch(e){}return;}
+    pin.hidden=true;err.hidden=true;foot.hidden=true;acts.hidden=false;refresh();};
+  foot.onclick=unlock;pin.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();unlock();}};
+  body.querySelector('#tpReset').onclick=()=>{truckManualReset();refresh();toast('Truck checklist reset — the crew must re-check the truck.');};
+  body.querySelector('#tpUndo').onclick=()=>{truckRestore(truckUndoSnap);refresh();toast('Reset undone — previous check-offs restored.');};
+  body.querySelector('#tpRedo').onclick=()=>{truckRestore(truckRedoSnap);refresh();toast('Reset re-applied.');};
+}
 const REVISIT=['','3 Months','6 Months','8 Months','12 Months','18 Months','24 Months'];
 const REVISIT_DEFAULT='3 Months';   // quarterly cleaning is the house recommendation
 // one-time: give already-completed reports the quarterly re-visit if they have none (photos are separate docs, untouched)
@@ -3008,7 +3054,7 @@ function reportEditor(r,isNew){
   delBtn.onclick=async()=>{ctl.close();
     if(await confirmDialog({title:'Delete report?',message:'Report #'+w.num+' and its photos will be removed.',confirmText:'Delete'})){
       try{const ids=[...(r.before||[]),...(r.after||[])];for(const id of ids)await pDel('photos',id);}catch(e){console.warn(e);}
-      await pDel('reports',r.id);S.reports=S.reports.filter(x=>x.id!==r.id);renumberReports(r.drawId);if(VW&&VW.renderPins)VW.renderPins();render();toast('Report deleted');
+      await pDel('reports',r.id);S.reports=S.reports.filter(x=>x.id!==r.id);renumberReports(r.jobId);if(VW&&VW.renderPins)VW.renderPins();render();toast('Report deleted');
     }};
 
   // save: write each new photo as its own Firestore doc, keep order as id arrays on the report
@@ -6094,7 +6140,7 @@ function checkForUpdate(){
   // 2) then the latest from the server
   try{const f=await loadStores();applyStores(f);
     if(!shown)show();else{restoreUser();refreshAfterSync();}
-    migrateRevisit().catch(()=>{});migratePlanNames().then(()=>render()).catch(()=>{});}
+    migrateRevisit().catch(()=>{});try{migrateReportNumbers();}catch(e){}migratePlanNames().then(()=>render()).catch(()=>{});}
   catch(e){
     console.error(e);
     if(!shown)bootError('Connected to Firebase, but reads were denied. Make sure Firestore and Storage security rules allow access, then reload.');
