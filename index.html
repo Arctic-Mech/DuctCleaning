@@ -939,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 03 21:00';
+const BUILD='Dec 04 19:43';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -5984,7 +5984,8 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
     }
   }
   async function embedJpgs(list){const a=[];for(const bz of (list||[])){try{a.push(await out.embedJpg(bz));}catch(e){}}return a;}
-  const allRep=[];
+  // Pass 1 — lay down every plan page first (markups + numbered pins now; the clickable links wait until the report pages exist)
+  const planInfos=[], allRep=[];
   for(const plan of plans){
     let pg;
     if(plan.pdfBytes){const src=await PDFDocument.load(plan.pdfBytes);const pi=Math.min(plan.pageIndex||0,src.getPageCount()-1);[pg]=await out.copyPages(src,[pi]);out.addPage(pg);}
@@ -5994,11 +5995,9 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
     pg.node.set(PDFName.of('Annots'), out.context.obj([]));
     // markups sit under the numbered report pins
     if(content.markups)drawMarkups(pg,plan);
+    const info={pg,plan};
     if(content.reports){
-      const repPages=[];
-      for(const r of plan.reports){r.beforeImg=await embedJpgs(r.before);r.afterImg=await embedJpgs(r.after);
-        const rp=out.addPage([612,792]);drawReportPage(rp,r,plan,pg);repPages.push(rp);allRep.push({r,plan,page:rp});}
-      const annots=[],R=Math.max(10,pw*0.0085);
+      const R=Math.max(10,pw*0.0085);
       const pins=plan.reports.map(r=>({x:r.nx*pw,y:(1-r.ny)*ph}));
       const linkR=pinLinkRadii(pins,R);   // pins stay full size; only the clickable link shrinks so stacked ones stay reachable
       plan.reports.forEach((r,i)=>{
@@ -6006,11 +6005,31 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
         pg.drawCircle({x,y,size:R,color:col,opacity:0.42,borderColor:col,borderWidth:Math.max(1.4,R*0.2),borderOpacity:1});
         const fs=R*1.0, tw=helvB.widthOfTextAtSize(String(r.num),fs);
         pg.drawText(String(r.num),{x:x-tw/2,y:y-fs*0.35,size:fs,font:helvB,color:rgb(1,1,1)});
-        const LR=linkR[i], ctx=out.context, dest=ctx.obj([repPages[i].ref, PDFName.of('Fit')]);   // shrunk link so a neighbour's link doesn't cover it
+        allRep.push({r,plan,pg});
+      });
+      info.pins=pins; info.linkR=linkR;
+    }
+    planInfos.push(info);
+  }
+  // Pass 2 — then every report page, in one job-wide run ordered by report number (all drawings first, then all reports in order)
+  if(content.reports){
+    allRep.sort((a,b)=>(a.r.num||0)-(b.r.num||0));
+    for(const e of allRep){
+      e.r.beforeImg=await embedJpgs(e.r.before);e.r.afterImg=await embedJpgs(e.r.after);
+      e.page=out.addPage([612,792]);drawReportPage(e.page,e.r,e.plan,e.pg);
+    }
+    // Pass 3 — now each plan's pins can link to the report pages that follow all the drawings
+    const pageOf=new Map(allRep.map(e=>[e.r,e.page]));
+    for(const info of planInfos){
+      if(!info.pins)continue;
+      const annots=[], ctx=out.context;
+      info.plan.reports.forEach((r,i)=>{
+        const rp=pageOf.get(r); if(!rp)return;
+        const {x,y}=info.pins[i], LR=info.linkR[i], dest=ctx.obj([rp.ref, PDFName.of('Fit')]);   // shrunk link so a neighbour's link doesn't cover it
         annots.push(ctx.register(ctx.obj({Type:PDFName.of('Annot'),Subtype:PDFName.of('Link'),Rect:[x-LR,y-LR,x+LR,y+LR],
           Border:[0,0,0],A:{Type:PDFName.of('Action'),S:PDFName.of('GoTo'),D:dest}})));
       });
-      pg.node.set(PDFName.of('Annots'), out.context.obj(annots));
+      info.pg.node.set(PDFName.of('Annots'), ctx.obj(annots));
     }
   }
   return await out.save();
