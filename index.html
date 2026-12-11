@@ -949,7 +949,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261211-181456';
+const BUILD='20261211-191045';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -4956,10 +4956,19 @@ async function estExportDrawings(e,btn){
       const poly=flat=>{let dd='';for(let i=0;i<flat.length;i+=2)dd+=(i?'L':'M')+P(flat[i],flat[i+1]);return dd+'Z ';};
       const line=flat=>{let dd='';for(let i=0;i<flat.length;i+=2)dd+=(i?'L':'M')+P(flat[i],flat[i+1]);return dd;};
       const areaByCol={},strokes=[],marks=[];
-      rs.forEach(r=>{const col=estKindOf(r).color;const add=p=>areaByCol[col]=(areaByCol[col]||'')+p;
-        if(r.widthMode==='fill'){if(r.fillPoly&&r.fillPoly.length>=6)add(poly(r.fillPoly));return;}
-        if(estAreaEdited(r)){estAreaRings(r).forEach(fp=>add(poly(fp)));return;}
-        if(estHasEdges(r)){const L=r.edgeL,R=r.edgeR,f=[];for(let i=0;i<L.length;i+=2)f.push(L[i],L[i+1]);for(let i=R.length-2;i>=0;i-=2)f.push(R[i],R[i+1]);add(poly(f));return;}
+      // all the shapes of one colour go into a single path, and PDF fills a path by the nonzero rule:
+      // two shapes wound in opposite directions cancel each other out where they overlap, so a duct
+      // drawn on top of another one used to vanish. Wind every shape the same way.
+      const ringArea=f=>{let a=0;for(let i=0,n=f.length;i<n;i+=2){const j=(i+2)%n;a+=f[i]*f[j+1]-f[j]*f[i+1];}return a/2;};
+      const flipRing=f=>{const o=[];for(let i=f.length-2;i>=0;i-=2)o.push(f[i],f[i+1]);return o;};
+      rs.forEach(r=>{const col=estKindOf(r).color;
+        const add=rings=>{rings=rings.filter(f=>f&&f.length>=6);if(!rings.length)return;
+          let big=rings[0];for(const f of rings)if(Math.abs(ringArea(f))>Math.abs(ringArea(big)))big=f;
+          const flip=ringArea(big)<0;   // turn a run's rings together, so its own holes stay holes
+          rings.forEach(f=>areaByCol[col]=(areaByCol[col]||'')+poly(flip?flipRing(f):f));};
+        if(r.widthMode==='fill'){add([r.fillPoly]);return;}
+        if(estAreaEdited(r)){add(estAreaRings(r));return;}
+        if(estHasEdges(r)){const L=r.edgeL,R=r.edgeR,f=[];for(let i=0;i<L.length;i+=2)f.push(L[i],L[i+1]);for(let i=R.length-2;i>=0;i-=2)f.push(R[i],R[i+1]);add([f]);return;}
         const sw=(estSegW(r)||r.widthFrac||r.widthMode==='manual')?estEffFrac(r,d):0;
         if(sw>0&&!lfOnly)strokes.push({col,d:line(r.pts),w:sw*1000});      // a measured band with no outline: a thick colour stroke
         else marks.push({col,d:line(r.pts)});                              // no width (LF-only): the colour line marking
