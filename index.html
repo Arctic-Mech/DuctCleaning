@@ -949,7 +949,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 11 17:53';
+const BUILD='Dec 11 17:59';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3168,8 +3168,9 @@ function estSettings(){const d={hrPerLf:0,hrPerSf:0,lfPerDoor:0,hrPerBranch:0,fM
     if(v.tuned&&typeof v.tuned==='object')d.tuned=v.tuned;if(typeof v.tunedSig==='string')d.tunedSig=v.tunedSig;}
   d.autoTune=!(v&&v.autoTune===false);d.tuned=d.tuned||{};
   EST_SHOW.forEach(([k,,def])=>{if(typeof d.show[k]!=='boolean')d.show[k]=def;});return d;}
-// per-estimate measuring options: follow my taps (no auto-snap) and linear-feet-only (single-line drawings, no sq ft)
-function estOptsFor(d){const e=d&&estFind(d.estId);return {noSnap:!!(e&&(e.noSnap||e.lfOnly)),lfOnly:!!(e&&e.lfOnly)};}
+// per-estimate measuring options: linear-feet-only (single-line drawings, no sq ft).
+// Lines always follow the taps now — no auto-snapping them around corners, so noSnap is no longer a setting.
+function estOptsFor(d){const e=d&&estFind(d.estId);return {noSnap:true,lfOnly:!!(e&&e.lfOnly)};}
 // one kind of labor's numbers: rates, duct-type multipliers, width-band multipliers (cleaning keeps its original fields)
 function estCatBase(s,c){const v=(s.cats&&s.cats[c])||{},T=v.type||{},B=Array.isArray(v.bands)?v.bands:[];
   const m={hrPerLf:+v.hrPerLf||0,hrPerSf:+v.hrPerSf||0,hrPerBranch:+v.hrPerBranch||0,type:{},bands:EST_BANDS.map((_,i)=>B[i]>0?+B[i]:1)};
@@ -4839,8 +4840,8 @@ function viewEstimate(app){
           <label style="display:flex;align-items:center;gap:10px;margin-top:10px"><input type="checkbox" id="actTune"${e.tuneUse?' checked':''} style="width:20px;height:20px"><span>Use this job to fine-tune the multipliers</span></label></div>`;})():''}`;})()}
       <div class="card" style="padding:12px 16px;margin-top:12px">
         <div class="eyebrow" style="margin-bottom:6px">Measuring</div>
-        <label class="cl-row" style="display:flex;align-items:center;gap:10px;padding:7px 0"><input type="checkbox" id="estNoSnap"${(e.noSnap||e.lfOnly)?' checked':''}${e.lfOnly?' disabled':''} style="width:20px;height:20px"><span>Follow my taps — don’t auto-snap lines around corners${e.lfOnly?' <span style="color:var(--muted)">(always on in linear-feet-only mode)</span>':''}</span></label>
         <label class="cl-row" style="display:flex;align-items:center;gap:10px;padding:7px 0"><input type="checkbox" id="estLfOnly"${e.lfOnly?' checked':''} style="width:20px;height:20px"><span>Linear feet only — single-line drawings (no square feet)</span></label>
+        <p class="cl-note" style="margin:6px 0 0;font-size:12.5px">Lines always follow your taps — tap at each turn.</p>
       </div>
       <div class="section-head"><h2>Drawings</h2></div>
       ${draws.length?`<div class="card" style="padding:0">${list}</div>`
@@ -4857,7 +4858,6 @@ function viewEstimate(app){
   app.querySelectorAll('#estActual input[id^="act_"]').forEach(inp=>inp.onchange=async()=>{const c=inp.id.slice(4),x=parseFloat(inp.value);e.actual=Object.assign({},e.actual||{});if(x>0)e.actual[c]=x;else delete e.actual[c];
     await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));if(e.tuneUse)await estAutoRetune().catch(()=>{});render();});
   {const t=app.querySelector('#actTune');if(t)t.onchange=async()=>{e.tuneUse=t.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));const auto=estSettings().autoTune;if(auto)await estAutoRetune().catch(()=>{});toast(t.checked?(auto?'Used for fine-tuning — estimates updated':'This job will fine-tune the multipliers (Standards → Fine-tune)'):'No longer used for fine-tuning');render();};}
-  {const ns=app.querySelector('#estNoSnap');if(ns)ns.onchange=async()=>{e.noSnap=ns.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));toast(ns.checked?'Lines will follow your taps exactly':'Lines will snap to the ducts');render();};}
   {const lo=app.querySelector('#estLfOnly');if(lo)lo.onchange=async()=>{e.lfOnly=lo.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));toast(lo.checked?'Linear feet only — new runs are plain lines, no square feet':'Square feet back on');render();};}
   estAutoRetuneSoon();   // runs edited or jobs checked on another device
   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go('estmeasure',{estDrawId:b.dataset.d}));
