@@ -939,7 +939,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 04 19:43';
+const BUILD='Dec 11 17:11';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -5084,7 +5084,7 @@ function viewEstMeasure(app){
   const ink=app.querySelector('#eink'),labels=app.querySelector('#elabels'),hint=app.querySelector('#evHint'),ehires=app.querySelector('#ehires');
   const sub=app.querySelector('#evSub'),totBtn=app.querySelector('#evTot'),vbar=app.querySelector('#evbar');
   let baseW=viewer.clientWidth||360, baseH=baseW*asp;
-  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, grilleStep='size', grilleTmp=[]; // temp: flat normalized pts being placed
+  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='size', grilleTmp=[]; // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
   EVW={get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
   const dotR=()=>Math.max(0.6,4200/(scale*baseW));   // ~4px on screen at any zoom
   const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();
@@ -5239,14 +5239,18 @@ function viewEstMeasure(app){
       }
     }else if(mode==='filledit'){
       const r=S.estruns.find(x=>x.id===editRun);const lab=r?(estGroupLabel(estRunsOf(d.id),r)||'fill'):'fill';
-      hint.innerHTML=`${I.fill}<span>${editTool==='add'?'Paint':'Erase'} <b>${esc(lab)}</b> ${r&&r.widthMode!=='fill'?'area':'fill'} · drag on the drawing · brush ${(Math.round(editBrushIn()*2)/2)}″</span>`;
-      vbar.innerHTML=`<div class="estrun"><div class="seg" id="efTool" style="max-width:220px"><button type="button" data-t="add"${editTool==='add'?' class="on"':''}>Paint</button><button type="button" data-t="erase"${editTool==='erase'?' class="on"':''}>Erase</button></div>
-        <div class="drawbar"><button class="dt" id="efMinus" title="Smaller brush">−</button><button class="dt" id="efPlus" title="Bigger brush">+</button>
+      const act=editTool==='add'?(editFill?'Fill':'Paint'):'Erase';
+      const how=editFill?(editTool==='add'?'tap an enclosed area to fill it':'tap an area to clear it'):`drag on the drawing · brush ${(Math.round(editBrushIn()*2)/2)}″`;
+      hint.innerHTML=`${I.fill}<span>${act} <b>${esc(lab)}</b> ${r&&r.widthMode!=='fill'?'area':'fill'} · ${how}</span>`;
+      vbar.innerHTML=`<div class="estrun"><div class="seg" id="efTool" style="max-width:200px"><button type="button" data-t="add"${editTool==='add'?' class="on"':''}>${editFill?'Fill':'Paint'}</button><button type="button" data-t="erase"${editTool==='erase'?' class="on"':''}>Erase</button></div>
+        <div class="seg" id="efMode" style="max-width:200px"><button type="button" data-m="brush"${!editFill?' class="on"':''}>${I.highlighter} Brush</button><button type="button" data-m="bucket"${editFill?' class="on"':''}>${I.fill} Bucket</button></div>
+        <div class="drawbar">${editFill?'':`<button class="dt" id="efMinus" title="Smaller brush">−</button><button class="dt" id="efPlus" title="Bigger brush">+</button>`}
         <button class="btn block" id="efCancel">${I.x} Cancel</button>
         <button class="btn primary done" id="efDone">${I.check} Done</button></div></div>`;
       vbar.querySelectorAll('#efTool [data-t]').forEach(b=>b.onclick=()=>{editTool=b.dataset.t;renderBar();});
-      vbar.querySelector('#efMinus').onclick=()=>{editR=Math.max(2,Math.round(editR/1.3));renderBar();};
-      vbar.querySelector('#efPlus').onclick=()=>{editR=Math.min(2000,Math.max(editR+1,Math.round(editR*1.3)));renderBar();};
+      vbar.querySelectorAll('#efMode [data-m]').forEach(b=>b.onclick=()=>{editFill=b.dataset.m==='bucket';renderBar();});
+      const efMinus=vbar.querySelector('#efMinus');if(efMinus)efMinus.onclick=()=>{editR=Math.max(2,Math.round(editR/1.3));renderBar();};
+      const efPlus=vbar.querySelector('#efPlus');if(efPlus)efPlus.onclick=()=>{editR=Math.min(2000,Math.max(editR+1,Math.round(editR*1.3)));renderBar();};
       vbar.querySelector('#efCancel').onclick=()=>editCancel();
       vbar.querySelector('#efDone').onclick=()=>editDone();
     }else if(mode==='grille'){
@@ -5394,7 +5398,7 @@ function viewEstMeasure(app){
     const bwPt=(x1-x0)*PW,bhPt=(y1-y0)*PH;editRpt=Math.min(8,2400/Math.max(bwPt,bhPt));
     editGW=Math.max(8,Math.ceil(bwPt*editRpt));editGH=Math.max(8,Math.ceil(bhPt*editRpt));
     const fp=src;
-    editRun=id;editDirty=false;editTool='add';editGroupCol=estKindOf(r).color;editR=Math.max(3,Math.round(0.35*wPt*editRpt));
+    editRun=id;editDirty=false;editTool='add';editFill=false;editGroupCol=estKindOf(r).color;editR=Math.max(3,Math.round(0.35*wPt*editRpt));
     editCv=document.createElement('canvas');editCv.width=editGW;editCv.height=editGH;editCv.id='efedit';
     const g=editCv.getContext('2d');g.fillStyle=editGroupCol;g.strokeStyle=editGroupCol;const gx=v=>(v-x0)/(x1-x0)*editGW,gy=v=>(v-y0)/(y1-y0)*editGH;
     const polyFill=a=>{g.beginPath();for(let i=0;i<a.length;i+=2){i?g.lineTo(gx(a[i]),gy(a[i+1])):g.moveTo(gx(a[i]),gy(a[i+1]));}g.closePath();g.fill();};
@@ -5414,6 +5418,26 @@ function viewEstMeasure(app){
     const gx=(nx-B[0])/(B[2]-B[0])*editGW,gy=(ny-B[1])/(B[3]-B[1])*editGH;const g=editCv.getContext('2d');
     if(editTool==='erase'){g.save();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(gx,gy,editR,0,7);g.fill();g.restore();}
     else{g.globalCompositeOperation='source-over';g.fillStyle=editGroupCol;g.beginPath();g.arc(gx,gy,editR,0,7);g.fill();}}
+  // read any CSS colour string as {r,g,b} (group colours are hex, but this handles rgb()/named too)
+  function cssRgb(css){const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.fillStyle='#000';x.fillStyle=css;x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;return{r:d[0],g:d[1],b:d[2]};}
+  // paint bucket: flood the contiguous region tapped. Paint -> fill a closed empty pocket; Erase -> clear a whole connected blob.
+  function editBucket(cx,cy){if(!editCv||!editBB)return;const B=editBB;const {nx,ny}=toNorm(cx,cy);
+    const sx=Math.round((nx-B[0])/(B[2]-B[0])*editGW), sy=Math.round((ny-B[1])/(B[3]-B[1])*editGH);
+    if(sx<0||sy<0||sx>=editGW||sy>=editGH)return;
+    const g=editCv.getContext('2d');const img=g.getImageData(0,0,editGW,editGH),dta=img.data;
+    const paint=editTool!=='erase', A=p=>dta[p*4+3]>=128;   // A(p): is pixel p painted?
+    const start=sy*editGW+sx, startFilled=A(start);
+    if(paint&&startFilled){toast('Already filled there');return;}
+    if(!paint&&!startFilled){toast('Nothing to clear there');return;}
+    const target=startFilled;   // flood over pixels sharing the tapped pixel's filled/empty state
+    const seen=new Uint8Array(editGW*editGH),stack=[start],hit=[];let edge=false;
+    while(stack.length){const p=stack.pop();if(seen[p])continue;seen[p]=1;if(A(p)!==target)continue;
+      const x=p%editGW,y=(p/editGW)|0;if(x===0||y===0||x===editGW-1||y===editGH-1)edge=true;
+      hit.push(p);if(x>0)stack.push(p-1);if(x<editGW-1)stack.push(p+1);if(y>0)stack.push(p-editGW);if(y<editGH-1)stack.push(p+editGW);}
+    if(paint&&edge){toast('That area isn’t closed — brush a border around it first, then fill');return;}
+    const col=cssRgb(editGroupCol);
+    for(const p of hit){const i=p*4;if(paint){dta[i]=col.r;dta[i+1]=col.g;dta[i+2]=col.b;dta[i+3]=255;}else dta[i+3]=0;}
+    g.putImageData(img,0,0);editDirty=true;}
   function editCleanup(){if(editCv&&editCv.parentNode)editCv.parentNode.removeChild(editCv);editCv=null;editRun=null;editPainting=false;editBB=null;}
   function editCancel(){editCleanup();mode='view';refresh();}
   function editDone(){const r=S.estruns.find(x=>x.id===editRun),B=editBB;
@@ -5643,12 +5667,12 @@ function viewEstMeasure(app){
   viewer.addEventListener('pointermove',ev=>{if(midPan&&ev.pointerId===midPan.id){ev.stopImmediatePropagation();tx=midPan.tx+(ev.clientX-midPan.x);ty=midPan.ty+(ev.clientY-midPan.y);apply();}},true);
   const midUp=ev=>{if(midPan&&ev.pointerId===midPan.id&&!(ev.buttons&4)){ev.stopImmediatePropagation();midPan=null;viewer.style.cursor='';}};
   viewer.addEventListener('pointerup',midUp,true);viewer.addEventListener('pointercancel',midUp,true);
-  viewer.addEventListener('pointerdown',ev=>{if(midPan||ev.button===1)return;if(mode==='filledit'){viewer.setPointerCapture(ev.pointerId);editPainting=true;editPaint(ev.clientX,ev.clientY);return;}viewer.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  viewer.addEventListener('pointerdown',ev=>{if(midPan||ev.button===1)return;if(mode==='filledit'){viewer.setPointerCapture(ev.pointerId);if(editFill){editBucket(ev.clientX,ev.clientY);}else{editPainting=true;editPaint(ev.clientX,ev.clientY);}return;}viewer.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
     if(ptrs.size===1){panStart={x:ev.clientX,y:ev.clientY,tx,ty};downXY={x:ev.clientX,y:ev.clientY};moved=0;}
     else if(ptrs.size===2){const p=[...ptrs.values()];const mx=(p[0].x+p[1].x)/2,my=(p[0].y+p[1].y)/2;
       const r=viewer.getBoundingClientRect();pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),scale,cx:mx-r.left,cy:my-r.top,
         ax:((mx-r.left)-tx)/scale,ay:((my-r.top)-ty)/scale};panStart=null;}});
-  viewer.addEventListener('pointermove',ev=>{if(mode==='filledit'){if(editPainting)editPaint(ev.clientX,ev.clientY);return;}if(!ptrs.has(ev.pointerId))return;ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  viewer.addEventListener('pointermove',ev=>{if(mode==='filledit'){if(editPainting&&!editFill)editPaint(ev.clientX,ev.clientY);return;}if(!ptrs.has(ev.pointerId))return;ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
     if(pinch&&ptrs.size>=2){const p=[...ptrs.values()];const nd=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1;
       scale=Math.max(0.2,Math.min(16,pinch.scale*(nd/pinch.d)));tx=pinch.cx-pinch.ax*scale;ty=pinch.cy-pinch.ay*scale;apply();}
     else if(panStart&&ptrs.size===1){tx=panStart.tx+(ev.clientX-panStart.x);ty=panStart.ty+(ev.clientY-panStart.y);
