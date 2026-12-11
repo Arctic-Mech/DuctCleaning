@@ -951,7 +951,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261211-193920';
+const BUILD='20261211-194539';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -4801,7 +4801,7 @@ function viewEstimate(app){
   let list='';
   draws.forEach(d=>{const rs=estRunsOf(d.id);let l=0;rs.forEach(r=>l+=estRunLenFt(r,d));const ng=(d.grilles||[]).length;
     list+=`<button class="row" data-d="${d.id}"><span class="thumb">${d.img?`<img src="${esc(d.img)}" alt="">`:I.plan}</span>
-      <span class="grow"><h3>${esc(d.name)}</h3><span class="meta">${d.cal?'':'No scale yet · '}${rs.length} run${rs.length!==1?'s':''}${rs.length?' · '+ft1(l)+' lf':''}${ng?' · '+ng+' grille'+(ng!==1?'s':''):''}</span></span>
+      <span class="grow"><h3>${esc(d.name)}</h3><span class="meta">${d.cal?esc(estScaleLabel(d))+' · ':'No scale yet · '}${rs.length} run${rs.length!==1?'s':''}${rs.length?' · '+ft1(l)+' lf':''}${ng?' · '+ng+' grille'+(ng!==1?'s':''):''}</span></span>
       <span class="chev">${I.chev}</span></button>`;});
   app.innerHTML=`
     <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button>
@@ -4902,6 +4902,52 @@ function estTakeoffCsv(e){const t=estTakeoff(e),q=v=>{v=v==null?'':String(v);ret
   if(t.hrs.length){L.push('',['Hours','By lf','By sf','Actual'].join(','));t.hrs.forEach(h=>{const c=EST_CATS.find(x=>x[1]===h.cat)[0];L.push([h.cat,n(h.lf),n(h.sf),t.actual[c]||''].map(q).join(','));});}
   return L.join('\r\n');}
 // a drawing set is usually one scale: offer this drawing's scale to the estimate's other same-size sheets that have none
+// every sheet in the estimate with the scale it is on, so an odd one out can be spotted and put right
+let estCalOnOpen=false;   // "measure a known length" picked from the list: start measuring as the sheet opens
+function estScalesSheet(e){
+  const draws=estDrawsOf(e.id);
+  const body=document.createElement('div');
+  if(!draws.length){body.innerHTML='<p class="cl-note" style="margin:0">No drawings in this estimate yet.</p>';sheetShell({title:'Drawing scales',bodyNode:body});return;}
+  body.innerHTML=`<p class="cl-note" style="margin:0 0 10px">Each sheet keeps its own scale. Tap one to change just that sheet.</p>`
+    +draws.map(d=>`<button type="button" class="row" data-sc="${d.id}">
+      <span class="thumb">${d.img?`<img src="${esc(d.img)}" alt="">`:I.plan}</span>
+      <span class="grow"><h3>${esc(d.name)}</h3><span class="meta">${d.cal?esc(estScaleLabel(d)):'No scale yet'}</span></span>
+      <span class="chev">${I.ruler}</span></button>`).join('');
+  const ctl=sheetShell({title:'Drawing scales',bodyNode:body});
+  body.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const dd=estDrawFind(b.dataset.sc);if(!dd)return;
+    ctl.close();   // one sheet at a time: close this list, then open the picker for the drawing
+    setTimeout(()=>estScaleSheet(dd,{onApply:()=>render(),
+      onMeasure:()=>{estCalOnOpen=true;go('estmeasure',{estDrawId:dd.id});}}),200);});
+}
+// the scale picker for one sheet. Each drawing keeps its own scale, so this is opened from the sheet
+// itself and from the estimate's list of drawing scales.
+function estScaleSheet(d,opts){opts=opts||{};
+    const body=document.createElement('div');const inW=d.pw?(d.pw/72):0,inH=d.ph?(d.ph/72):0;
+    const grp=g=>EST_SCALES.filter(x=>x.g===g).map(x=>`<button type="button" class="chip" data-pp="${x.p}" data-l="${esc(x.l)}">${esc(x.l)}</button>`).join('');
+    body.innerHTML=`${d.cal?`<div class="cl-stat"><div class="cl-statrow">${I.ruler}<span>Current: <b>${esc(estScaleLabel(d))}</b></span></div></div>`:''}
+      <div id="scDet" class="cl-note" style="margin-top:10px">Looking for the scale printed on this sheet…</div>
+      ${d.pw?`<div class="cl-subhead" style="margin-top:14px">Drawing scale</div><div class="scchips">${grp('Architectural')}</div>
+      <div class="scchips" style="margin-top:6px">${grp('Engineering')}</div>
+      <p class="cl-note" style="margin-top:8px;font-size:12.5px">Exact from the sheet size (${inW.toFixed(1)} × ${inH.toFixed(1)} in). Only valid if the PDF is full size — if it was printed reduced, measure a known length instead.</p>`:''}
+      <button type="button" class="btn block" id="scMeasure" style="margin-top:12px">${I.ruler} Measure a known length</button>`;
+    const ctl=sheetShell({title:d.cal?'Change scale':'Set scale',bodyNode:body});
+    const pick=async(l,p)=>{ctl.close();
+      if(!d.pw){toast('Use "Measure a known length" for this drawing');return;}
+      const first=!d.cal;                                   // only the first sheet offers to set the rest
+      d.cal={a:[0,0.5],b:[1,0.5],ft:d.pw/p,preset:l};
+      await pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));
+      if(opts.onApply)opts.onApply();
+      const nr=estRunsOf(d.id).length;
+      toast('Scale set · '+l+(nr?' · '+nr+' run'+(nr!==1?'s':'')+' remeasured':''));
+      if(first)offerScaleToOthers(d);};
+    body.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>pick(b.dataset.l,+b.dataset.pp));
+    body.querySelector('#scMeasure').onclick=()=>{ctl.close();if(opts.onMeasure)opts.onMeasure();};
+    estDetectScales(d).then(list=>{const el=body.querySelector('#scDet');if(!el)return;
+      if(!list.length||!d.pw){el.textContent=d.pw?'No scale note found on this sheet — pick one below or measure a known length.':'This drawing has no vector page size — measure a known length.';return;}
+      el.innerHTML=`<div class="cl-subhead" style="margin:0 0 6px">Found on this sheet</div><div class="scchips">${list.map(x=>`<button type="button" class="chip on" data-dpp="${x.p}" data-dl="${esc(x.l)}">${esc(x.l)}</button>`).join('')}</div>`;
+      el.classList.remove('cl-note');el.querySelectorAll('[data-dpp]').forEach(b=>b.onclick=()=>pick(b.dataset.dl,+b.dataset.dpp));});
+  }
+
 async function offerScaleToOthers(d){if(!d||!d.cal)return;
   const same=x=>x.id!==d.id&&!x.cal&&(d.pw&&x.pw?Math.abs(x.pw-d.pw)<1&&Math.abs((x.ph||0)-(d.ph||0))<1:(x.w&&d.w&&Math.abs(x.w/x.h-d.w/d.h)<0.002));
   const others=estDrawsOf(d.estId).filter(same);if(!others.length)return;
@@ -4996,9 +5042,11 @@ function estMenu(e){
   const cp=mkAction(I.copy,'Copy takeoff summary'),csv=mkAction(I.download,'Download takeoff (CSV)');
   const cal=mkAction(I.ruler,'Set standards from this job (target hours)');
   const exp=mkAction(I.share,'Export drawings (PDF) — bid exhibit');
-  body.append(ren,exp,cal,cp,csv,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
+  const scl=mkAction(I.ruler,'Drawing scales');
+  body.append(ren,scl,exp,cal,cp,csv,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
   ren.onclick=()=>{ctl.close();estForm(e);};
   exp.onclick=()=>{ctl.close();estExportDrawings(e);};
+  scl.onclick=()=>{ctl.close();setTimeout(()=>estScalesSheet(e),200);};
   cal.onclick=()=>{ctl.close();estCalibrateSheet(e);};
   cp.onclick=async()=>{ctl.close();try{await navigator.clipboard.writeText(estTakeoffText(e));toast('Takeoff copied');}catch(x){toast('Copy isn’t available here');}};
   csv.onclick=()=>{ctl.close();const blob=new Blob(['\ufeff'+estTakeoffCsv(e)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);
@@ -5343,27 +5391,7 @@ function viewEstMeasure(app){
     }
   }
   function startCal(){mode='cal';temp=[];refresh();}
-  async function applyPreset(label,ptPerFt){if(!d.pw){toast('Use "Measure a known length" for this drawing');return;}
-    d.cal={a:[0,0.5],b:[1,0.5],ft:d.pw/ptPerFt,preset:label};await pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));
-    refresh();toast('Scale set · '+label);offerScaleToOthers(d);}
-  function scaleSheet(){
-    const body=document.createElement('div');const inW=d.pw?(d.pw/72):0,inH=d.ph?(d.ph/72):0;
-    const grp=g=>EST_SCALES.filter(x=>x.g===g).map(x=>`<button type="button" class="chip" data-pp="${x.p}" data-l="${esc(x.l)}">${esc(x.l)}</button>`).join('');
-    body.innerHTML=`${d.cal?`<div class="cl-stat"><div class="cl-statrow">${I.ruler}<span>Current: <b>${esc(estScaleLabel(d))}</b></span></div></div>`:''}
-      <div id="scDet" class="cl-note" style="margin-top:10px">Looking for the scale printed on this sheet…</div>
-      ${d.pw?`<div class="cl-subhead" style="margin-top:14px">Drawing scale</div><div class="scchips">${grp('Architectural')}</div>
-      <div class="scchips" style="margin-top:6px">${grp('Engineering')}</div>
-      <p class="cl-note" style="margin-top:8px;font-size:12.5px">Exact from the sheet size (${inW.toFixed(1)} × ${inH.toFixed(1)} in). Only valid if the PDF is full size — if it was printed reduced, measure a known length instead.</p>`:''}
-      <button type="button" class="btn block" id="scMeasure" style="margin-top:12px">${I.ruler} Measure a known length</button>`;
-    const ctl=sheetShell({title:'Set scale',bodyNode:body});
-    const pick=(l,p)=>{ctl.close();applyPreset(l,p);};
-    body.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>pick(b.dataset.l,+b.dataset.pp));
-    body.querySelector('#scMeasure').onclick=()=>{ctl.close();startCal();};
-    estDetectScales(d).then(list=>{const el=body.querySelector('#scDet');if(!el)return;
-      if(!list.length||!d.pw){el.textContent=d.pw?'No scale note found on this sheet — pick one below or measure a known length.':'This drawing has no vector page size — measure a known length.';return;}
-      el.innerHTML=`<div class="cl-subhead" style="margin:0 0 6px">Found on this sheet</div><div class="scchips">${list.map(x=>`<button type="button" class="chip on" data-dpp="${x.p}" data-dl="${esc(x.l)}">${esc(x.l)}</button>`).join('')}</div>`;
-      el.classList.remove('cl-note');el.querySelectorAll('[data-dpp]').forEach(b=>b.onclick=()=>pick(b.dataset.dl,+b.dataset.dpp));});
-  }
+  function scaleSheet(){estScaleSheet(d,{onApply:()=>refresh(),onMeasure:()=>startCal()});}
   function startRun(parent){mode='run';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];snapGen++;tempTie=false;tempTieRun=null;runGroup=parent||null;refresh();}
   function startFill(){fillChooser();}
   let grilleSaveT=null;
@@ -5761,10 +5789,10 @@ function viewEstMeasure(app){
   wirePager(app,estDrawsOf(d.estId),d.id,id=>{EVW=null;window.removeEventListener('keydown',onKey);go('estmeasure',{estDrawId:id,replace:true});});
   app.querySelector('#evMenu').onclick=()=>{
     const body=document.createElement('div');body.className='actionlist';
-    const rc=mkAction(I.ruler,d.cal?'Reset scale':'Set scale');const rl=mkAction(I.list,'Runs ('+estRunsOf(d.id).length+')');
+    const rc=mkAction(I.ruler,d.cal?'Change scale':'Set scale');const rl=mkAction(I.list,'Runs ('+estRunsOf(d.id).length+')');
     const del=mkAction(I.trash,'Delete drawing','danger');body.append(rc,rl,mkDiv(),del);
     const c=sheetShell({title:esc(d.name),bodyNode:body});
-    rc.onclick=()=>{c.close();startCal();};
+    rc.onclick=()=>{c.close();setTimeout(scaleSheet,200);};
     rl.onclick=()=>{c.close();runsListSheet();};
     del.onclick=async()=>{c.close();if(!await confirmDialog({title:'Delete drawing?',message:'This drawing, its scale and its runs will be removed.',confirmText:'Delete'}))return;
       for(const r of estRunsOf(d.id))await pDel('estruns',r.id).catch(()=>{});S.estruns=S.estruns.filter(r=>r.drawId!==d.id);
@@ -5855,6 +5883,7 @@ function viewEstMeasure(app){
 
   requestAnimationFrame(()=>{if(!viewer.isConnected)return;   // flipped to another sheet before this frame ran
     fit();refresh();
+    if(estCalOnOpen){estCalOnOpen=false;startCal();}
     estImage(d).then(img=>{if(img&&img.url&&S.estDrawId===d.id){const pl=app.querySelector('#eplan');if(pl&&pl.isConnected)pl.src=img.url;}}).catch(()=>{});
     loadPdfE().then(pg=>{if(pg)renderHiresE();}).catch(()=>{});
     setTimeout(healRuns,600);});
