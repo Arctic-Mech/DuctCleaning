@@ -951,7 +951,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261211-194539';
+const BUILD='20261211-205040';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3329,7 +3329,7 @@ function estStandardsSheet(){
       <label style="display:flex;align-items:center;gap:10px;margin:12px 0 4px"><input type="checkbox" id="autoTune"${auto?' checked':''} style="width:20px;height:20px"><span><b>Tune estimates automatically</b> from the checked jobs (every estimate updates as jobs are checked off)</span></label>`;
     if(!n)h+=`<p class="cl-note" style="margin-top:10px"><b>No jobs checked off yet.</b></p>`;
     EST_CATS.forEach(([c,l])=>{const t=estTune(c,null,{loo:true});if(!t){if(n)h+=`<div class="cl-subhead" style="margin-top:12px">${l}</div><p class="cl-note">No actual ${l.toLowerCase()} hours entered on the checked jobs yet.</p>`;return;}
-      const rows=[];const hr=x=>x>0?(+x).toFixed(3):'—',fx=x=>'×'+(+x).toFixed(2),dat=o=>o&&o.lf>0?`${Math.round(o.lf)} lf · ${o.jobs} job${o.jobs>1?'s':''}`:'<span style="color:var(--muted)">no data</span>';
+      const rows=[];const hr=x=>x>0?(+x).toFixed(3):'—',fx=x=>'×'+(+x).toFixed(2),dat=o=>o&&o.lf>0?`${Math.round(o.lf)} lf · ${o.jobs} job${o.jobs>1?'s':''}${o.jobs<2?' <span style="color:var(--muted)">· needs 2+ to move</span>':''}`:'<span style="color:var(--muted)">no data</span>';
       const add=(lab,a,b,fmt,d)=>{const moved=Math.abs((b||0)-(a||0))>Math.max(0.005,0.01*Math.abs(a||0));if(moved||(d&&d.lf>0))rows.push(`<tr><td>${lab}</td><td>${fmt(a)}</td><td>${moved?'<b>'+fmt(b)+'</b>':fmt(b)}</td><td style="color:var(--muted)">${d?dat(d):''}</td></tr>`);};
       add('Hours per lf',t.base.hrPerLf,t.sug.hrPerLf,hr);add('Hours per sf',t.base.hrPerSf,t.sug.hrPerSf,hr);add('Hours per branch',t.base.hrPerBranch,t.sug.hrPerBranch,x=>x>0?(+x).toFixed(2):'—');
       EST_KINDS.forEach(([k,kl])=>add(kl,t.base.type[k],t.sug.type[k],fx,t.sup.type[k]));EST_BANDS.forEach((_,i)=>add(estBandLabel(i),t.base.bands[i],t.sug.bands[i],fx,t.sup.bands[i]));
@@ -3338,6 +3338,7 @@ function estStandardsSheet(){
         <p class="cl-note tunemiss" style="margin:6px 0">Average miss on hours by ${t.basis}: your numbers <b>${pct(t.start)}</b> → tuned <b>${pct(t.after)}</b></p>
         <p class="cl-note tuneloo" style="margin:0 0 6px">${t.loo!=null?`Expected miss on the next job: <b>${pct(t.loo)}</b> <span style="color:var(--muted)">(each job estimated from the other jobs only — this drops as you check off more jobs)</span>`:`<span style="color:var(--muted)">Check off 3 or more jobs to see the expected miss on the next job.</span>`}</p>
         <table class="tunetbl" style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:var(--muted)"><td>Setting</td><td>Yours</td><td>Tuned</td><td>Backed by</td></tr>${rows.join('')}</table>
+        ${t.jobs<2?`<p class="cl-note" style="margin:8px 0 0">One job is a single number. It shows the rate is off, but not <i>why</i> — whether wide duct runs slower than narrow, or return slower than supply. So the whole correction goes into hours per ${t.basis}, and the duct-type and width-band multipliers stay as yours. Check off a second and third job with a different mix of duct and they start to follow the work.</p>`:''}
         ${auto?'':`<button type="button" class="btn block" data-apply="${c}" style="margin-top:8px">Use the tuned ${l.toLowerCase()} numbers as my numbers</button>`}
         <details style="margin-top:8px"><summary style="font-size:13px;cursor:pointer">Jobs used (${t.jobs})</summary><table style="width:100%;font-size:12.5px;border-collapse:collapse;margin-top:4px"><tr style="color:var(--muted)"><td>Job</td><td>Actual</td><td>Tuned est.</td><td>Miss</td></tr>${jl}</table></details>`;});
     pane.innerHTML=h;
