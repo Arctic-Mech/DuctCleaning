@@ -949,7 +949,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 11 17:37';
+const BUILD='Dec 11 17:48';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -5121,7 +5121,7 @@ function viewEstMeasure(app){
   const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();
     const r=dotR().toFixed(2);ink.querySelectorAll('.esc').forEach(c=>c.setAttribute('r',r));ink.style.setProperty('--u',(1000/(scale*(baseW||1000))).toFixed(5));scheduleHiresE();};
   function setBase(){baseW=viewer.clientWidth||360;baseH=baseW*asp;stage.style.width=baseW+'px';stage.style.height=baseH+'px';
-    const img=app.querySelector('#eplan');img.style.width=baseW+'px';img.style.height=baseH+'px';
+    const img=app.querySelector('#eplan');if(img){img.style.width=baseW+'px';img.style.height=baseH+'px';}   // gone if this sheet was flipped past
     ink.style.width=baseW+'px';ink.style.height=baseH+'px';labels.style.width=baseW+'px';labels.style.height=baseH+'px';}
   function fit(){setBase();const vw=viewer.clientWidth,vh=viewer.clientHeight;scale=Math.min(vw/baseW,vh/baseH);
     tx=(vw-baseW*scale)/2;ty=(vh-baseH*scale)/2;apply();}
@@ -5220,7 +5220,7 @@ function viewEstMeasure(app){
     if(used.length){const legend=app.querySelector('#evLegend');legend.hidden=false;
       legend.innerHTML=used.map(k=>`<span><i style="background:${DUCT_KINDS[k].color}"></i>${DUCT_KINDS[k].label}</span>`).join('');}
     else app.querySelector('#evLegend').hidden=true;
-    const uu=app.querySelector('#evUndo');if(uu)uu.hidden=!estRunsOf(d.id).length;
+    const uu=app.querySelector('#evUndo');if(uu)uu.hidden=(mode==='filledit')?!editUndo.length:!estRunsOf(d.id).length;
     const ct=app.querySelector('#evCalT');if(d.cal){ct.hidden=false;ct.classList.toggle('on',showCal);
       ct.innerHTML=`${d.cal.preset?I.ruler:(showCal?I.eye:I.eyeoff)}<span>${esc(estScaleLabel(d))}</span>`;}else ct.hidden=true;
     renderBar();
@@ -5434,7 +5434,7 @@ function viewEstMeasure(app){
     const bwPt=(x1-x0)*PW,bhPt=(y1-y0)*PH;editRpt=Math.min(8,2400/Math.max(bwPt,bhPt));
     editGW=Math.max(8,Math.ceil(bwPt*editRpt));editGH=Math.max(8,Math.ceil(bhPt*editRpt));
     const fp=src;
-    editRun=id;editDirty=false;editTool='add';editFill=true;editGroupCol=estKindOf(r).color;editR=Math.max(3,Math.round(0.35*wPt*editRpt));
+    editRun=id;editDirty=false;editUndo=[];editTool='add';editFill=true;editGroupCol=estKindOf(r).color;editR=Math.max(3,Math.round(0.35*wPt*editRpt));
     editCv=document.createElement('canvas');editCv.width=editGW;editCv.height=editGH;editCv.id='efedit';
     const g=editCv.getContext('2d');g.fillStyle=editGroupCol;g.strokeStyle=editGroupCol;const gx=v=>(v-x0)/(x1-x0)*editGW,gy=v=>(v-y0)/(y1-y0)*editGH;
     const polyFill=a=>{g.beginPath();for(let i=0;i<a.length;i+=2){i?g.lineTo(gx(a[i]),gy(a[i+1])):g.moveTo(gx(a[i]),gy(a[i+1]));}g.closePath();g.fill();};
@@ -5456,6 +5456,27 @@ function viewEstMeasure(app){
     else{g.globalCompositeOperation='source-over';g.fillStyle=editGroupCol;g.beginPath();g.arc(gx,gy,editR,0,7);g.fill();}}
   // read any CSS colour string as {r,g,b} (group colours are hex, but this handles rgb()/named too)
   function cssRgb(css){const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.fillStyle='#000';x.fillStyle=css;x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;return{r:d[0],g:d[1],b:d[2]};}
+  // ---- the area editor's own undo ----
+  // one snapshot per edit (brush stroke, bucket tap). The mask is 1-bit, so a snapshot is ~1/32 of the
+  // pixels and a deep stack still costs little; the window itself can change, so that's recorded too.
+  let editUndo=[];
+  function editSnap(){if(!editCv||!editBB)return null;
+    const dta=editCv.getContext('2d').getImageData(0,0,editGW,editGH).data,n=editGW*editGH,bits=new Uint8Array((n+7)>>3);
+    for(let p=0;p<n;p++)if(dta[p*4+3]>=128)bits[p>>3]|=1<<(p&7);
+    return {bb:editBB.slice(),gw:editGW,gh:editGH,rpt:editRpt,r:editR,bits};}
+  function editSnapPush(){const s=editSnap();if(!s)return;editUndo.push(s);if(editUndo.length>24)editUndo.shift();}
+  function editUndoOne(){const s=editUndo.pop();if(!s)return false;
+    const nc=document.createElement('canvas');nc.width=s.gw;nc.height=s.gh;nc.id='efedit';
+    const g=nc.getContext('2d'),img=g.createImageData(s.gw,s.gh),dta=img.data,col=cssRgb(editGroupCol),n=s.gw*s.gh;
+    for(let p=0;p<n;p++)if(s.bits[p>>3]&(1<<(p&7))){const i=p*4;dta[i]=col.r;dta[i+1]=col.g;dta[i+2]=col.b;dta[i+3]=255;}
+    g.putImageData(img,0,0);
+    nc.style.cssText='position:absolute;opacity:0.5;pointer-events:none';
+    nc.style.left=(s.bb[0]*baseW)+'px';nc.style.top=(s.bb[1]*baseH)+'px';
+    nc.style.width=((s.bb[2]-s.bb[0])*baseW)+'px';nc.style.height=((s.bb[3]-s.bb[1])*baseH)+'px';
+    if(editCv&&editCv.parentNode)editCv.parentNode.replaceChild(nc,editCv);else stage.insertBefore(nc,ink);
+    editCv=nc;editBB=s.bb;editGW=s.gw;editGH=s.gh;editRpt=s.rpt;editR=s.r;
+    editDirty=editUndo.length>0;   // back at the stack's bottom = exactly how it started
+    return true;}
   // grow the editing window (and its canvas) so it covers x0..x1 / y0..y1, keeping what's already painted
   function editGrowTo(x0,y0,x1,y1){const B=editBB,pad=0.004;
     x0=Math.max(0,Math.min(B[0],x0-pad));y0=Math.max(0,Math.min(B[1],y0-pad));
@@ -5475,6 +5496,7 @@ function viewEstMeasure(app){
     editCv=nc;editBB=[x0,y0,x1,y1];editGW=gw;editGH=gh;editRpt=rpt;return true;}
   // stamp an outline read off the drawing's own linework onto the mask
   function editStampPoly(poly,paint){
+    editSnapPush();   // before any growth, so undo puts the window back too
     let x0=1,y0=1,x1=0,y1=0;
     for(let i=0;i<poly.length;i+=2){x0=Math.min(x0,poly[i]);x1=Math.max(x1,poly[i]);y0=Math.min(y0,poly[i+1]);y1=Math.max(y1,poly[i+1]);}
     if(paint)editGrowTo(x0,y0,x1,y1);   // the duct can run past the window we opened on
@@ -5500,6 +5522,7 @@ function viewEstMeasure(app){
       const x=p%editGW,y=(p/editGW)|0;if(x===0||y===0||x===editGW-1||y===editGH-1)edge=true;
       hit.push(p);if(x>0)stack.push(p-1);if(x<editGW-1)stack.push(p+1);if(y>0)stack.push(p-editGW);if(y<editGH-1)stack.push(p+editGW);}
     if(paint&&edge)return false;   // open space: filling it would flood the whole window
+    editSnapPush();
     const col=cssRgb(editGroupCol);
     for(const p of hit){const i=p*4;if(paint){dta[i]=col.r;dta[i+1]=col.g;dta[i+2]=col.b;dta[i+3]=255;}else dta[i+3]=0;}
     g.putImageData(img,0,0);editDirty=true;return true;}
@@ -5518,7 +5541,7 @@ function viewEstMeasure(app){
     editBusy=false;renderBar();
     if(!done)toast(paint?'That space isn’t closed off — tap inside a closed duct, or brush a border around it first'
       :'Nothing to clear there');}
-  function editCleanup(){if(editCv&&editCv.parentNode)editCv.parentNode.removeChild(editCv);editCv=null;editRun=null;editPainting=false;editBB=null;}
+  function editCleanup(){if(editCv&&editCv.parentNode)editCv.parentNode.removeChild(editCv);editCv=null;editRun=null;editPainting=false;editBB=null;editUndo=[];}
   function editCancel(){editCleanup();mode='view';refresh();}
   function editDone(){const r=S.estruns.find(x=>x.id===editRun),B=editBB;
     if(!editDirty){editCleanup();mode='view';refresh();return;}   // nothing painted or erased: leave it exactly as it was
@@ -5722,6 +5745,8 @@ function viewEstMeasure(app){
   totBtn.onclick=runsListSheet;
   app.querySelector('#evCalT').onclick=()=>{showCal=!showCal;refresh();};
   function undoLast(){
+    if(mode==='filledit'){   // while editing an area, Undo belongs to the paint — not to the runs
+      if(editUndoOne()){updateChrome();toast('Undid the last change');}else toast('Nothing to undo');return;}
     if(mode!=='view'&&temp.length){if(mode==='run')undoTap();else temp=temp.slice(0,-2);refresh();return;}
     const rs=estRunsOf(d.id);if(!rs.length){toast('Nothing to undo');return;}
     const last=rs[rs.length-1];S.estruns=S.estruns.filter(x=>x.id!==last.id);pDel('estruns',last.id).catch(()=>{});
@@ -5736,7 +5761,7 @@ function viewEstMeasure(app){
     const press=(...sels)=>{for(const q of sels){const b=vis(q);if(b){e.preventDefault();b.click();return true;}}return false;};
     if(e.key==='Enter')press('#eDone','#efDone','#eFillDone');
     else if(e.key==='Escape')press('#eFinish','#efCancel','#eCancel');
-    else if(e.key==='Backspace'||e.key==='Delete')press('#eUndo','#eFillUndo');};
+    else if(e.key==='Backspace'||e.key==='Delete'){if(mode==='filledit'){e.preventDefault();undoLast();}else press('#eUndo','#eFillUndo');}};
   if(window.__estKey)window.removeEventListener('keydown',window.__estKey);window.__estKey=onKey;   // one listener, however often this screen redraws
   window.addEventListener('keydown',onKey);
 
@@ -5749,7 +5774,7 @@ function viewEstMeasure(app){
   viewer.addEventListener('pointermove',ev=>{if(midPan&&ev.pointerId===midPan.id){ev.stopImmediatePropagation();tx=midPan.tx+(ev.clientX-midPan.x);ty=midPan.ty+(ev.clientY-midPan.y);apply();}},true);
   const midUp=ev=>{if(midPan&&ev.pointerId===midPan.id&&!(ev.buttons&4)){ev.stopImmediatePropagation();midPan=null;viewer.style.cursor='';}};
   viewer.addEventListener('pointerup',midUp,true);viewer.addEventListener('pointercancel',midUp,true);
-  viewer.addEventListener('pointerdown',ev=>{if(midPan||ev.button===1)return;if(mode==='filledit'){viewer.setPointerCapture(ev.pointerId);if(editFill){editBucket(ev.clientX,ev.clientY);}else{editPainting=true;editPaint(ev.clientX,ev.clientY);}return;}viewer.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  viewer.addEventListener('pointerdown',ev=>{if(midPan||ev.button===1)return;if(mode==='filledit'){viewer.setPointerCapture(ev.pointerId);if(editFill){editBucket(ev.clientX,ev.clientY);}else{editSnapPush();editPainting=true;editPaint(ev.clientX,ev.clientY);}return;}viewer.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
     if(ptrs.size===1){panStart={x:ev.clientX,y:ev.clientY,tx,ty};downXY={x:ev.clientX,y:ev.clientY};moved=0;}
     else if(ptrs.size===2){const p=[...ptrs.values()];const mx=(p[0].x+p[1].x)/2,my=(p[0].y+p[1].y)/2;
       const r=viewer.getBoundingClientRect();pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),scale,cx:mx-r.left,cy:my-r.top,
@@ -5768,7 +5793,8 @@ function viewEstMeasure(app){
     const ns=Math.max(0.2,Math.min(16,scale*f));const ax=(cx-tx)/scale,ay=(cy-ty)/scale;
     scale=ns;tx=cx-ax*scale;ty=cy-ay*scale;apply();},{passive:false});
 
-  requestAnimationFrame(()=>{fit();refresh();
+  requestAnimationFrame(()=>{if(!viewer.isConnected)return;   // flipped to another sheet before this frame ran
+    fit();refresh();
     estImage(d).then(img=>{if(img&&img.url&&S.estDrawId===d.id){const pl=app.querySelector('#eplan');if(pl&&pl.isConnected)pl.src=img.url;}}).catch(()=>{});
     loadPdfE().then(pg=>{if(pg)renderHiresE();}).catch(()=>{});
     setTimeout(healRuns,600);});
