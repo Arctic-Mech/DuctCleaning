@@ -949,7 +949,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 11 17:31';
+const BUILD='Dec 11 17:37';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -5269,10 +5269,12 @@ function viewEstMeasure(app){
         vbar.querySelector('#eFillDone').onclick=()=>fillFinish();
       }
     }else if(mode==='filledit'){
-      const r=S.estruns.find(x=>x.id===editRun);const lab=r?(estGroupLabel(estRunsOf(d.id),r)||'fill'):'fill';
+      const r=S.estruns.find(x=>x.id===editRun);const lab=r?estGroupLabel(estRunsOf(d.id),r):'';
+      const noun=(r&&r.widthMode!=='fill')?'area':'fill';
+      const subject=(lab&&lab!==noun)?`<b>${esc(lab)}</b> ${noun}`:noun;   // no "Fill fill fill" when a run has no label
       const act=editTool==='add'?(editFill?'Fill':'Paint'):'Erase';
       const how=editFill?(editTool==='add'?'tap inside a duct to fill that shape':'tap inside a duct to clear that shape'):`drag on the drawing · brush ${(Math.round(editBrushIn()*2)/2)}″`;
-      hint.innerHTML=`${I.fill}<span>${act} <b>${esc(lab)}</b> ${r&&r.widthMode!=='fill'?'area':'fill'} · ${how}</span>`;
+      hint.innerHTML=`${I.fill}<span>${act} ${subject} · ${how}</span>`;
       vbar.innerHTML=`<div class="estrun"><div class="seg" id="efTool" style="max-width:200px"><button type="button" data-t="add"${editTool==='add'?' class="on"':''}>${editFill?'Fill':'Paint'}</button><button type="button" data-t="erase"${editTool==='erase'?' class="on"':''}>Erase</button></div>
         <div class="seg" id="efMode" style="max-width:200px"><button type="button" data-m="brush"${!editFill?' class="on"':''}>${I.highlighter} Brush</button><button type="button" data-m="bucket"${editFill?' class="on"':''}>${I.fill} Bucket</button></div>
         <div class="drawbar">${editFill?'':`<button class="dt" id="efMinus" title="Smaller brush">−</button><button class="dt" id="efPlus" title="Bigger brush">+</button>`}
@@ -5432,7 +5434,7 @@ function viewEstMeasure(app){
     const bwPt=(x1-x0)*PW,bhPt=(y1-y0)*PH;editRpt=Math.min(8,2400/Math.max(bwPt,bhPt));
     editGW=Math.max(8,Math.ceil(bwPt*editRpt));editGH=Math.max(8,Math.ceil(bhPt*editRpt));
     const fp=src;
-    editRun=id;editDirty=false;editTool='add';editFill=false;editGroupCol=estKindOf(r).color;editR=Math.max(3,Math.round(0.35*wPt*editRpt));
+    editRun=id;editDirty=false;editTool='add';editFill=true;editGroupCol=estKindOf(r).color;editR=Math.max(3,Math.round(0.35*wPt*editRpt));
     editCv=document.createElement('canvas');editCv.width=editGW;editCv.height=editGH;editCv.id='efedit';
     const g=editCv.getContext('2d');g.fillStyle=editGroupCol;g.strokeStyle=editGroupCol;const gx=v=>(v-x0)/(x1-x0)*editGW,gy=v=>(v-y0)/(y1-y0)*editGH;
     const polyFill=a=>{g.beginPath();for(let i=0;i<a.length;i+=2){i?g.lineTo(gx(a[i]),gy(a[i+1])):g.moveTo(gx(a[i]),gy(a[i+1]));}g.closePath();g.fill();};
@@ -5445,7 +5447,7 @@ function viewEstMeasure(app){
         g.beginPath();g.moveTo(gx(r.pts[i]),gy(r.pts[i+1]));g.lineTo(gx(r.pts[i+2]),gy(r.pts[i+3]));g.stroke();}}
     editCv.style.cssText='position:absolute;opacity:0.5;pointer-events:none';
     editCv.style.left=(x0*baseW)+'px';editCv.style.top=(y0*baseH)+'px';editCv.style.width=((x1-x0)*baseW)+'px';editCv.style.height=((y1-y0)*baseH)+'px';
-    stage.insertBefore(editCv,ink);mode='filledit';refresh();toast('Paint to add, Erase to remove — zoom in close for precise edges');}
+    stage.insertBefore(editCv,ink);mode='filledit';refresh();toast('Tap a duct to fill it · switch to Brush to paint it on by hand');}
   function editBrushIn(){const PW=d.pw||(d.w||1);const ftPerPt=estFpp(d)*(d.w||1)/PW;return 2*editR/editRpt*ftPerPt*12;}
   let editDirty=false;
   function editPaint(cx,cy){if(!editCv||!editBB)return;editDirty=true;const {nx,ny}=toNorm(cx,cy);const B=editBB;
