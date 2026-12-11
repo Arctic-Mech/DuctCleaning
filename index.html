@@ -949,7 +949,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 11 17:48';
+const BUILD='Dec 11 17:53';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -1159,7 +1159,10 @@ function go(route,opts={}){
   if(opts.estId!==undefined)S.estId=opts.estId;
   if(opts.estDrawId!==undefined)S.estDrawId=opts.estDrawId;
   S.placing=false;
-  S.route.push(route);
+  // opts.replace: a sideways move on the same screen (flipping to the next sheet) swaps what's
+  // showing instead of stacking another copy, so Back still goes up a level rather than nowhere
+  const lateral=opts.replace&&S.route.length>1&&S.route[S.route.length-1]===route;
+  if(!lateral)S.route.push(route);
   persistNav();render();
 }
 function back(){
@@ -1186,7 +1189,9 @@ function initBackButton(){
 }
 function persistNav(){try{localStorage.setItem('ductpro-nav',JSON.stringify({route:S.route,jobId:S.jobId,drawId:S.drawId,estId:S.estId,estDrawId:S.estDrawId}));}catch(e){}}
 function restoreNav(){try{const n=JSON.parse(localStorage.getItem('ductpro-nav'));
-  if(n&&n.route){S.route=(Array.isArray(n.route)&&n.route.length)?n.route.slice():['jobs'];if(S.route[0]!=='jobs')S.route.unshift('jobs');S.jobId=n.jobId;S.drawId=n.drawId;S.estId=n.estId;S.estDrawId=n.estDrawId;}}catch(e){}}
+  if(n&&n.route){S.route=(Array.isArray(n.route)&&n.route.length)?n.route.slice():['jobs'];if(S.route[0]!=='jobs')S.route.unshift('jobs');
+    S.route=S.route.filter((r,i)=>i===0||r!==S.route[i-1]);   // heal a stack that flipping sheets piled up, so Back works again
+    S.jobId=n.jobId;S.drawId=n.drawId;S.estId=n.estId;S.estDrawId=n.estDrawId;}}catch(e){}}
 
 /* ============================ render root ============================ */
 function render(){
@@ -1781,7 +1786,7 @@ function viewDrawing(app){
     </div>
     <div class="bottombar" id="vbar"></div>`;
   app.querySelector('#back').onclick=()=>{closePalette();VW=null;back();};
-  wirePager(app,jobDrawings(d.jobId),d.id,id=>{closePalette();VW=null;go('drawing',{drawId:id});});
+  wirePager(app,jobDrawings(d.jobId),d.id,id=>{closePalette();VW=null;go('drawing',{drawId:id,replace:true});});
   app.querySelector('#drawMenu').onclick=()=>drawMenu(d);
   const vwrap=app.querySelector('#vwrap');
   const viewer=app.querySelector('#viewer');
@@ -5709,7 +5714,7 @@ function viewEstMeasure(app){
   }
   app.querySelector('#back').onclick=()=>{EVW=null;window.removeEventListener('keydown',onKey);back();};
   // the route stays 'estmeasure' when flipping pages, so drop this page's key handler by hand
-  wirePager(app,estDrawsOf(d.estId),d.id,id=>{EVW=null;window.removeEventListener('keydown',onKey);go('estmeasure',{estDrawId:id});});
+  wirePager(app,estDrawsOf(d.estId),d.id,id=>{EVW=null;window.removeEventListener('keydown',onKey);go('estmeasure',{estDrawId:id,replace:true});});
   app.querySelector('#evMenu').onclick=()=>{
     const body=document.createElement('div');body.className='actionlist';
     const rc=mkAction(I.ruler,d.cal?'Reset scale':'Set scale');const rl=mkAction(I.list,'Runs ('+estRunsOf(d.id).length+')');
