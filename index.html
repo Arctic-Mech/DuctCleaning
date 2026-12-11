@@ -949,7 +949,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='Dec 11 17:59';
+const BUILD='20261211-181456';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3248,11 +3248,13 @@ function estTuneSig(s){const parts=S.estimates.filter(e=>e.tuneUse&&e.actual).ma
   const str=parts.join('|')+'#'+EST_CATS.map(([c])=>JSON.stringify(estCatBase(s,c))).join('|')+'#'+[s.wideIn,s.wideF,s.narrowIn,s.narrowF].join(',');
   let h=5381;for(let i=0;i<str.length;i++)h=((h*33)^str.charCodeAt(i))>>>0;return 'v1_'+h.toString(36)+'_'+parts.length;}
 let estTuning=false;
-async function estAutoRetune(force){const s=estSettings();if(!s.autoTune||estTuning)return false;const sig=estTuneSig(s);if(!force&&s.tunedSig===sig)return false;
-  estTuning=true;try{const v=Object.assign({id:'default'},(S.estsetArr&&S.estsetArr[0])||{}),tuned={};
+async function estAutoRetune(force){const v0=S.estsetArr&&S.estsetArr[0];
+  if(!v0)return false;   // standards haven't loaded yet (cold boot, weak signal, cleared site data): a doc built from nothing would overwrite the stored rates
+  const s=estSettings();if(!s.autoTune||estTuning)return false;const sig=estTuneSig(s);if(!force&&s.tunedSig===sig)return false;
+  estTuning=true;try{const v=Object.assign({id:'default'},v0),tuned={};
     EST_CATS.forEach(([c])=>{const t=estTune(c);if(t)tuned[c]=Object.assign({},t.sug,{jobs:t.jobs,miss:t.after==null?null:+t.after.toFixed(4),basis:t.basis});});
     v.tuned=tuned;v.tunedSig=sig;S.estsetArr=[v];await pPut('estsettings',v).catch(()=>{});return true;}finally{estTuning=false;}}
-function estAutoRetuneSoon(){if(!estSettings().autoTune)return;setTimeout(()=>estAutoRetune().then(ch=>{if(ch)render();}).catch(()=>{}),30);}
+function estAutoRetuneSoon(){if(!(S.estsetArr&&S.estsetArr[0]))return;if(!estSettings().autoTune)return;setTimeout(()=>estAutoRetune().then(ch=>{if(ch)render();}).catch(()=>{}),30);}
 // write a kind of labor's numbers back into the standards document (cleaning keeps its original fields)
 function estSetCat(doc,c,m){doc.cats=Object.assign({},doc.cats||{});
   if(c==='clean'){doc.hrPerLf=m.hrPerLf;doc.hrPerSf=m.hrPerSf;doc.hrPerBranch=m.hrPerBranch;doc.fMps=m.type.mps;doc.fLps=m.type.lps;doc.fRet=m.type.ret;doc.fExh=m.type.exh;doc.cats.clean={bands:m.bands.slice()};}
@@ -5051,7 +5053,8 @@ function estCalibrateSheet(e){
     const bb=readBands(),base=estCatBase(estSettings(),cat);
     const m2={hrPerLf:base.hrPerLf,hrPerSf:base.hrPerSf,hrPerBranch:base.hrPerBranch,type:Object.assign({},base.type),bands:bb.slice()};
     m2[basis==='lf'?'hrPerLf':'hrPerSf']=+R.toFixed(4);
-    const doc=Object.assign({id:'default'},(S.estsetArr&&S.estsetArr[0])||{});estSetCat(doc,cat,m2);doc.autoTune=false;doc.tunedSig='';
+    if(!(S.estsetArr&&S.estsetArr[0])){toast('Standards haven\u2019t loaded yet \u2014 reload with a signal first');return;}   // saving now would drop every other rate
+    const doc=Object.assign({id:'default'},S.estsetArr[0]);estSetCat(doc,cat,m2);doc.autoTune=false;doc.tunedSig='';
     S.estsetArr=[doc];delete e._calT;await pPut('estsettings',doc).catch(()=>toast('Not saved — check connection'));
     ctl.close();render();toast('Standards set from “'+(e.name||'this job')+'” — '+EST_CATS.find(x=>x[0]===cat)[1]+' now '+fmt(H)+' h by '+basis);};
 }
