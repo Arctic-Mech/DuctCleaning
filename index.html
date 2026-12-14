@@ -696,6 +696,22 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 .sheetpaper h4:first-child{margin-top:0}
 .kv{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:12.5px}
 .kv dt{color:#777}.kv dd{margin:0;color:#1a1a1a}
+.tkt{width:100%;border-collapse:collapse;font-size:14px}
+.tkt th{text-align:left;font:700 11px var(--font-body);text-transform:uppercase;letter-spacing:.06em;color:var(--faint);padding:0 6px 6px;border-bottom:1px solid var(--line)}
+.tkt td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tkt tbody tr:last-child td{border-bottom:none}
+.tkt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tkt td .sub{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:1px}
+.tkt .estdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.tkt tr[data-r]{cursor:pointer}
+.tkt tr[data-r]:active td{background:var(--surface-2)}
+.tkstat{display:flex;gap:22px;flex-wrap:wrap;row-gap:10px}
+.tkstat .s b{font-family:var(--font-mono);font-size:20px;display:block;line-height:1.15}
+.tkstat .s span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.tkt tr.grp td{background:var(--surface-2);font:700 11px var(--font-body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:7px 8px}
+.ehl{animation:ehlpulse 1.2s ease-out 2}
+@keyframes ehlpulse{0%{opacity:.95}100%{opacity:.2}}
+.tkt tfoot td{padding-top:10px;font-weight:700;border-top:2px solid var(--line);border-bottom:none}
 .eqtable{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
 .eqtable th{text-align:left;color:#777;font-weight:600;border-bottom:1px solid #e3e3e3;padding:5px 6px}
 .eqtable td{border-bottom:1px solid #f0f0f0;padding:6px;vertical-align:top;color:#1a1a1a}
@@ -954,7 +970,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261214-222419';
+const BUILD='20261214-225548';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -4900,7 +4916,7 @@ function viewEstimate(app){
         const facLine=[];if(facOn)facLine.push(`Labor factors applied: <b>×${H.clean.kL.toFixed(3)}</b> on lf hours · <b>×${H.clean.kA.toFixed(3)}</b> on sf hours`);
         [['install','Install'],['fab','Shop fab']].forEach(([c,l])=>{if((sh[c+'Lf']||sh[c+'Sf'])&&(Math.abs(H[c].kL-1)>1e-4||Math.abs(H[c].kA-1)>1e-4))facLine.push(`${l}: ×${H[c].kL.toFixed(3)} lf · ×${H[c].kA.toFixed(3)} sf`);});
         return `<div class="card est-card" style="padding:14px 16px;margin-top:12px">
-        <div class="eyebrow" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span>Estimate${tunedN?` <span id="estTuned" style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted)">· tuned from ${tunedN} job${tunedN>1?'s':''}</span>`:''}${estHasAdj(e)?` <button type="button" class="linkbtn" id="estAdjChip" style="text-transform:none;letter-spacing:0;font-weight:600">· adjusted for this job</button>`:''}</span><button type="button" class="linkbtn" id="estEditStd">Standards</button></div>
+        <div class="eyebrow" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span>Estimate${tunedN?` <span id="estTuned" style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted)">· tuned from ${tunedN} job${tunedN>1?'s':''}</span>`:''}${estHasAdj(e)?` <button type="button" class="linkbtn" id="estAdjChip" style="text-transform:none;letter-spacing:0;font-weight:600">· adjusted for this job</button>`:''}</span><span style="display:flex;gap:12px;align-items:center"><button type="button" class="linkbtn" id="estTk">Takeoff</button><button type="button" class="linkbtn" id="estEditStd">Standards</button></span></div>
         ${!dv.any&&!EST_CATS.some(([c])=>H[c].lf!=null||H[c].sf!=null)?`<div class="cl-note" id="estNoRates" style="margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--surface-2)">No labor rates yet — <button type="button" class="linkbtn" id="estSetRates" style="padding:0">set hours per lf or sq ft in Standards</button> to see hours here.</div>`:''}
         ${tiles.length?`<div class="stats" style="flex-wrap:wrap">${tiles.map(([b,l])=>`<div class="s"><b>${b}</b><span>${l}</span></div>`).join('')}</div>`:'<p class="cl-note">Nothing chosen to show — pick figures in Standards → Display.</p>'}
         ${sh.branchToggle?`<div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)">Branch load</span>
@@ -4928,6 +4944,7 @@ function viewEstimate(app){
   app.querySelectorAll('.content .card').forEach(card=>{[...card.children].forEach((c,i)=>{if(i)c.style.borderTop='1px solid var(--line)';});});
   app.querySelector('#back').onclick=back;
   app.querySelector('#estMenu').onclick=()=>estMenu(e);
+  {const tk=app.querySelector('#estTk');if(tk)tk.onclick=()=>estTakeoffSheet(e);}
   {const es=app.querySelector('#estEditStd');if(es)es.onclick=estStandardsSheet;const sr=app.querySelector('#estSetRates');if(sr)sr.onclick=estStandardsSheet;}
   app.querySelectorAll('#estBranchMode [data-bm]').forEach(b=>b.onclick=async()=>{e.branchMode=b.dataset.bm;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();});
   /* actual hours after the job, and whether this job tunes the multipliers */
@@ -4951,7 +4968,7 @@ function estTakeoff(e){const rows=[],byKind={},bySize={};let totL=0,totA=0;const
       gp.forEach(p=>{if(p.win>0&&p.lf>0.5){lo=Math.min(lo,p.win);hi=Math.max(hi,p.win);}
         if(p.win>0&&(p.lf>0||p.sf>0)){const k=(p.kind||'mps')+'|'+p.win,o=bySize[k]||(bySize[k]={type:kl(p.kind||'mps'),k:p.kind||'mps',win:p.win,lf:0,sf:0});o.lf+=p.lf;o.sf+=p.sf;}});
       const A=gp.reduce((s,p)=>s+p.sf,0),k=main.kind||'mps',br=mem.filter(r=>r.role==='branch'||(!r.role&&r.tieStart&&r.widthMode!=='fill')).length;
-      rows.push({sheet:d.name||'',label:main.label||kl(k),type:kl(k),lf:L,sf:A,size:hi>0?(lo===hi?lo+'″':lo+'–'+hi+'″'):'',branches:br});
+      rows.push({id:main.id,drawId:d.id,kind:k,parts:mem.length,sheet:d.name||'',label:main.label||kl(k),type:kl(k),lf:L,sf:A,size:hi>0?(lo===hi?lo+'″':lo+'–'+hi+'″'):'',branches:br});
       totA+=A;   // drawing/estimate total = sum of each run's union area, so by-run / by-type / by-size all reconcile
       const t=byKind[k]||(byKind[k]={type:kl(k),lf:0,sf:0});t.lf+=L;t.sf+=A;});
     rs.forEach(r=>totL+=estRunLenFt(r,d));});
@@ -4973,6 +4990,72 @@ function estTakeoffCsv(e){const t=estTakeoff(e),q=v=>{v=v==null?'':String(v);ret
   if(t.doors)L.push('',['','Access doors','','',t.doors].map(q).join(','));
   if(t.hrs.length){L.push('',['Hours','By lf','By sf','Actual'].join(','));t.hrs.forEach(h=>{const c=EST_CATS.find(x=>x[1]===h.cat)[0];L.push([h.cat,n(h.lf),n(h.sf),t.actual[c]||''].map(q).join(','));});}
   return L.join('\r\n');}
+function estTakeoffFile(e){const blob=new Blob(['﻿'+estTakeoffCsv(e)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=((e.number||'estimate')+' '+(e.name||'')).trim().replace(/[\\/:*?"<>|]+/g,'-')+' takeoff.csv';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+/* The takeoff on screen: every quantity the estimate is built from, four ways — by run, by duct type,
+   by size and as hours. Tapping a run takes you to it on its drawing. */
+let estTakeoffTab='run';
+function estTakeoffSheet(e){
+  const body=document.createElement('div');
+  const f1=x=>x==null?'—':(Math.round(x*10)/10).toLocaleString(),f0=x=>x==null?'—':Math.round(x).toLocaleString();
+  const TABS=[['run','By run'],['type','By type'],['size','By size'],['hours','Hours']];
+  const paint=()=>{
+    const t=estTakeoff(e),sfOff=!!e.lfOnly,tab=estTakeoffTab;
+    const sfH=sfOff?'':'<th class="n">Sq ft</th>',sfC=v=>sfOff?'':`<td class="n">${f0(v)}</td>`;
+    let tbl='';
+    if(tab==='run'){
+      const sheets=[];t.rows.forEach(r=>{let g=sheets.find(x=>x.d===r.drawId);
+        if(!g){g={d:r.drawId,name:r.sheet,rows:[],lf:0,sf:0};sheets.push(g);}g.rows.push(r);g.lf+=r.lf;g.sf+=r.sf;});
+      const many=sheets.length>1,cols=sfOff?3:4;
+      tbl=t.rows.length?`<table class="tkt"><thead><tr><th>Run</th><th>Size</th><th class="n">Lin ft</th>${sfH}</tr></thead><tbody>${
+        sheets.map(g=>(many?`<tr class="grp"><td colspan="${cols}">${esc(g.name||'Drawing')} · ${g.rows.length} run${g.rows.length!==1?'s':''} · ${f1(g.lf)} lf</td></tr>`:'')+
+          g.rows.map(r=>`<tr data-r="${r.id}" data-d="${r.drawId}"><td><i class="estdot" style="background:${(DUCT_KINDS[r.kind]||{}).color||'var(--muted)'}"></i>${esc(r.label)}<span class="sub">${esc(r.type)}${r.branches?' · '+r.branches+' branch'+(r.branches>1?'es':''):''}</span></td><td>${esc(r.size||'—')}</td><td class="n">${f1(r.lf)}</td>${sfC(r.sf)}</tr>`).join('')).join('')
+        }</tbody><tfoot><tr><td>Total</td><td></td><td class="n">${f1(t.totL)}</td>${sfC(t.totA)}</tr></tfoot></table>
+        <p class="cl-note" style="margin-top:10px">Tap a run to open it on its drawing.</p>`
+        :'<p class="cl-note">Nothing measured yet — set a scale on a drawing and measure a run.</p>';
+    }else if(tab==='type'){
+      tbl=t.kinds.length?`<table class="tkt"><thead><tr><th>Duct type</th><th class="n">Lin ft</th>${sfH}<th class="n">Share</th></tr></thead><tbody>${
+        t.kinds.map(k=>`<tr><td><i class="estdot" style="background:${(Object.values(DUCT_KINDS).find(x=>x.label===k.type)||{}).color||'var(--muted)'}"></i>${esc(k.type)}</td><td class="n">${f1(k.lf)}</td>${sfC(k.sf)}<td class="n">${t.totL>0?Math.round(k.lf/t.totL*100)+'%':'—'}</td></tr>`).join('')
+        }</tbody><tfoot><tr><td>Total</td><td class="n">${f1(t.totL)}</td>${sfC(t.totA)}<td></td></tr></tfoot></table>`
+        :'<p class="cl-note">Nothing measured yet.</p>';
+    }else if(tab==='size'){
+      tbl=t.sizes.length?`<table class="tkt"><thead><tr><th>Width</th><th>Duct type</th><th class="n">Lin ft</th>${sfH}</tr></thead><tbody>${
+        t.sizes.map(z=>`<tr><td><b>${z.win}″</b></td><td>${esc(z.type)}</td><td class="n">${f1(z.lf)}</td>${sfC(z.sf)}</tr>`).join('')
+        }</tbody></table><p class="cl-note" style="margin-top:10px">Widths are read off the drawing, rounded to the nearest half inch.</p>`
+        :'<p class="cl-note">No widths read yet — these come from auto-measured runs.</p>';
+    }else{
+      const s=estSettings();
+      tbl=t.hrs.length?`<table class="tkt"><thead><tr><th>Work</th><th class="n">By lf</th>${sfOff?'':'<th class="n">By sf</th>'}<th class="n">Actual</th></tr></thead><tbody>${
+        t.hrs.map(h=>{const c=(EST_CATS.find(x=>x[1]===h.cat)||[''])[0],act=+t.actual[c];
+          return `<tr><td>${esc(h.cat)}${h.tuned?`<span class="sub">tuned from ${h.tuned} job${h.tuned>1?'s':''}</span>`:''}</td><td class="n">${f1(h.lf)}</td>${sfOff?'':`<td class="n">${f1(h.sf)}</td>`}<td class="n">${act>0?f1(act):'—'}</td></tr>`;}).join('')
+        }</tbody></table>`
+        :'<p class="cl-note">No labor rates yet — set hours per lf or sq ft in Standards.</p>';
+      tbl+=`<div class="cl-stat" style="margin-top:12px"><div class="cl-statrow">${I.ruler}<span><b>${t.branches}</b> branch${t.branches!==1?'es':''}${s.lfPerDoor>0?` · <b>${t.doors}</b> access door${t.doors!==1?'s':''} at every ${ft1(s.lfPerDoor)} ft`:''}</span></div></div>`;
+    }
+    body.innerHTML=`<div class="tkstat">
+        <div class="s"><b>${f1(t.totL)}</b><span>Linear ft</span></div>
+        ${sfOff?'':`<div class="s"><b>${f0(t.totA)}</b><span>Sq ft</span></div>`}
+        <div class="s"><b>${t.rows.length}</b><span>Runs</span></div>
+        <div class="s"><b>${t.branches}</b><span>Branches</span></div></div>
+      <div class="seg" id="tkTabs" style="margin:12px 0;flex-wrap:wrap">${TABS.map(([k,l])=>`<button type="button" data-t="${k}"${k===tab?' class="on"':''}>${l}</button>`).join('')}</div>
+      ${tbl}`;
+    body.querySelectorAll('#tkTabs [data-t]').forEach(b=>b.onclick=()=>{estTakeoffTab=b.dataset.t;paint();});
+    body.querySelectorAll('.tkt tr[data-r]').forEach(tr=>tr.onclick=()=>{ctl.close();
+      estFocusRun={drawId:tr.dataset.d,runId:tr.dataset.r};
+      if(S.estDrawId===tr.dataset.d&&S.route[S.route.length-1]==='estmeasure'){const f=EVW&&EVW.focusRun;if(f)setTimeout(()=>f(tr.dataset.r),220);}
+      else go('estmeasure',{estDrawId:tr.dataset.d});});
+  };
+  const foot=document.createElement('div');foot.className='drawbar';
+  const cp=document.createElement('button');cp.className='btn block';cp.innerHTML=I.copy+' Copy';
+  const dl=document.createElement('button');dl.className='btn block';dl.innerHTML=I.download+' CSV';
+  foot.append(cp,dl);
+  paint();
+  const ctl=sheetShell({title:'Takeoff',bodyNode:body,footNode:foot,full:true});
+  cp.onclick=async()=>{try{await navigator.clipboard.writeText(estTakeoffText(e));toast('Takeoff copied');}catch(x){toast('Copy isn’t available here');}};
+  dl.onclick=()=>{estTakeoffFile(e);toast('Takeoff downloaded');};
+}
+let estFocusRun=null;   // {drawId,runId}: the measuring view zooms to this run as it opens
 // a drawing set is usually one scale: offer this drawing's scale to the estimate's other same-size sheets that have none
 // One job's own numbers. Every box is blank by default and falls back to the standards, with the
 // standard's current value greyed in the box so it is clear what is being departed from.
@@ -5142,20 +5225,18 @@ async function estExportDrawings(e,btn){
 function estMenu(e){
   const body=document.createElement('div');body.className='actionlist';
   const ren=mkAction(I.edit,'Rename estimate');const del=mkAction(I.trash,'Delete estimate','danger');
-  const cp=mkAction(I.copy,'Copy takeoff summary'),csv=mkAction(I.download,'Download takeoff (CSV)');
+  const tk=mkAction(I.list,'Takeoff — quantities, sizes, hours');
   const cal=mkAction(I.ruler,'Set standards from this job (target hours)');
   const exp=mkAction(I.share,'Export drawings (PDF) — bid exhibit');
   const scl=mkAction(I.ruler,'Drawing scales');
   const adj=mkAction(I.edit,'Numbers for this job'+(estHasAdj(e)?' · adjusted':''));
-  body.append(ren,scl,adj,exp,cal,cp,csv,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
+  body.append(ren,tk,scl,adj,exp,cal,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
   ren.onclick=()=>{ctl.close();estForm(e);};
   exp.onclick=()=>{ctl.close();estExportDrawings(e);};
   scl.onclick=()=>{ctl.close();setTimeout(()=>estScalesSheet(e),200);};
   adj.onclick=()=>{ctl.close();setTimeout(()=>estAdjustSheet(e),200);};
   cal.onclick=()=>{ctl.close();estCalibrateSheet(e);};
-  cp.onclick=async()=>{ctl.close();try{await navigator.clipboard.writeText(estTakeoffText(e));toast('Takeoff copied');}catch(x){toast('Copy isn’t available here');}};
-  csv.onclick=()=>{ctl.close();const blob=new Blob(['\ufeff'+estTakeoffCsv(e)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);
-    a.download=((e.number||'estimate')+' '+(e.name||'')).trim().replace(/[\\/:*?"<>|]+/g,'-')+' takeoff.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);};
+  tk.onclick=()=>{ctl.close();setTimeout(()=>estTakeoffSheet(e),200);};
   del.onclick=async()=>{ctl.close();
     if(!await confirmDialog({title:'Delete estimate?',message:`“${e.name}” and its drawings, scale and measured runs will be removed.`,confirmText:'Delete'}))return;
     for(const d of estDrawsOf(e.id)){for(const r of estRunsOf(d.id)){await pDel('estruns',r.id).catch(()=>{});}
@@ -5288,8 +5369,8 @@ function viewEstMeasure(app){
   const ink=app.querySelector('#eink'),labels=app.querySelector('#elabels'),hint=app.querySelector('#evHint'),ehires=app.querySelector('#ehires');
   const sub=app.querySelector('#evSub'),totBtn=app.querySelector('#evTot'),vbar=app.querySelector('#evbar');
   let baseW=viewer.clientWidth||360, baseH=baseW*asp;
-  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='size', grilleTmp=[]; // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
-  EVW={get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
+  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='size', grilleTmp=[], hlRun=null, hlT=null; // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
+  EVW={focusRun:id=>focusRun(id),get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
   const dotR=()=>Math.max(0.6,4200/(scale*baseW));   // ~4px on screen at any zoom
   const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();
     const r=dotR().toFixed(2);ink.querySelectorAll('.esc').forEach(c=>c.setAttribute('r',r));ink.style.setProperty('--u',(1000/(scale*(baseW||1000))).toFixed(5));scheduleHiresE();};
@@ -5361,6 +5442,13 @@ function viewEstMeasure(app){
         if(r.center&&r.center.length)r.center.forEach(cp=>{h+=`<path d="${ptsPath(cp.pts)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;});
         else if(!estGroupTraced(r)&&r.autoCenter&&r.autoCenter.length>=4)h+=`<path d="${ptsPath(r.autoCenter)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
       else h+=lineSvg(r.pts,col,r.id,false,r.tieStart);});
+    if(hlRun){const hr=S.estruns.find(x=>x.id===hlRun);
+      if(hr){const w=(dotR()*3).toFixed(2);let dd='';
+        if(hr.pts&&hr.pts.length>=4)dd=ptsPath(hr.pts);
+        else if(hr.center&&hr.center.length)hr.center.forEach(cp=>{dd+=ptsPath(cp.pts);});
+        else if(hr.autoCenter&&hr.autoCenter.length>=4)dd=ptsPath(hr.autoCenter);
+        else if(hr.fillPoly&&hr.fillPoly.length>=6)dd=ptsPath(hr.fillPoly)+'Z';
+        if(dd)h+=`<path class="ehl" d="${dd}" fill="none" stroke="#f59e0b" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" style="pointer-events:none"/>`;}}
     if(d.cal&&showCal&&!d.cal.preset){const [ax,ay]=toPx(d.cal.a[0],d.cal.a[1]),[bx,by]=toPx(d.cal.b[0],d.cal.b[1]);
       h+=`<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="var(--warn)" stroke-width="3" stroke-dasharray="8 5" vector-effect="non-scaling-stroke"/>`;
       h+=`<circle class="esc" cx="${ax}" cy="${ay}" r="${dotR().toFixed(2)}" fill="#fff" stroke="var(--warn)" stroke-width="2.4" vector-effect="non-scaling-stroke"/><circle class="esc" cx="${bx}" cy="${by}" r="${dotR().toFixed(2)}" fill="#fff" stroke="var(--warn)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;}
@@ -5867,6 +5955,18 @@ function viewEstMeasure(app){
     pPut('estruns',run).catch(()=>toast('Not saved — check connection'));
     refresh();{const sz=run.widthMode==='manual'?ftIn(estWidthFt(run,d)):estRunSizes(run,d),a=estAreaFt(run,d);toast((role==='branch'?'Branch':run.label)+' · '+ft1(estLenFt(run.pts,d))+' lf'+(a>0?' · '+(a<100?ft1(a):Math.round(a))+' sq ft':'')+(sz?' · '+sz:'')+' added');}
   }
+  function runBBox(r){const acc=[];const push=a=>{if(a)for(let i=0;i+1<a.length;i+=2)acc.push([a[i],a[i+1]]);};
+    push(r.pts);push(r.fillPoly);push(r.edgeL);push(r.edgeR);push(r.autoCenter);
+    estAreaRings(r).forEach(push);(r.center||[]).forEach(c=>push(c&&c.pts));
+    if(!acc.length)return null;let x0=2,y0=2,x1=-1,y1=-1;
+    acc.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
+    return [x0,y0,x1,y1];}
+  function focusRun(id){const r=S.estruns.find(x=>x.id===id);if(!r)return;const bb=runBBox(r);
+    if(bb){const vw=viewer.clientWidth||baseW,vh=viewer.clientHeight||baseH;
+      const w=Math.max(bb[2]-bb[0],0.015)*1.5,ht=Math.max(bb[3]-bb[1],0.015)*1.5;   // half a run's size again, so it sits in context
+      scale=Math.max(0.2,Math.min(8,Math.min(vw/(w*baseW),vh/(ht*baseH))));
+      tx=vw/2-(bb[0]+bb[2])/2*baseW*scale;ty=vh/2-(bb[1]+bb[3])/2*baseH*scale;apply();}
+    hlRun=id;clearTimeout(hlT);hlT=setTimeout(()=>{hlRun=null;if(viewer.isConnected)renderInk();},2400);renderInk();}
   function runSheet(id){
     const r=S.estruns.find(x=>x.id===id);if(!r)return;
     const body=document.createElement('div');
@@ -5944,7 +6044,7 @@ function viewEstMeasure(app){
       return h;}).join('');
     body.innerHTML=(rs.length?rowsHtml:`<p class="cl-note">No runs yet.</p>`)+`<div class="cl-stat" style="margin-top:12px"><div class="cl-statrow">${I.ruler}<span>Total <b>${ft1(L)} lf</b> · <b>${Math.round(A)} sq ft</b></span></div></div>`;
     const ctl=sheetShell({title:'Runs',bodyNode:body,full:true});
-    body.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ctl.close();runSheet(b.dataset.r);});
+    body.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ctl.close();focusRun(b.dataset.r);setTimeout(()=>runSheet(b.dataset.r),260);});
   }
   app.querySelector('#ezin').onclick=()=>{scale=Math.min(14,scale*1.4);apply();};
   app.querySelector('#ezout').onclick=()=>{scale=Math.max(0.2,scale/1.4);apply();};
@@ -6014,6 +6114,7 @@ function viewEstMeasure(app){
   requestAnimationFrame(()=>{if(!viewer.isConnected)return;   // flipped to another sheet before this frame ran
     fit();refresh();
     if(estCalOnOpen){estCalOnOpen=false;startCal();}
+    if(estFocusRun&&estFocusRun.drawId===d.id){const fid=estFocusRun.runId;estFocusRun=null;setTimeout(()=>{if(viewer.isConnected)focusRun(fid);},120);}
     estImage(d).then(img=>{if(img&&img.url&&S.estDrawId===d.id){const pl=app.querySelector('#eplan');if(pl&&pl.isConnected)pl.src=img.url;}}).catch(()=>{});
     loadPdfE().then(pg=>{if(pg)renderHiresE();}).catch(()=>{});
     setTimeout(healRuns,600);});
