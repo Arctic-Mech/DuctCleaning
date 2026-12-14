@@ -459,8 +459,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
 .evtot b{font-family:var(--font-mono)}
 .viewer-overlay>.vrow{display:flex;gap:8px;width:100%;pointer-events:none}
 .vrow>*{pointer-events:auto}
-.estleg{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:2px;pointer-events:none}
-.estleg span{background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--line);border-radius:999px;
+.estleg{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:2px;pointer-events:auto}
+.estleg button{appearance:none;cursor:pointer}
+.estleg button.off{opacity:.45}
+.estleg button.off i{background:transparent!important;box-shadow:inset 0 0 0 1.5px currentColor}
+.estleg span,.estleg button{background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--line);border-radius:999px;
   padding:3px 9px;font:600 11px var(--font-body);color:var(--fg);display:flex;align-items:center;gap:5px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
 .estleg i{width:9px;height:9px;border-radius:50%;flex:none}
 .elabel i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:0}
@@ -970,7 +973,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261214-225548';
+const BUILD='20261214-225853';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -5369,7 +5372,7 @@ function viewEstMeasure(app){
   const ink=app.querySelector('#eink'),labels=app.querySelector('#elabels'),hint=app.querySelector('#evHint'),ehires=app.querySelector('#ehires');
   const sub=app.querySelector('#evSub'),totBtn=app.querySelector('#evTot'),vbar=app.querySelector('#evbar');
   let baseW=viewer.clientWidth||360, baseH=baseW*asp;
-  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='size', grilleTmp=[], hlRun=null, hlT=null; // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
+  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='size', grilleTmp=[], hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
   EVW={focusRun:id=>focusRun(id),get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
   const dotR=()=>Math.max(0.6,4200/(scale*baseW));   // ~4px on screen at any zoom
   const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();
@@ -5427,7 +5430,7 @@ function viewEstMeasure(app){
       if(!tieStart)s+=dot(x0,y0,col,id); s+=dot(x1,y1,col,id);}
     return s;}
   function renderInk(){
-    let h='';const rs=estRunsOf(d.id);
+    let h='';const rs=estRunsOf(d.id).filter(r=>!hideK.has(r.kind||'mps'));
     // ALL area of one run (its fills and drawn bands) shares a single 0.3-opacity layer, so pours,
     // branches and tie-ins read as ONE flat shade with no darker overlaps
     const areaG={},ao=[];rs.forEach(r=>{const g=estGroupOf(r);if(!areaG[g]){areaG[g]=[];ao.push(g);}areaG[g].push(r);});
@@ -5477,13 +5480,19 @@ function viewEstMeasure(app){
   function refresh(){if(!viewer.isConnected)return;renderInk();drawLabels();updateChrome();}   // async work may finish after you leave the view
   function updateChrome(){
     sub.textContent=d.cal?('Scale set · '+estRunsOf(d.id).length+' run'+(estRunsOf(d.id).length!==1?'s':'')):'No scale yet — set one first';
-    let L=0;estRunsOf(d.id).forEach(r=>{L+=estRunLenFt(r,d);});const A=estDrawAreaFt(d);
-    if(estRunsOf(d.id).length){totBtn.hidden=false;totBtn.innerHTML=`${I.ruler}<b>${ft1(L)}</b> lf · <b>${Math.round(A)}</b> sq ft`;}
+    const shown=estRunsOf(d.id).filter(r=>!hideK.has(r.kind||'mps'));
+    let L=0;shown.forEach(r=>{L+=estRunLenFt(r,d);});const A=estDrawAreaFt(d,shown);
+    if(estRunsOf(d.id).length){totBtn.hidden=false;totBtn.innerHTML=`${I.ruler}<b>${ft1(L)}</b> lf · <b>${Math.round(A)}</b> sq ft${hideK.size?' · '+hideK.size+' type off':''}`;}
     else totBtn.hidden=true;
     const used=[...new Set(estRunsOf(d.id).map(r=>r.kind||'mps'))];
-    if(used.length){const legend=app.querySelector('#evLegend');legend.hidden=false;
-      legend.innerHTML=used.map(k=>`<span><i style="background:${DUCT_KINDS[k].color}"></i>${DUCT_KINDS[k].label}</span>`).join('');}
-    else app.querySelector('#evLegend').hidden=true;
+    const legend=app.querySelector('#evLegend');
+    if(used.length){legend.hidden=false;
+      legend.innerHTML=used.map(k=>`<button type="button" data-lk="${k}" class="${hideK.has(k)?'off':''}"><i style="background:${DUCT_KINDS[k].color}"></i>${DUCT_KINDS[k].label}</button>`).join('');
+      legend.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{const k=b.dataset.lk;
+        if(hideK.has(k))hideK.delete(k);else hideK.add(k);
+        if(hideK.size>=used.length)hideK.clear();   // never leave the sheet blank
+        refresh();});}
+    else legend.hidden=true;
     const uu=app.querySelector('#evUndo');if(uu)uu.hidden=(mode==='filledit')?!editUndo.length:!estRunsOf(d.id).length;
     const ct=app.querySelector('#evCalT');if(d.cal){ct.hidden=false;ct.classList.toggle('on',showCal);
       ct.innerHTML=`${d.cal.preset?I.ruler:(showCal?I.eye:I.eyeoff)}<span>${esc(estScaleLabel(d))}</span>`;}else ct.hidden=true;
