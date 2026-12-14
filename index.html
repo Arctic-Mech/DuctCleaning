@@ -951,7 +951,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261211-205040';
+const BUILD='20261214-134013';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3169,7 +3169,7 @@ function estSettings(){const d={hrPerLf:0,hrPerSf:0,lfPerDoor:0,hrPerBranch:0,fM
   if(v){['hrPerLf','hrPerSf','lfPerDoor','hrPerBranch','fMps','fLps','fRet','fExh','wideIn','wideF','narrowIn','narrowF'].forEach(k=>{if(typeof v[k]==='number')d[k]=v[k];});
     if(v.cats&&typeof v.cats==='object')d.cats=v.cats;if(v.show&&typeof v.show==='object')d.show=v.show;
     if(v.tuned&&typeof v.tuned==='object')d.tuned=v.tuned;if(typeof v.tunedSig==='string')d.tunedSig=v.tunedSig;}
-  d.autoTune=!(v&&v.autoTune===false);d.tuned=d.tuned||{};
+  d.autoTune=!(v&&v.autoTune===false);d.bandShape=!!(v&&v.bandShape);d.tuned=d.tuned||{};
   EST_SHOW.forEach(([k,,def])=>{if(typeof d.show[k]!=='boolean')d.show[k]=def;});return d;}
 // per-estimate measuring options: linear-feet-only (single-line drawings, no sq ft).
 // Lines always follow the taps now — no auto-snapping them around corners, so noSnap is no longer a setting.
@@ -3240,15 +3240,33 @@ function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estCatBase(s,c),
   const r3=v=>+v.toFixed(3),sug={hrPerLf:use[0]?r3(Math.exp(th[0])):m.hrPerLf,hrPerSf:use[1]?r3(Math.exp(th[1])):m.hrPerSf,hrPerBranch:anyBr?+Math.exp(th[2+nK+nB]).toFixed(2):m.hrPerBranch,type:{},bands:[]};
   EST_KINDS.forEach(([k],i)=>sug.type[k]=+Math.exp(th[2+i]).toFixed(3));for(let i=0;i<nB;i++)sug.bands.push(+Math.exp(th[2+nK+i]).toFixed(3));
   // how much real footage stands behind each multiplier
+  // Width bands from the duct, not from a pile of jobs. One job's hours can't say whether wide duct is
+  // slower — but the duct itself can: a foot of wide duct is more square feet to clean than a foot of
+  // narrow, so each band's multiplier is its square feet per foot measured against the job's average.
+  // The level still comes from the actual hours: the rate is re-solved so the jobs still land on them.
+  let shaped=false;
+  if(s.bandShape){
+    const bl=EST_BANDS.map(()=>({lf:0,sf:0}));let tl=0,ts=0;
+    jobs.forEach(j=>j.rows.forEach(q=>{bl[q.b].lf+=q.lf;bl[q.b].sf+=q.sf;tl+=q.lf;ts+=q.sf;}));
+    const avg=tl>0?ts/tl:0;
+    if(avg>0&&bl.filter(o=>o.lf>0&&o.sf>0).length>1){
+      sug.bands=bl.map((o,i)=>o.lf>0&&o.sf>0?r3((o.sf/o.lf)/avg):m.bands[i]);
+      const bas=prim?'sf':'lf';let den=0,num=0;
+      jobs.forEach(j=>{let x=0;j.rows.forEach(q=>x+=q[bas]*(sug.type[EST_KINDS[q.k][0]]||1)*(sug.bands[q.b]||1));
+        den+=x;num+=Math.max(0,j.act-(anyBr?j.n*(sug.hrPerBranch||0):0));});
+      if(den>0){const R=num/den,rr=v=>+v.toFixed(v<0.1?4:3);if(prim)sug.hrPerSf=rr(R);else sug.hrPerLf=rr(R);shaped=true;}
+    }
+  }
+  const thFinal=shaped?thOf({r:[sug.hrPerLf,sug.hrPerSf],type:sug.type,bands:sug.bands,br:sug.hrPerBranch}):th;
   const sup={type:{},bands:EST_BANDS.map(()=>({lf:0,jobs:0}))};EST_KINDS.forEach(([k])=>sup.type[k]={lf:0,jobs:0});let totLf=0;
   jobs.forEach(j=>{const kb={},bb={};j.rows.forEach(q=>{const k=EST_KINDS[q.k][0];sup.type[k].lf+=q.lf;sup.bands[q.b].lf+=q.lf;totLf+=q.lf;kb[k]=1;bb[q.b]=1;});Object.keys(kb).forEach(k=>sup.type[k].jobs++);Object.keys(bb).forEach(b=>sup.bands[b].jobs++);});
-  return {jobs:jobs.length,basis:prim?'sf':'lf',base:m,cur:inUse,sug,sup,totLf,loo,
-    start:hasRate(m)?miss(th0,jobs):null,before:hasRate(inUse)?miss(thUse,jobs):null,after:miss(th,jobs),
-    perJob:jobs.map(j=>({id:j.e.id,name:j.e.name,act:j.act,fit:pred(th,j,prim).p,est:pred(th0,j,0).p,estSf:pred(th0,j,1).p,fitLf:pred(th,j,0).p}))};}
+  return {jobs:jobs.length,basis:prim?'sf':'lf',base:m,cur:inUse,sug,sup,totLf,loo,shaped,
+    start:hasRate(m)?miss(th0,jobs):null,before:hasRate(inUse)?miss(thUse,jobs):null,after:miss(thFinal,jobs),
+    perJob:jobs.map(j=>({id:j.e.id,name:j.e.name,act:j.act,fit:pred(thFinal,j,prim).p,est:pred(th0,j,0).p,estSf:pred(th0,j,1).p,fitLf:pred(thFinal,j,0).p}))};}
 // automatic fine-tuning: refit whenever the checked jobs, their actual hours or your numbers change, and store the result
 function estTuneSig(s){const parts=S.estimates.filter(e=>e.tuneUse&&e.actual).map(e=>{let n=0,L=0;estDrawsOf(e.id).forEach(d=>estRunsOf(d.id).forEach(r=>{n++;L+=estRunLenFt(r,d);}));
     return e.id+':'+JSON.stringify(e.actual)+':'+(e.branchMode||'')+':'+n+':'+L.toFixed(1);}).sort();
-  const str=parts.join('|')+'#'+EST_CATS.map(([c])=>JSON.stringify(estCatBase(s,c))).join('|')+'#'+[s.wideIn,s.wideF,s.narrowIn,s.narrowF].join(',');
+  const str=parts.join('|')+'#'+EST_CATS.map(([c])=>JSON.stringify(estCatBase(s,c))).join('|')+'#'+[s.wideIn,s.wideF,s.narrowIn,s.narrowF,s.bandShape?1:0].join(',');
   let h=5381;for(let i=0;i<str.length;i++)h=((h*33)^str.charCodeAt(i))>>>0;return 'v1_'+h.toString(36)+'_'+parts.length;}
 let estTuning=false;
 async function estAutoRetune(force){const v0=S.estsetArr&&S.estsetArr[0];
@@ -3320,29 +3338,36 @@ function estStandardsSheet(){
     EST_KINDS.forEach(([k])=>set(c==='clean'?`#s_f${k[0].toUpperCase()+k.slice(1)}`:`#t_${c}_${k}`,m.type[k],0));m.bands.forEach((x,i)=>set(`#b_${c}_${i}`,x,0));};
   const build=()=>{const doc={id:'default',lfPerDoor:num('#sDd'),wideIn:num('#s_wideIn'),wideF:num('#s_wideF'),narrowIn:num('#s_narrowIn'),narrowF:num('#s_narrowF'),cats:{},show:{},createdAt:now()};
     EST_CATS.forEach(([c])=>estSetCat(doc,c,readCat(c)));EST_SHOW.forEach(([k])=>{const el=body.querySelector('#sh_'+k);doc.show[k]=!!(el&&el.checked);});
-    const at=body.querySelector('#autoTune');doc.autoTune=at?at.checked:cur.autoTune;doc.tuned=(S.estsetArr&&S.estsetArr[0]&&S.estsetArr[0].tuned)||{};doc.tunedSig='';return doc;};
+    const at=body.querySelector('#autoTune');doc.autoTune=at?at.checked:cur.autoTune;
+    const bs=body.querySelector('#bandShape');doc.bandShape=bs?bs.checked:cur.bandShape;doc.tuned=(S.estsetArr&&S.estsetArr[0]&&S.estsetArr[0].tuned)||{};doc.tunedSig='';return doc;};
   const save=async(msg)=>{const doc=build();S.estsetArr=[doc];await pPut('estsettings',doc).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});render();if(msg)toast(msg);};
   // fine-tune: from the jobs marked "use to fine-tune" with actual hours
   function renderTune(){const pane=body.querySelector('[data-pane="tune"]');const n=S.estimates.filter(e=>e.tuneUse&&e.actual).length,auto=estSettings().autoTune;
     const pct=x=>x==null?'—':(x*100).toFixed(1)+'%';
     let h=`<p class="cl-note">After a job, enter the hours it actually took on the estimate (<b>Actual hours</b>) and tick <b>Use this job to fine-tune</b>. Every checked job is used, and the more jobs you check off, the more the numbers follow your real results: with a job or two mostly the overall rate moves; each width band and duct type moves once enough jobs with that size or type back it up. Your own numbers on the Cleaning / Install / Shop fab tabs are the starting point.</p>
-      <label style="display:flex;align-items:center;gap:10px;margin:12px 0 4px"><input type="checkbox" id="autoTune"${auto?' checked':''} style="width:20px;height:20px"><span><b>Tune estimates automatically</b> from the checked jobs (every estimate updates as jobs are checked off)</span></label>`;
+      <label style="display:flex;align-items:center;gap:10px;margin:12px 0 4px"><input type="checkbox" id="autoTune"${auto?' checked':''} style="width:20px;height:20px"><span><b>Tune estimates automatically</b> from the checked jobs (every estimate updates as jobs are checked off)</span></label>
+      <label style="display:flex;align-items:center;gap:10px;margin:4px 0 4px"><input type="checkbox" id="bandShape"${estSettings().bandShape?' checked':''} style="width:20px;height:20px"><span><b>Set width bands from duct size</b> — works off a single job: each band is multiplied by its square feet per foot against the job average, and the rate is re-solved so the hours still match what the job took</span></label>`;
     if(!n)h+=`<p class="cl-note" style="margin-top:10px"><b>No jobs checked off yet.</b></p>`;
     EST_CATS.forEach(([c,l])=>{const t=estTune(c,null,{loo:true});if(!t){if(n)h+=`<div class="cl-subhead" style="margin-top:12px">${l}</div><p class="cl-note">No actual ${l.toLowerCase()} hours entered on the checked jobs yet.</p>`;return;}
       const rows=[];const hr=x=>x>0?(+x).toFixed(3):'—',fx=x=>'×'+(+x).toFixed(2),dat=o=>o&&o.lf>0?`${Math.round(o.lf)} lf · ${o.jobs} job${o.jobs>1?'s':''}${o.jobs<2?' <span style="color:var(--muted)">· needs 2+ to move</span>':''}`:'<span style="color:var(--muted)">no data</span>';
-      const add=(lab,a,b,fmt,d)=>{const moved=Math.abs((b||0)-(a||0))>Math.max(0.005,0.01*Math.abs(a||0));if(moved||(d&&d.lf>0))rows.push(`<tr><td>${lab}</td><td>${fmt(a)}</td><td>${moved?'<b>'+fmt(b)+'</b>':fmt(b)}</td><td style="color:var(--muted)">${d?dat(d):''}</td></tr>`);};
+      const band=t.shaped?'<span style="color:var(--muted)">from duct size</span>':null;
+      const add=(lab,a,b,fmt,d,sh)=>{const moved=Math.abs((b||0)-(a||0))>Math.max(0.005,0.01*Math.abs(a||0));if(moved||(d&&d.lf>0))rows.push(`<tr><td>${lab}</td><td>${fmt(a)}</td><td>${moved?'<b>'+fmt(b)+'</b>':fmt(b)}</td><td style="color:var(--muted)">${sh||(d?dat(d):'')}</td></tr>`);};
       add('Hours per lf',t.base.hrPerLf,t.sug.hrPerLf,hr);add('Hours per sf',t.base.hrPerSf,t.sug.hrPerSf,hr);add('Hours per branch',t.base.hrPerBranch,t.sug.hrPerBranch,x=>x>0?(+x).toFixed(2):'—');
-      EST_KINDS.forEach(([k,kl])=>add(kl,t.base.type[k],t.sug.type[k],fx,t.sup.type[k]));EST_BANDS.forEach((_,i)=>add(estBandLabel(i),t.base.bands[i],t.sug.bands[i],fx,t.sup.bands[i]));
+      EST_KINDS.forEach(([k,kl])=>add(kl,t.base.type[k],t.sug.type[k],fx,t.sup.type[k]));EST_BANDS.forEach((_,i)=>add(estBandLabel(i),t.base.bands[i],t.sug.bands[i],fx,t.sup.bands[i],band));
       const jl=t.perJob.slice().sort((a,b)=>Math.abs(b.fit/b.act-1)-Math.abs(a.fit/a.act-1)).map(j=>`<tr><td>${esc(j.name||'')}</td><td>${ft1(j.act)}h</td><td>${ft1(j.fit)}h</td><td>${j.fit>=j.act?'+':''}${((j.fit/j.act-1)*100).toFixed(0)}%</td></tr>`).join('');
       h+=`<div class="cl-subhead" style="margin-top:16px">${l} — ${t.jobs} job${t.jobs>1?'s':''} · ${Math.round(t.totLf)} lf of real results</div>
         <p class="cl-note tunemiss" style="margin:6px 0">Average miss on hours by ${t.basis}: your numbers <b>${pct(t.start)}</b> → tuned <b>${pct(t.after)}</b></p>
         <p class="cl-note tuneloo" style="margin:0 0 6px">${t.loo!=null?`Expected miss on the next job: <b>${pct(t.loo)}</b> <span style="color:var(--muted)">(each job estimated from the other jobs only — this drops as you check off more jobs)</span>`:`<span style="color:var(--muted)">Check off 3 or more jobs to see the expected miss on the next job.</span>`}</p>
         <table class="tunetbl" style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:var(--muted)"><td>Setting</td><td>Yours</td><td>Tuned</td><td>Backed by</td></tr>${rows.join('')}</table>
-        ${t.jobs<2?`<p class="cl-note" style="margin:8px 0 0">One job is a single number. It shows the rate is off, but not <i>why</i> — whether wide duct runs slower than narrow, or return slower than supply. So the whole correction goes into hours per ${t.basis}, and the duct-type and width-band multipliers stay as yours. Check off a second and third job with a different mix of duct and they start to follow the work.</p>`:''}
+        ${t.jobs>=2&&t.shaped?`<p class="cl-note" style="margin:8px 0 0">Width bands are coming from duct size. With ${t.jobs} jobs checked off you can untick <b>Set width bands from duct size</b> to let them follow the measured hours instead.</p>`:''}
+        ${t.jobs<2?(t.shaped
+          ?`<p class="cl-note" style="margin:8px 0 0">Width bands come from the duct on this job — its square feet per foot in each band — and the rate is set so the hours still match what the job took. The duct-type multipliers still need a second and third job with a different mix of duct, since one job's hours can't say whether return runs slower than supply.</p>`
+          :`<p class="cl-note" style="margin:8px 0 0">One job is a single number. It shows the rate is off, but not <i>why</i> — whether wide duct runs slower than narrow, or return slower than supply. So the whole correction goes into hours per ${t.basis}, and the multipliers stay as yours. Tick <b>Set width bands from duct size</b> above to have the bands follow this job's duct, or check off more jobs with a different mix.</p>`):''}
         ${auto?'':`<button type="button" class="btn block" data-apply="${c}" style="margin-top:8px">Use the tuned ${l.toLowerCase()} numbers as my numbers</button>`}
         <details style="margin-top:8px"><summary style="font-size:13px;cursor:pointer">Jobs used (${t.jobs})</summary><table style="width:100%;font-size:12.5px;border-collapse:collapse;margin-top:4px"><tr style="color:var(--muted)"><td>Job</td><td>Actual</td><td>Tuned est.</td><td>Miss</td></tr>${jl}</table></details>`;});
     pane.innerHTML=h;
     pane.querySelector('#autoTune').onchange=async()=>{await save(pane.querySelector('#autoTune').checked?'Estimates now tune automatically':'Automatic tuning off — estimates use your numbers');renderTune();};
+    {const bs=pane.querySelector('#bandShape');if(bs)bs.onchange=async()=>{await save(bs.checked?'Width bands now follow duct size':'Width bands back to your own numbers');renderTune();};}
     pane.querySelectorAll('[data-apply]').forEach(b=>b.onclick=async()=>{const c=b.dataset.apply,t=estTune(c);if(!t)return;writeCat(c,t.sug);await save('Done — '+EST_CATS.find(x=>x[0]===c)[1]+' numbers updated');renderTune();});}
   const foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Save standards';
   const ctl=sheetShell({title:'Estimating standards',bodyNode:body,footNode:foot});
