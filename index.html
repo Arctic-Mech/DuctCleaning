@@ -951,7 +951,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261214-134013';
+const BUILD='20261214-134557';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3169,7 +3169,7 @@ function estSettings(){const d={hrPerLf:0,hrPerSf:0,lfPerDoor:0,hrPerBranch:0,fM
   if(v){['hrPerLf','hrPerSf','lfPerDoor','hrPerBranch','fMps','fLps','fRet','fExh','wideIn','wideF','narrowIn','narrowF'].forEach(k=>{if(typeof v[k]==='number')d[k]=v[k];});
     if(v.cats&&typeof v.cats==='object')d.cats=v.cats;if(v.show&&typeof v.show==='object')d.show=v.show;
     if(v.tuned&&typeof v.tuned==='object')d.tuned=v.tuned;if(typeof v.tunedSig==='string')d.tunedSig=v.tunedSig;}
-  d.autoTune=!(v&&v.autoTune===false);d.bandShape=!!(v&&v.bandShape);d.tuned=d.tuned||{};
+  d.autoTune=!(v&&v.autoTune===false);d.bandShape=!(v&&v.bandShape===false);d.tuned=d.tuned||{};   // on unless it has been turned off: one job is enough to shape the bands
   EST_SHOW.forEach(([k,,def])=>{if(typeof d.show[k]!=='boolean')d.show[k]=def;});return d;}
 // per-estimate measuring options: linear-feet-only (single-line drawings, no sq ft).
 // Lines always follow the taps now — no auto-snapping them around corners, so noSnap is no longer a setting.
@@ -3346,7 +3346,7 @@ function estStandardsSheet(){
     const pct=x=>x==null?'—':(x*100).toFixed(1)+'%';
     let h=`<p class="cl-note">After a job, enter the hours it actually took on the estimate (<b>Actual hours</b>) and tick <b>Use this job to fine-tune</b>. Every checked job is used, and the more jobs you check off, the more the numbers follow your real results: with a job or two mostly the overall rate moves; each width band and duct type moves once enough jobs with that size or type back it up. Your own numbers on the Cleaning / Install / Shop fab tabs are the starting point.</p>
       <label style="display:flex;align-items:center;gap:10px;margin:12px 0 4px"><input type="checkbox" id="autoTune"${auto?' checked':''} style="width:20px;height:20px"><span><b>Tune estimates automatically</b> from the checked jobs (every estimate updates as jobs are checked off)</span></label>
-      <label style="display:flex;align-items:center;gap:10px;margin:4px 0 4px"><input type="checkbox" id="bandShape"${estSettings().bandShape?' checked':''} style="width:20px;height:20px"><span><b>Set width bands from duct size</b> — works off a single job: each band is multiplied by its square feet per foot against the job average, and the rate is re-solved so the hours still match what the job took</span></label>`;
+      <label style="display:flex;align-items:center;gap:10px;margin:4px 0 4px"><input type="checkbox" id="bandShape"${estSettings().bandShape?' checked':''} style="width:20px;height:20px"><span><b>Set width bands from duct size</b> — on, so one job is enough: each band is multiplied by its square feet per foot against the job average, and the rate is re-solved so the hours still match what the job took. Untick to go back to your own band numbers.</span></label>`;
     if(!n)h+=`<p class="cl-note" style="margin-top:10px"><b>No jobs checked off yet.</b></p>`;
     EST_CATS.forEach(([c,l])=>{const t=estTune(c,null,{loo:true});if(!t){if(n)h+=`<div class="cl-subhead" style="margin-top:12px">${l}</div><p class="cl-note">No actual ${l.toLowerCase()} hours entered on the checked jobs yet.</p>`;return;}
       const rows=[];const hr=x=>x>0?(+x).toFixed(3):'—',fx=x=>'×'+(+x).toFixed(2),dat=o=>o&&o.lf>0?`${Math.round(o.lf)} lf · ${o.jobs} job${o.jobs>1?'s':''}${o.jobs<2?' <span style="color:var(--muted)">· needs 2+ to move</span>':''}`:'<span style="color:var(--muted)">no data</span>';
