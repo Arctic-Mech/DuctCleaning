@@ -973,7 +973,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261214-225853';
+const BUILD='20261214-231304';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3191,7 +3191,7 @@ function estSettings(){const d={hrPerLf:0,hrPerSf:0,lfPerDoor:0,hrPerBranch:0,fM
   if(v){['hrPerLf','hrPerSf','lfPerDoor','hrPerBranch','fMps','fLps','fRet','fExh','wideIn','wideF','narrowIn','narrowF'].forEach(k=>{if(typeof v[k]==='number')d[k]=v[k];});
     if(v.cats&&typeof v.cats==='object')d.cats=v.cats;if(v.show&&typeof v.show==='object')d.show=v.show;
     if(v.tuned&&typeof v.tuned==='object')d.tuned=v.tuned;if(typeof v.tunedSig==='string')d.tunedSig=v.tunedSig;}
-  d.autoTune=!(v&&v.autoTune===false);d.bandShape=!(v&&v.bandShape===false);d.tuned=d.tuned||{};   // on unless it has been turned off: one job is enough to shape the bands
+  d.autoTune=!(v&&v.autoTune===false);d.bandShape=!(v&&v.bandShape===false);d.oneNumber=!(v&&v.oneNumber===false);d.tuned=d.tuned||{};   // on unless it has been turned off: one job is enough to shape the bands
   EST_SHOW.forEach(([k,,def])=>{if(typeof d.show[k]!=='boolean')d.show[k]=def;});return d;}
 // per-estimate measuring options: linear-feet-only (single-line drawings, no sq ft).
 // Lines always follow the taps now — no auto-snapping them around corners, so noSnap is no longer a setting.
@@ -3204,7 +3204,7 @@ function estCatBase(s,c){const v=(s.cats&&s.cats[c])||{},T=v.type||{},B=Array.is
   return m;}
 // the numbers estimates use: the tuned ones while automatic fine-tuning is on and checked jobs exist, else your own
 function estCat(s,c){const m=estCatBase(s,c),t=s.autoTune&&s.tuned&&s.tuned[c];if(!t||!(t.jobs>0))return m;
-  const o={hrPerLf:+t.hrPerLf>0?+t.hrPerLf:m.hrPerLf,hrPerSf:+t.hrPerSf>0?+t.hrPerSf:m.hrPerSf,hrPerBranch:+t.hrPerBranch>0?+t.hrPerBranch:m.hrPerBranch,type:{},bands:m.bands.map((x,i)=>Array.isArray(t.bands)&&t.bands[i]>0?+t.bands[i]:x),tunedJobs:t.jobs};
+  const o={hrPerLf:+t.hrPerLf>0?+t.hrPerLf:m.hrPerLf,hrPerSf:+t.hrPerSf>0?+t.hrPerSf:m.hrPerSf,hrPerBranch:+t.hrPerBranch>0?+t.hrPerBranch:m.hrPerBranch,type:{},bands:m.bands.map((x,i)=>Array.isArray(t.bands)&&t.bands[i]>0?+t.bands[i]:x),tunedJobs:t.jobs,mix:(t.mix!=null&&+t.mix>=0&&+t.mix<=1)?+t.mix:null,mixN:+t.mixN||0};
   EST_KINDS.forEach(([k])=>o.type[k]=t.type&&t.type[k]>0?+t.type[k]:m.type[k]);return o;}
 // cleaning's original "wider than / narrower than" rules (kept as they are; the width bands come on top)
 function estRuleFactor(s,widthIn){let f=1;if(widthIn>0){if(s.wideIn>0&&s.wideF>0&&widthIn>s.wideIn)f*=s.wideF;if(s.narrowIn>0&&s.narrowF>0&&widthIn<s.narrowIn)f*=s.narrowF;}return f;}
@@ -3221,12 +3221,22 @@ function estHasAdj(e){return EST_CATS.some(([c])=>{const a=estAdjOf(e,c);if(!a)r
 function estCatFor(e,c){const m=estCat(estSettings(),c),a=estAdjOf(e,c);if(!a)return m;
   const o={hrPerLf:+a.hrPerLf>0?+a.hrPerLf:m.hrPerLf,hrPerSf:+a.hrPerSf>0?+a.hrPerSf:m.hrPerSf,
     hrPerBranch:+a.hrPerBranch>0?+a.hrPerBranch:m.hrPerBranch,type:{},
-    bands:m.bands.map((x,i)=>Array.isArray(a.bands)&&+a.bands[i]>0?+a.bands[i]:x),tunedJobs:m.tunedJobs,adjusted:true};
+    bands:m.bands.map((x,i)=>Array.isArray(a.bands)&&+a.bands[i]>0?+a.bands[i]:x),tunedJobs:m.tunedJobs,mix:m.mix,mixN:m.mixN,adjusted:true};
   EST_KINDS.forEach(([k])=>o.type[k]=a.type&&+a.type[k]>0?+a.type[k]:m.type[k]);return o;}
 function estCatHours(e,c){const s=estSettings(),m=estCatFor(e,c);let L=0,fL=0,A=0,fA=0;
   estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(mem=>estGroupParts(d,mem).forEach(p=>{const f=estPieceFactor(s,c,m,p.kind,p.win);L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;})));
   const branches=estBranchCount(e.id),br=(e.branchMode==='none')?0:branches*m.hrPerBranch,kL=L>0?fL/L:1,kA=A>0?fA/A:1,uA=A;
-  return {lf:m.hrPerLf>0?L*kL*m.hrPerLf+br:null,sf:m.hrPerSf>0?uA*kA*m.hrPerSf+br:null,br,kL,kA,branches,L,uA,m};}
+  const lf=m.hrPerLf>0?L*kL*m.hrPerLf+br:null,sf=m.hrPerSf>0?uA*kA*m.hrPerSf+br:null;
+  return {lf,sf,br,kL,kA,branches,L,uA,m,one:estBlend(lf,sf,m),wRatio:estWRatio(L*kL*m.hrPerLf,uA*kA*m.hrPerSf)};}
+/* The two bases are two readings of the same job, so what gets bid is one number between them. The weight
+   comes from the fine-tuning (which basis predicted held-out jobs better); with too few jobs to tell, it is
+   the midpoint. Geometric, because the two differ by a ratio, not by a number of hours. */
+function estBlend(lf,sf,m){if(!(lf>0)||!(sf>0))return lf>0?lf:(sf>0?sf:null);
+  const a=(m&&m.mix!=null&&m.mix>=0&&m.mix<=1)?m.mix:0.5;
+  return Math.exp(a*Math.log(lf)+(1-a)*Math.log(sf));}
+/* How far apart the two bases are on this job, with branch time (identical in both) left out. It works out
+   to this job's average duct width divided by the average width of the jobs the rates were calibrated on. */
+function estWRatio(baseLf,baseSf){return (baseLf>0&&baseSf>0)?baseSf/baseLf:null;}
 function estCatUsed(s,c){const m=estCat(s,c);return m.hrPerLf>0||m.hrPerSf>0;}
 
 /* ---------- fine-tuning from actual hours ----------
@@ -3282,13 +3292,25 @@ function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estCatBase(s,c),
   const hasRate=x=>(prim?x.hrPerSf:x.hrPerLf)>0;
   const thUse=thOf({r:[inUse.hrPerLf,inUse.hrPerSf],type:inUse.type,bands:inUse.bands,br:inUse.hrPerBranch});
   // the honest test: each job estimated by a fit to the OTHER jobs only — what to expect on the next job; it falls as jobs are added
-  let loo=null;if(opt.loo&&jobs.length>=3){const es=[];jobs.forEach((j,i)=>{const J=jobs.filter((_,k)=>k!==i),t=fit(J,th,800,0.01),{p}=pred(t,j,prim);if(p>0)es.push(Math.abs(p/j.act-1));});loo=es.length?es.reduce((a,b)=>a+b,0)/es.length:null;}
+  let loo=null,mix=null;
+  if(opt.loo&&jobs.length>=3){const es=[],rl=[],rs=[];
+    jobs.forEach((j,i)=>{const J=jobs.filter((_,k)=>k!==i),t=fit(J,th,800,0.01),{p}=pred(t,j,prim);if(p>0)es.push(Math.abs(p/j.act-1));
+      if(!(use[0]&&use[1]))return;
+      const o=1-prim,t2=t.slice();let sl=0,cc=0;   // the other basis refit to those same other jobs, so neither has seen job j
+      J.forEach(jj=>{const x=pred(t,jj,o).base,b2=anyBr?jj.n*Math.exp(t[2+nK+nB]):0;if(x>0&&jj.act>b2){sl+=lg((jj.act-b2)/x);cc++;}});
+      if(!cc)return;t2[o]=sl/cc;
+      const pl=pred(t2,j,0).p,ps=pred(t2,j,1).p;
+      if(pl>0&&ps>0){rl.push(lg(pl/j.act));rs.push(lg(ps/j.act));}});
+    loo=es.length?es.reduce((a,b)=>a+b,0)/es.length:null;
+    if(rl.length>=3){let num=0,den=0;   // least squares on a-by-lf + (1-a)-by-sf, in logs
+      for(let i=0;i<rl.length;i++){const dd=rl[i]-rs[i];num-=rs[i]*dd;den+=dd*dd;}
+      if(den>1e-9)mix=Math.max(0,Math.min(1,num/den));}}
   const r3=v=>+v.toFixed(3),rr=v=>+v.toFixed(v<0.1?4:3),sug={hrPerLf:use[0]?rr(Math.exp(th[0])):m.hrPerLf,hrPerSf:use[1]?rr(Math.exp(th[1])):m.hrPerSf,hrPerBranch:anyBr?+Math.exp(th[2+nK+nB]).toFixed(2):m.hrPerBranch,type:{},bands:[]};
   EST_KINDS.forEach(([k],i)=>sug.type[k]=+Math.exp(th[2+i]).toFixed(3));for(let i=0;i<nB;i++)sug.bands.push(+Math.exp(th[2+nK+i]).toFixed(3));
   // how much real footage stands behind each multiplier
   const sup={type:{},bands:EST_BANDS.map(()=>({lf:0,jobs:0}))};EST_KINDS.forEach(([k])=>sup.type[k]={lf:0,jobs:0});let totLf=0;
   jobs.forEach(j=>{const kb={},bb={};j.rows.forEach(q=>{const k=EST_KINDS[q.k][0];sup.type[k].lf+=q.lf;sup.bands[q.b].lf+=q.lf;totLf+=q.lf;kb[k]=1;bb[q.b]=1;});Object.keys(kb).forEach(k=>sup.type[k].jobs++);Object.keys(bb).forEach(b=>sup.bands[b].jobs++);});
-  return {jobs:jobs.length,basis:prim?'sf':'lf',base:m,cur:inUse,sug,sup,totLf,loo,shaped,pri,
+  return {jobs:jobs.length,basis:prim?'sf':'lf',base:m,cur:inUse,sug,sup,totLf,loo,mix,shaped,pri,
     start:hasRate(m)?miss(th0,jobs):null,before:hasRate(inUse)?miss(thUse,jobs):null,after:miss(th,jobs),
     perJob:jobs.map(j=>({id:j.e.id,name:j.e.name,act:j.act,fit:pred(th,j,prim).p,est:pred(th0,j,0).p,estSf:pred(th0,j,1).p,fitLf:pred(th,j,0).p}))};}
 // automatic fine-tuning: refit whenever the checked jobs, their actual hours or your numbers change, and store the result
@@ -3301,7 +3323,7 @@ async function estAutoRetune(force){const v0=S.estsetArr&&S.estsetArr[0];
   if(!v0)return false;   // standards haven't loaded yet (cold boot, weak signal, cleared site data): a doc built from nothing would overwrite the stored rates
   const s=estSettings();if(!s.autoTune||estTuning)return false;const sig=estTuneSig(s);if(!force&&s.tunedSig===sig)return false;
   estTuning=true;try{const v=Object.assign({id:'default'},v0),tuned={};
-    EST_CATS.forEach(([c])=>{const t=estTune(c);if(t)tuned[c]=Object.assign({},t.sug,{jobs:t.jobs,miss:t.after==null?null:+t.after.toFixed(4),basis:t.basis});});
+    EST_CATS.forEach(([c])=>{const t=estTune(c,null,{loo:true});if(t)tuned[c]=Object.assign({},t.sug,{jobs:t.jobs,miss:t.after==null?null:+t.after.toFixed(4),basis:t.basis,mix:t.mix==null?null:+t.mix.toFixed(3),mixN:t.mix==null?0:t.jobs});});
     v.tuned=tuned;v.tunedSig=sig;S.estsetArr=[v];await pPut('estsettings',v).catch(()=>{});return true;}finally{estTuning=false;}}
 function estAutoRetuneSoon(){if(!(S.estsetArr&&S.estsetArr[0]))return;if(!estSettings().autoTune)return;setTimeout(()=>estAutoRetune().then(ch=>{if(ch)render();}).catch(()=>{}),30);}
 // write a kind of labor's numbers back into the standards document (cleaning keeps its original fields)
@@ -3407,14 +3429,16 @@ function estStandardsSheet(){
   const build=()=>{const doc={id:'default',lfPerDoor:num('#sDd'),wideIn:num('#s_wideIn'),wideF:num('#s_wideF'),narrowIn:num('#s_narrowIn'),narrowF:num('#s_narrowF'),cats:{},show:{},createdAt:now()};
     EST_CATS.forEach(([c])=>estSetCat(doc,c,readCat(c)));EST_SHOW.forEach(([k])=>{const el=body.querySelector('#sh_'+k);doc.show[k]=!!(el&&el.checked);});
     const at=body.querySelector('#autoTune');doc.autoTune=at?at.checked:cur.autoTune;
-    const bs=body.querySelector('#bandShape');doc.bandShape=bs?bs.checked:cur.bandShape;doc.tuned=(S.estsetArr&&S.estsetArr[0]&&S.estsetArr[0].tuned)||{};doc.tunedSig='';return doc;};
+    const bs=body.querySelector('#bandShape');doc.bandShape=bs?bs.checked:cur.bandShape;
+    const on1=body.querySelector('#oneNum');doc.oneNumber=on1?on1.checked:cur.oneNumber;doc.tuned=(S.estsetArr&&S.estsetArr[0]&&S.estsetArr[0].tuned)||{};doc.tunedSig='';return doc;};
   const save=async(msg)=>{const doc=build();S.estsetArr=[doc];await pPut('estsettings',doc).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});render();markInUse();if(msg)toast(msg);};
   // fine-tune: from the jobs marked "use to fine-tune" with actual hours
   function renderTune(){const pane=body.querySelector('[data-pane="tune"]');const n=S.estimates.filter(e=>e.tuneUse&&e.actual).length,auto=estSettings().autoTune;
     const pct=x=>x==null?'—':(x*100).toFixed(1)+'%';
     let h=`<p class="cl-note">Put a job's real hours on its estimate and tick <b>Use this job to fine-tune</b>. Every job you add sharpens these numbers.</p>
       <label style="display:flex;align-items:center;gap:10px;margin:12px 0 4px"><input type="checkbox" id="autoTune"${auto?' checked':''} style="width:20px;height:20px"><span><b>Tune estimates from checked jobs</b></span></label>
-      <label style="display:flex;align-items:center;gap:10px;margin:4px 0 4px"><input type="checkbox" id="bandShape"${estSettings().bandShape?' checked':''} style="width:20px;height:20px"><span><b>Start width bands from duct size</b> <span style="color:var(--muted);font-weight:400">— jobs move them from there</span></span></label>`;
+      <label style="display:flex;align-items:center;gap:10px;margin:4px 0 4px"><input type="checkbox" id="bandShape"${estSettings().bandShape?' checked':''} style="width:20px;height:20px"><span><b>Start width bands from duct size</b> <span style="color:var(--muted);font-weight:400">— jobs move them from there</span></span></label>
+      <label style="display:flex;align-items:center;gap:10px;margin:4px 0 4px"><input type="checkbox" id="oneNum"${estSettings().oneNumber?' checked':''} style="width:20px;height:20px"><span><b>One hours number</b> <span style="color:var(--muted);font-weight:400">— ${(()=>{const m=estCat(estSettings(),'clean');return m.mix!=null&&m.mixN>=3?`${Math.round(m.mix*100)}% lf / ${100-Math.round(m.mix*100)}% sf, from ${m.mixN} jobs`:'halfway until 3 jobs say which basis predicts better';})()}</span></span></label>`;
     if(!n)h+=`<p class="cl-note" style="margin-top:10px"><b>No jobs checked off yet.</b></p>`;
     EST_CATS.forEach(([c,l])=>{const t=estTune(c,null,{loo:true});if(!t){if(n)h+=`<div class="cl-subhead" style="margin-top:12px">${l}</div><p class="cl-note">No actual ${l.toLowerCase()} hours entered on the checked jobs yet.</p>`;return;}
       const rows=[];const hr=x=>x>0?(+x).toFixed(3):'—',fx=x=>'×'+(+x).toFixed(2),dat=o=>o&&o.lf>0?`${Math.round(o.lf)} lf · ${o.jobs} job${o.jobs>1?'s':''}`:'<span style="color:var(--muted)">no data</span>';
@@ -3432,6 +3456,7 @@ function estStandardsSheet(){
     pane.innerHTML=h;
     pane.querySelector('#autoTune').onchange=async()=>{await save(pane.querySelector('#autoTune').checked?'Estimates now tune automatically':'Automatic tuning off — estimates use your numbers');renderTune();};
     {const bs=pane.querySelector('#bandShape');if(bs)bs.onchange=async()=>{await save(bs.checked?'Width bands now follow duct size':'Width bands back to your own numbers');renderTune();};}
+    {const on1=pane.querySelector('#oneNum');if(on1)on1.onchange=async()=>{await save(on1.checked?'Estimates show one hours figure':'Estimates show hours by lf and by sf');renderTune();};}
     pane.querySelectorAll('[data-apply]').forEach(b=>b.onclick=async()=>{const c=b.dataset.apply,t=estTune(c);if(!t)return;writeCat(c,t.sug);await save('Done — '+EST_CATS.find(x=>x[0]===c)[1]+' numbers updated');renderTune();});}
   const foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Save standards';
   const ctl=sheetShell({title:'Estimating standards',bodyNode:body,footNode:foot});
@@ -4911,8 +4936,12 @@ function viewEstimate(app){
         const tunedN=Math.max(0,...EST_CATS.map(([c])=>H[c].m.tunedJobs||0));
         const tiles=[];
         const sfOff=!!e.lfOnly;   // single-line drawing: no square feet anywhere on the card
-        if(sh.cleanLf)tiles.push([dv.hasLf?ft1(dv.hrsLf):'—',multi?'Cleaning hrs by lf':'Hrs by lf']);
-        if(sh.cleanSf&&!sfOff)tiles.push([dv.hasSf?ft1(dv.hrsSf):'—',multi?'Cleaning hrs by sf':'Hrs by sf']);
+        const oneOn=s.oneNumber&&sh.cleanLf&&sh.cleanSf&&!sfOff&&dv.hasLf&&dv.hasSf&&dv.hrsLf>0&&dv.hrsSf>0;
+        if(oneOn)tiles.push([ft1(estBlend(dv.hrsLf,dv.hrsSf,H.clean.m)),multi?'Cleaning hrs':'Hours']);
+        else{if(sh.cleanLf)tiles.push([dv.hasLf?ft1(dv.hrsLf):'—',multi?'Cleaning hrs by lf':'Hrs by lf']);
+          if(sh.cleanSf&&!sfOff)tiles.push([dv.hasSf?ft1(dv.hrsSf):'—',multi?'Cleaning hrs by sf':'Hrs by sf']);}
+        const wr=oneOn?estWRatio(dv.baseLf,dv.baseSf):null,wp=wr?Math.round(Math.abs(wr-1)*100):0;
+        const spread=oneOn?`<div id="estSpread" style="margin-top:10px;font-size:12.5px;color:var(--muted);line-height:1.55">By lf <b>${ft1(dv.hrsLf)}</b> · by sf <b>${ft1(dv.hrsSf)}</b>${wp>=4?` — this job’s duct averages <b>${wp}% ${wr>1?'wider':'narrower'}</b> than the jobs your rates came from`:' — they agree on this job'}</div>`:'';
         if(sh.branches)tiles.push([bBig,`Branches (${branches})`]);
         if(sh.doors)tiles.push([dv.hasDoor?estDoorCount(e.id,s.lfPerDoor):'—','Access doors'+(estDoorsEdited(e.id)?' ·':'')]);
         [['install','Install'],['fab','Shop fab']].forEach(([c,l])=>{if(sh[c+'Lf'])tiles.push([H[c].lf!=null?ft1(H[c].lf):'—',l+' hrs by lf']);if(sh[c+'Sf']&&!sfOff)tiles.push([H[c].sf!=null?ft1(H[c].sf):'—',l+' hrs by sf']);});
@@ -4922,11 +4951,12 @@ function viewEstimate(app){
         <div class="eyebrow" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span>Estimate${tunedN?` <span id="estTuned" style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted)">· tuned from ${tunedN} job${tunedN>1?'s':''}</span>`:''}${estHasAdj(e)?` <button type="button" class="linkbtn" id="estAdjChip" style="text-transform:none;letter-spacing:0;font-weight:600">· adjusted for this job</button>`:''}</span><span style="display:flex;gap:12px;align-items:center"><button type="button" class="linkbtn" id="estTk">Takeoff</button><button type="button" class="linkbtn" id="estEditStd">Standards</button></span></div>
         ${!dv.any&&!EST_CATS.some(([c])=>H[c].lf!=null||H[c].sf!=null)?`<div class="cl-note" id="estNoRates" style="margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--surface-2)">No labor rates yet — <button type="button" class="linkbtn" id="estSetRates" style="padding:0">set hours per lf or sq ft in Standards</button> to see hours here.</div>`:''}
         ${tiles.length?`<div class="stats" style="flex-wrap:wrap">${tiles.map(([b,l])=>`<div class="s"><b>${b}</b><span>${l}</span></div>`).join('')}</div>`:'<p class="cl-note">Nothing chosen to show — pick figures in Standards → Display.</p>'}
+        ${spread}
         ${sh.branchToggle?`<div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)">Branch load</span>
           <div class="seg" id="estBranchMode" style="flex:1;min-width:160px;max-width:220px">
             <button type="button" data-bm="flat"${bmode!=='none'?' class="on"':''}>On</button>
             <button type="button" data-bm="none"${bmode==='none'?' class="on"':''}>Off</button></div></div>`:''}
-        ${sh.factors&&facLine.length?`<div class="cl-statrow" id="estFac" style="margin-top:10px;font-size:12.5px">${facLine.join('<br>')}</div>`:''}
+        ${sh.factors&&facLine.length?`<div class="cl-statrow" id="estFac" style="margin-top:10px;font-size:12.5px"><span>${facLine.join('<br>')}</span></div>`:''}
         ${sh.note?(dv.any?`<p class="cl-note" style="margin:10px 0 0;font-size:12.5px">Hrs by lf and hrs by sf each already include branch time${facOn?' and your duct-type / size factors':''} — pick whichever your crew prices by. Branch load adds ${noteAdd}.</p>`:'<p class="cl-note" style="margin:10px 0 0">Set your standards (hours per lf and/or sf, access door spacing, branch load) to estimate labor and doors.</p>'):''}</div>
         ${sh.actuals?(()=>{const a=e.actual||{};const cats=EST_CATS.filter(([c])=>c==='clean'||sh[c+'Lf']||sh[c+'Sf']||+a[c]>0);
           const cmp=c=>{const act=+a[c];if(!(act>0))return '';const h=H[c],parts=[];if(h.lf!=null)parts.push(`by lf ${ft1(h.lf)}h (${h.lf>=act?'+':''}${((h.lf/act-1)*100).toFixed(0)}%)`);if(h.sf!=null)parts.push(`by sf ${ft1(h.sf)}h (${h.sf>=act?'+':''}${((h.sf/act-1)*100).toFixed(0)}%)`);return parts.length?`<div style="font-size:12px;color:var(--muted);margin-top:2px">Estimated ${parts.join(' · ')}</div>`:'';};
@@ -4975,7 +5005,7 @@ function estTakeoff(e){const rows=[],byKind={},bySize={};let totL=0,totA=0;const
       totA+=A;   // drawing/estimate total = sum of each run's union area, so by-run / by-type / by-size all reconcile
       const t=byKind[k]||(byKind[k]={type:kl(k),lf:0,sf:0});t.lf+=L;t.sf+=A;});
     rs.forEach(r=>totL+=estRunLenFt(r,d));});
-  const s=estSettings(),hrs=[];EST_CATS.forEach(([c,l])=>{const h=estCatHours(e,c);if(h.lf!=null||h.sf!=null)hrs.push({cat:l,lf:h.lf,sf:h.sf,tuned:h.m.tunedJobs||0});});
+  const s=estSettings(),hrs=[];EST_CATS.forEach(([c,l])=>{const h=estCatHours(e,c);if(h.lf!=null||h.sf!=null)hrs.push({cat:l,lf:h.lf,sf:h.sf,one:h.one,tuned:h.m.tunedJobs||0});});
   const ko=k=>EST_KINDS.findIndex(x=>x[0]===k);
   return {rows,sizes:Object.values(bySize).sort((a,b)=>ko(a.k)-ko(b.k)||b.win-a.win),kinds:EST_KINDS.map(([k])=>byKind[k]).filter(Boolean),totL,totA,doors:estDoorCount(e.id,s.lfPerDoor),branches:estBranchCount(e.id),hrs,actual:e.actual||{}};}
 function estTakeoffText(e){const t=estTakeoff(e),f1=x=>x==null?'—':(Math.round(x*10)/10).toLocaleString(),f0=x=>Math.round(x).toLocaleString();
@@ -5029,9 +5059,10 @@ function estTakeoffSheet(e){
         :'<p class="cl-note">No widths read yet — these come from auto-measured runs.</p>';
     }else{
       const s=estSettings();
-      tbl=t.hrs.length?`<table class="tkt"><thead><tr><th>Work</th><th class="n">By lf</th>${sfOff?'':'<th class="n">By sf</th>'}<th class="n">Actual</th></tr></thead><tbody>${
+      const oneOn=s.oneNumber&&!sfOff&&t.hrs.some(h=>h.one!=null&&h.lf!=null&&h.sf!=null);
+      tbl=t.hrs.length?`<table class="tkt"><thead><tr><th>Work</th>${oneOn?'<th class="n">Hours</th>':''}<th class="n">By lf</th>${sfOff?'':'<th class="n">By sf</th>'}<th class="n">Actual</th></tr></thead><tbody>${
         t.hrs.map(h=>{const c=(EST_CATS.find(x=>x[1]===h.cat)||[''])[0],act=+t.actual[c];
-          return `<tr><td>${esc(h.cat)}${h.tuned?`<span class="sub">tuned from ${h.tuned} job${h.tuned>1?'s':''}</span>`:''}</td><td class="n">${f1(h.lf)}</td>${sfOff?'':`<td class="n">${f1(h.sf)}</td>`}<td class="n">${act>0?f1(act):'—'}</td></tr>`;}).join('')
+          return `<tr><td>${esc(h.cat)}${h.tuned?`<span class="sub">tuned from ${h.tuned} job${h.tuned>1?'s':''}</span>`:''}</td>${oneOn?`<td class="n"><b>${f1(h.one)}</b></td>`:''}<td class="n">${f1(h.lf)}</td>${sfOff?'':`<td class="n">${f1(h.sf)}</td>`}<td class="n">${act>0?f1(act):'—'}</td></tr>`;}).join('')
         }</tbody></table>`
         :'<p class="cl-note">No labor rates yet — set hours per lf or sq ft in Standards.</p>';
       tbl+=`<div class="cl-stat" style="margin-top:12px"><div class="cl-statrow">${I.ruler}<span><b>${t.branches}</b> branch${t.branches!==1?'es':''}${s.lfPerDoor>0?` · <b>${t.doors}</b> access door${t.doors!==1?'s':''} at every ${ft1(s.lfPerDoor)} ft`:''}</span></div></div>`;
@@ -5874,7 +5905,7 @@ function viewEstMeasure(app){
     return best?{x:best[0],y:best[1],runId:bestRun}:null;}
   function runAt(cx,cy){const r=viewer.getBoundingClientRect();const sc=(nx,ny)=>[r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];
     let best=null,bd=18;
-    estRunsOf(d.id).forEach(run=>{
+    estRunsOf(d.id).filter(run=>!hideK.has(run.kind||'mps')).forEach(run=>{   // a type switched off in the legend is not there to tap either
       if(run.widthMode==='fill'&&run.fillPoly&&run.fillPoly.length>=6){const poly=run.fillPoly;let inside=false;
         for(let i=0,j=poly.length-2;i<poly.length;j=i,i+=2){const [xi,yi]=sc(poly[i],poly[i+1]),[xj,yj]=sc(poly[j],poly[j+1]);
           if(((yi>cy)!==(yj>cy))&&(cx<(xj-xi)*(cy-yi)/((yj-yi)||1)+xi))inside=!inside;}
