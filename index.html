@@ -1003,7 +1003,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261215-2047';
+const BUILD='20261215-2054';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -5366,10 +5366,12 @@ async function estExportDrawings(e,btn){
      cov.drawText('Total',{x:M+22,y,size:12,font:helvB,color:INK});
      const tv=ft1(totL)+' lf'+(showSf&&totS>0?'   ·   '+(totS<100?ft1(totS):Math.round(totS))+' sq ft':'');
      cov.drawText(tv,{x:W-M-helvB.widthOfTextAtSize(tv,12),y,size:12,font:helvB,color:INK});y-=34;
-     const totG=draws.reduce((n,d)=>n+estGrilleList(d).length,0);
-     if(totG){cov.drawCircle({x:M+7,y:y+3,size:7,color:hex('#e11d48')});
-       cov.drawText('Grilles / registers',{x:M+22,y,size:12,font:helvB,color:INK});
-       const gv=totG+' count';cov.drawText(gv,{x:W-M-helv.widthOfTextAtSize(gv,12),y,size:12,font:helv,color:INK});y-=28;}
+     // counted, not drawn: grilles and TU boxes are listed here and left off the sheets
+     const cnt=(lab,col,n)=>{if(!n)return;cov.drawCircle({x:M+7,y:y+3,size:7,color:hex(col)});
+       cov.drawText(lab,{x:M+22,y,size:12,font:helvB,color:INK});
+       const v=n+' count';cov.drawText(v,{x:W-M-helv.widthOfTextAtSize(v,12),y,size:12,font:helv,color:INK});y-=28;};
+     cnt('Grilles / registers','#e11d48',draws.reduce((n,d)=>n+estGrilleList(d).length,0));
+     cnt('TU boxes','#0369a1',draws.reduce((n,d)=>n+estTuList(d).length,0));
      cov.drawText(lfOnly?'The coloured lines on the following pages show the duct in this bid.':'The coloured areas on the following pages show the duct in this bid.',{x:M,y,size:10.5,font:helv,color:MUT});}
     for(const d of draws){const rs=estRunsOf(d.id);if(!rs.length)continue;
       let pg;let bytes=null;try{bytes=await loadDrawingPdfBytes(d);}catch(_){}
