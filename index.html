@@ -145,6 +145,15 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
 .btn.ghost{background:transparent}
 .btn.danger{background:transparent;border-color:color-mix(in srgb,var(--danger) 55%,transparent);color:var(--danger)}
 .btn.block{flex:1}
+/* phone: the four counting buttons get a row of their own under Scale / Measure run */
+@media (max-width:620px){
+  #evbar{flex-wrap:wrap}
+  #evbar>.drawbar{flex:1 0 100%;order:2}
+  #evbar>.btn{flex:1 1 auto}}
+.drawbar>.btn.block{white-space:nowrap}
+.btn .ct{font-size:13px;font-weight:700;opacity:.55;margin-left:-2px}
+@media (max-width:480px){.drawbar>.btn.block{padding:14px 8px;font-size:15px;gap:6px}
+  #eGrille svg,#eTu svg,#eDoors svg{display:none}}
 .btn[disabled]{opacity:.45}
 
 /* ---------- lists / cards ---------- */
@@ -974,7 +983,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261215-1854';
+const BUILD='20261215-1916';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -5522,11 +5531,8 @@ function viewEstMeasure(app){
     if(segw&&segw.some(w=>Math.abs(w-segw[0])>segw[0]*0.03)){let o='';for(let i=0;i+3<r.pts.length;i+=2){const [x1,y1]=toPx(r.pts[i],r.pts[i+1]),[x2,y2]=toPx(r.pts[i+2],r.pts[i+3]);
         o+=`<path class="eband" d="M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${(segw[i/2]*1000).toFixed(2)}" stroke-linecap="butt" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}return o;}
     return `<path class="eband" d="${ptsPath(r.pts)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="butt" stroke-linejoin="round" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
-  function dot(x,y,col,id){return `<circle class="esc" cx="${x}" cy="${y}" r="${dotR().toFixed(2)}" fill="#fff" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke" data-run="${id}" style="cursor:pointer;pointer-events:auto"/>`;}
   function lineSvg(arr,col,id,temp,tieStart){
     let s=`<path d="${ptsPath(arr)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${temp?' stroke-dasharray="6 4"':` data-run="${id}" style="cursor:pointer;pointer-events:auto"`}/>`;
-    if(!temp&&id){const [x0,y0]=toPx(arr[0],arr[1]),[x1,y1]=toPx(arr[arr.length-2],arr[arr.length-1]);
-      if(!tieStart)s+=dot(x0,y0,col,id); s+=dot(x1,y1,col,id);}
     return s;}
   function renderInk(){
     let h='';const rs=estRunsOf(d.id).filter(r=>!hideK.has(r.kind||'mps'));
@@ -5611,16 +5617,18 @@ function viewEstMeasure(app){
     document.documentElement.classList.toggle('placing',mode!=='view');
     if(mode==='view'){
       hint.innerHTML=d.cal?`${I.move}<span>Pinch to zoom · drag&nbsp;to&nbsp;pan</span>`:`${I.info}<span>Set the scale to start measuring</span>`;
-      const ng=estGrilleList(d).length+((d.tus||[]).length);
+      const ng=estGrilleList(d).length,nt=(d.tus||[]).length;
       vbar.innerHTML=`<button class="btn" id="eCal">${I.ruler} ${d.cal?'Scale':'Set scale'}</button>
         <button class="btn primary block" id="eRun"${d.cal?'':' disabled style="opacity:.5"'}>${I.pen} Measure run</button>
         <div class="drawbar"><button class="btn block" id="eFill"${d.cal?'':' disabled style="opacity:.5"'}>${I.fill} Fill</button>
-        <button class="btn block" id="eGrille">${I.grid||I.plus} Grilles${ng?' ('+ng+')':''}</button>
-        <button class="btn block" id="eDoors"${d.cal&&estSettings().lfPerDoor>0?'':' disabled style="opacity:.5"'}>${I.door||I.plan} Doors${d.cal&&estSettings().lfPerDoor>0?' ('+estDoorsOf(d,estSettings().lfPerDoor).length+')':''}</button></div>`;
+        <button class="btn block" id="eGrille">${I.grid||I.plus} Grilles${ng?' <span class="ct">'+ng+'</span>':''}</button>
+        <button class="btn block" id="eTu">${I.check} TU${nt?' <span class="ct">'+nt+'</span>':''}</button>
+        <button class="btn block" id="eDoors"${d.cal&&estSettings().lfPerDoor>0?'':' disabled style="opacity:.5"'}>${I.door||I.plan} Doors${d.cal&&estSettings().lfPerDoor>0?' <span class="ct">'+estDoorsOf(d,estSettings().lfPerDoor).length+'</span>':''}</button></div>`;
       vbar.querySelector('#eCal').onclick=scaleSheet;
       vbar.querySelector('#eRun').onclick=()=>{if(!d.cal){toast('Set the scale first');return;}startRun();};
       vbar.querySelector('#eFill').onclick=()=>{if(!d.cal){toast('Set the scale first');return;}startFill();};
-      vbar.querySelector('#eGrille').onclick=()=>startGrille();
+      vbar.querySelector('#eGrille').onclick=()=>startGrille('grille');
+      vbar.querySelector('#eTu').onclick=()=>startGrille('tu');
       vbar.querySelector('#eDoors').onclick=()=>{if(!(estSettings().lfPerDoor>0)){toast('Set “access door every ___ feet” in Standards first');return;}
         if(!d.cal){toast('Set the scale first');return;}mode='doors';refresh();};
     }else if(mode==='cal'){
@@ -5733,10 +5741,12 @@ function viewEstMeasure(app){
   function startFill(){fillChooser();}
   let grilleSaveT=null;
   function saveGrilleSoon(){clearTimeout(grilleSaveT);grilleSaveT=setTimeout(()=>{pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));},600);}
-  function startGrille(){mode='grille';const sizes=estGrilleSizes(d);
+  function startGrille(what){mode='grille';const sizes=estGrilleSizes(d);
+    // the Grilles button always lands on a grille type, the TU button always on TU boxes
+    if(what==='tu')grilleKind='tu';else if(what==='grille'&&grilleKind==='tu')grilleKind='lps';
     grilleSize=(d.grilleLast&&sizes.some(z=>z.id===d.grilleLast))?d.grilleLast:(sizes.length?sizes[sizes.length-1].id:null);
-    grilleStep=sizes.length?'count':'size';grilleTmp=[];
-    if(!Array.isArray(d.grilles))d.grilles=[];refresh();}
+    grilleStep=(grilleKind==='tu'||sizes.length)?'count':'size';grilleTmp=[];
+    if(!Array.isArray(d.grilles))d.grilles=[];if(!Array.isArray(d.tus))d.tus=[];refresh();}
   // the corners tapped so far become one saved size, and that size is what gets stamped from then on
   function grilleCloseShape(){
     if(grilleTmp.length<6){toast('Tap at least three corners');return;}
