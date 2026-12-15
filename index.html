@@ -485,9 +485,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
 .fcrow{gap:8px;align-items:center}.fcrow .fcbtn{padding:7px 10px;font-size:12.5px;white-space:nowrap}.fcrow .fcbtn svg{width:14px;height:14px}
 .scchips .chip{border:1.5px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:999px;padding:7px 11px;font:600 13px var(--font-body);cursor:pointer}
 .scchips .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent)}
-.estkinds button{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--surface-2);color:var(--muted);
-  border-radius:999px;padding:8px 4px;font:700 12px var(--font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.estkinds button.on{border-color:var(--kc);color:#fff;background:var(--kc)}
+.estkinds button{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:1px solid var(--line);background:transparent;color:var(--muted);opacity:.6;
+  border-radius:9px;padding:9px 6px;font:600 12.5px var(--font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the duct colour stays a small dot — filled when the type counts, hollow when it is switched off —
+   so a row of four reads as a control and not as a rainbow */
+.estkinds button::before{content:'';width:9px;height:9px;border-radius:50%;flex:none;background:transparent;
+  box-shadow:inset 0 0 0 2px var(--kc)}
+.estkinds button.on{border-color:color-mix(in srgb,var(--fg) 26%,var(--line));color:var(--fg);font-weight:700;
+  background:var(--surface-2);opacity:1;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.estkinds button.on::before{background:var(--kc);box-shadow:none}
 .estsel{flex-wrap:wrap;max-height:88px;overflow:auto}
 .estsel button{flex:0 1 auto;padding:0 11px}
 .estdot{width:12px;height:12px;border-radius:50%;flex:none;margin-top:3px}
@@ -983,7 +990,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261215-1916';
+const BUILD='20261215-1936';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3237,9 +3244,12 @@ function estCatHours(e,c){const s=estSettings(),m=estCatFor(e,c),F=estKindFilt(e
   estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(mem0=>{const mem=F?mem0.filter(F):mem0;if(!mem.length)return;
     estGroupParts(d,mem).forEach(p=>{const f=estPieceFactor(s,c,m,p.kind,p.win);L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;});}));
   const branches=estBranchCount(e.id,F),br=(e.branchMode==='none')?0:branches*m.hrPerBranch,kL=L>0?fL/L:1,kA=A>0?fA/A:1,uA=A;
-  const grilles=estGrilleCount(e.id,F),tus=estTuCount(e.id),xtra=grilles*s.hrPerGrille+tus*s.hrPerTu;
+  // Grilles carry a duct type, so they split cleanly. TU boxes don't, so while a type is switched off
+  // they are left out entirely rather than charged to every subtotal — that is what used to make the
+  // parts add up to more than the whole.
+  const grilles=estGrilleCount(e.id,F),tusAll=estTuCount(e.id),tus=F?0:tusAll,xtra=grilles*s.hrPerGrille+tus*s.hrPerTu;
   const lf=m.hrPerLf>0?L*kL*m.hrPerLf+br+xtra:null,sf=m.hrPerSf>0?uA*kA*m.hrPerSf+br+xtra:null;
-  return {lf,sf,br,kL,kA,branches,grilles,tus,xtra,L,uA,m,one:estBlend(lf,sf,m),wRatio:estWRatio(L*kL*m.hrPerLf,uA*kA*m.hrPerSf)};}
+  return {lf,sf,br,kL,kA,branches,grilles,tus,tusAll,tusHeld:!!F&&tusAll>0,xtra,L,uA,m,one:estBlend(lf,sf,m),wRatio:estWRatio(L*kL*m.hrPerLf,uA*kA*m.hrPerSf)};}
 /* The two bases are two readings of the same job, so what gets bid is one number between them. The weight
    comes from the fine-tuning (which basis predicted held-out jobs better); with too few jobs to tell, it is
    the midpoint. Geometric, because the two differ by a ratio, not by a number of hours. */
@@ -3379,12 +3389,24 @@ function estRunDoors(r,d,perFt){const pts=r&&r.pts;
    Doors you placed by hand are laid down first, so they always survive and suppress a spaced door
    next to them whatever run it belongs to. */
 const EST_DOORGAP=0.55;
+/* A door you placed by hand isn't attached to a run, so when the estimate is read one duct type at a
+   time it goes with whichever run it sits closest to — otherwise the same door lands in every subtotal. */
+function estNearRun(d,rs,p){let best=null,bd=Infinity;const W=d.w||1,H=d.h||1,px=p[0]*W,py=p[1]*H;
+  rs.forEach(r=>{const pts=r.pts;if(!pts||pts.length<4)return;
+    for(let i=0;i+3<pts.length;i+=2){const ax=pts[i]*W,ay=pts[i+1]*H,dx=pts[i+2]*W-ax,dy=pts[i+3]*H-ay,l=dx*dx+dy*dy;
+      let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=t<0?0:t>1?1:t;
+      const q=Math.hypot(px-(ax+dx*t),py-(ay+dy*t));if(q<bd){bd=q;best=r;}}});
+  return best;}
 function estDoorsOf(d,perFt,filt){const out=[],skip=d.doorSkip||[];
   const fpp=estFpp(d),W=d.w||1,H=d.h||1,gap=perFt*EST_DOORGAP;
   const clear=(p,g)=>{for(let i=0;i<out.length;i++){const o=out[i];
-    if(!o.add&&o.g!==g)continue;   // another duct that merely passes close by still needs its own door
+    if(o.g!==g)continue;   // another duct that merely passes close by still needs its own door
     if(Math.hypot((o.p[0]-p[0])*W,(o.p[1]-p[1])*H)*fpp<gap)return false;}return true;};
-  (d.doorAdd||[]).forEach((p,i)=>{if(Array.isArray(p)&&p.length>=2)out.push({p,key:'add:'+i,add:true});});
+  const allR=estRunsOf(d.id);
+  (d.doorAdd||[]).forEach((p,i)=>{if(!(Array.isArray(p)&&p.length>=2))return;
+    const nr=estNearRun(d,allR,p);          // the run it sits on: whose subtotal it belongs to,
+    if(filt&&nr&&!filt(nr))return;          // and whose spaced doors it stands in for
+    out.push({p,key:'add:'+i,add:true,g:nr?estGroupOf(nr):null});});
   estRunsOf(d.id).forEach(r=>{if(filt&&!filt(r))return;const g=estGroupOf(r);
     estRunDoors(r,d,perFt).forEach((p,i)=>{const key=r.id+':'+i;
       if(skip.indexOf(key)<0&&clear(p,g))out.push({p,key,g});});});
@@ -5004,7 +5026,7 @@ function viewEstimate(app){
         if(sh.branches)tiles.push([bBig,`Branches (${branches})`]);
         if(sh.doors)tiles.push([dv.hasDoor?estDoorCount(e.id,s.lfPerDoor,estKindFilt(e)):'—','Access doors'+(estDoorsEdited(e.id)?' ·':'')]);
         if(sh.grilles&&H.clean.grilles)tiles.push([H.clean.grilles+(s.hrPerGrille>0?' · '+ft1(H.clean.grilles*s.hrPerGrille)+'h':''),'Grilles']);
-        if(sh.tus&&H.clean.tus)tiles.push([H.clean.tus+(s.hrPerTu>0?' · '+ft1(H.clean.tus*s.hrPerTu)+'h':''),'TU boxes']);
+        if(sh.tus&&H.clean.tusAll)tiles.push([H.clean.tusAll+(H.clean.tus&&s.hrPerTu>0?' · '+ft1(H.clean.tus*s.hrPerTu)+'h':''),'TU boxes'+(H.clean.tusHeld?' · all types':'')]);
         [['install','Install'],['fab','Shop fab']].forEach(([c,l])=>{if(sh[c+'Lf'])tiles.push([H[c].lf!=null?ft1(H[c].lf):'—',l+' hrs by lf']);if(sh[c+'Sf']&&!sfOff)tiles.push([H[c].sf!=null?ft1(H[c].sf):'—',l+' hrs by sf']);});
         const facLine=[];if(facOn)facLine.push(`Labor factors applied: <b>×${H.clean.kL.toFixed(3)}</b> on lf hours · <b>×${H.clean.kA.toFixed(3)}</b> on sf hours`);
         [['install','Install'],['fab','Shop fab']].forEach(([c,l])=>{if((sh[c+'Lf']||sh[c+'Sf'])&&(Math.abs(H[c].kL-1)>1e-4||Math.abs(H[c].kA-1)>1e-4))facLine.push(`${l}: ×${H[c].kL.toFixed(3)} lf · ×${H[c].kA.toFixed(3)} sf`);});
@@ -5077,9 +5099,9 @@ function estTakeoff(e){const rows=[],byKind={},bySize={};let totL=0,totA=0;const
     rs.forEach(r=>totL+=estRunLenFt(r,d));});
   const s=estSettings(),hrs=[];EST_CATS.forEach(([c,l])=>{const h=estCatHours(e,c);if(h.lf!=null||h.sf!=null)hrs.push({cat:l,lf:h.lf,sf:h.sf,one:h.one,tuned:h.m.tunedJobs||0});});
   const ko=k=>EST_KINDS.findIndex(x=>x[0]===k);
-  return {rows,sizes:Object.values(bySize).sort((a,b)=>ko(a.k)-ko(b.k)||b.win-a.win),kinds:EST_KINDS.map(([k])=>byKind[k]).filter(Boolean),totL,totA,doors:estDoorCount(e.id,s.lfPerDoor,F),branches:estBranchCount(e.id,F),hrs,actual:e.actual||{},filtered:!!F,grilles:estGrilleCount(e.id,F),tus:estTuCount(e.id)};}
+  return {rows,sizes:Object.values(bySize).sort((a,b)=>ko(a.k)-ko(b.k)||b.win-a.win),kinds:EST_KINDS.map(([k])=>byKind[k]).filter(Boolean),totL,totA,doors:estDoorCount(e.id,s.lfPerDoor,F),branches:estBranchCount(e.id,F),hrs,actual:e.actual||{},filtered:!!F,grilles:estGrilleCount(e.id,F),tus:F?0:estTuCount(e.id),tusAll:estTuCount(e.id),tusHeld:!!F&&estTuCount(e.id)>0};}
 function estTakeoffText(e){const t=estTakeoff(e),f1=x=>x==null?'—':(Math.round(x*10)/10).toLocaleString(),f0=x=>Math.round(x).toLocaleString();
-  const out=[`${e.number||''} · ${e.name||''}`.trim(),'',`Total: ${f1(t.totL)} lf · ${f0(t.totA)} sq ft · ${t.branches} branches${t.doors?` · ${t.doors} access doors`:''}${t.grilles?` · ${t.grilles} grilles`:''}${t.tus?` · ${t.tus} TU boxes`:''}`];
+  const out=[`${e.number||''} · ${e.name||''}`.trim(),'',`Total: ${f1(t.totL)} lf · ${f0(t.totA)} sq ft · ${t.branches} branches${t.doors?` · ${t.doors} access doors`:''}${t.grilles?` · ${t.grilles} grilles`:''}${t.tusAll?` · ${t.tusAll} TU boxes${t.tusHeld?' (all types)':''}`:''}`];
   if(t.kinds.length){out.push('','By duct type:');t.kinds.forEach(k=>out.push(`  ${k.type}: ${f1(k.lf)} lf · ${f0(k.sf)} sq ft`));}
   if(t.sizes.length){out.push('','By size (width):');t.sizes.forEach(z=>out.push(`  ${z.type} ${z.win}″: ${f1(z.lf)} lf · ${f0(z.sf)} sq ft`));}
   if(t.hrs.length){out.push('','Hours:');t.hrs.forEach(h=>out.push(`  ${h.cat}: ${h.lf!=null?f1(h.lf)+' by lf':''}${h.lf!=null&&h.sf!=null?' · ':''}${h.sf!=null?f1(h.sf)+' by sf':''}${h.tuned?` (tuned from ${h.tuned} job${h.tuned>1?'s':''})`:''}`));}
@@ -5092,7 +5114,7 @@ function estTakeoffCsv(e){const t=estTakeoff(e),q=v=>{v=v==null?'':String(v);ret
   if(t.sizes.length){L.push('',['By size','Duct type','Width (in)','','Linear ft','Sq ft'].join(','));t.sizes.forEach(z=>L.push(['',z.type,z.win,'',n(z.lf),n(z.sf)].map(q).join(',')));}
   if(t.doors)L.push('',['','Access doors','','',t.doors].map(q).join(','));
   if(t.grilles)L.push(['','Grilles','','',t.grilles].map(q).join(','));
-  if(t.tus)L.push(['','TU boxes','','',t.tus].map(q).join(','));
+  if(t.tusAll)L.push(['','TU boxes'+(t.tusHeld?' (all types)':''),'','',t.tusAll].map(q).join(','));
   if(t.hrs.length){L.push('',['Hours','By lf','By sf','Actual'].join(','));t.hrs.forEach(h=>{const c=EST_CATS.find(x=>x[1]===h.cat)[0];L.push([h.cat,n(h.lf),n(h.sf),t.actual[c]||''].map(q).join(','));});}
   return L.join('\r\n');}
 function estTakeoffFile(e){const blob=new Blob(['﻿'+estTakeoffCsv(e)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);
@@ -5137,7 +5159,7 @@ function estTakeoffSheet(e){
           return `<tr><td>${esc(h.cat)}${h.tuned?`<span class="sub">tuned from ${h.tuned} job${h.tuned>1?'s':''}</span>`:''}</td>${oneOn?`<td class="n"><b>${f1(h.one)}</b></td>`:''}<td class="n">${f1(h.lf)}</td>${sfOff?'':`<td class="n">${f1(h.sf)}</td>`}<td class="n">${act>0?f1(act):'—'}</td></tr>`;}).join('')
         }</tbody></table>`
         :'<p class="cl-note">No labor rates yet — set hours per lf or sq ft in Standards.</p>';
-      tbl+=`<div class="cl-stat" style="margin-top:12px"><div class="cl-statrow">${I.ruler}<span><b>${t.branches}</b> branch${t.branches!==1?'es':''}${s.lfPerDoor>0?` · <b>${t.doors}</b> access door${t.doors!==1?'s':''} at every ${ft1(s.lfPerDoor)} ft`:''}${t.grilles?` · <b>${t.grilles}</b> grille${t.grilles!==1?'s':''}${s.hrPerGrille>0?' ('+ft1(t.grilles*s.hrPerGrille)+'h)':''}`:''}${t.tus?` · <b>${t.tus}</b> TU box${t.tus!==1?'es':''}${s.hrPerTu>0?' ('+ft1(t.tus*s.hrPerTu)+'h)':''}`:''}</span></div></div>`;
+      tbl+=`<div class="cl-stat" style="margin-top:12px"><div class="cl-statrow">${I.ruler}<span><b>${t.branches}</b> branch${t.branches!==1?'es':''}${s.lfPerDoor>0?` · <b>${t.doors}</b> access door${t.doors!==1?'s':''} at every ${ft1(s.lfPerDoor)} ft`:''}${t.grilles?` · <b>${t.grilles}</b> grille${t.grilles!==1?'s':''}${s.hrPerGrille>0?' ('+ft1(t.grilles*s.hrPerGrille)+'h)':''}`:''}${t.tusAll?` · <b>${t.tusAll}</b> TU box${t.tusAll!==1?'es':''}${t.tusHeld?' (all types)':(s.hrPerTu>0?' ('+ft1(t.tusAll*s.hrPerTu)+'h)':'')}`:''}</span></div></div>`;
     }
     body.innerHTML=`<div class="tkstat">
         <div class="s"><b>${f1(t.totL)}</b><span>Linear ft</span></div>
