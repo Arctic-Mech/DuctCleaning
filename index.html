@@ -974,7 +974,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261215-184049';
+const BUILD='20261215-1854';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3336,7 +3336,7 @@ function estSetCat(doc,c,m){doc.cats=Object.assign({},doc.cats||{});
 // a run split into pieces with their own width: [{lf, sf, win (width in inches, nearest ½")}]
 function estRunParts(r,d){const rIn=w=>Math.round(w*24)/2;
   if(r.widthMode==='fill')return [{lf:estRunLenFt(r,d),sf:estAreaFt(r,d),win:rIn(estFillWidthFt(r,d))}];
-  if(estAreaEdited(r)){const m=estRunParts(Object.assign({},r,{areaPoly:null,areaPolys:null,areaFrac:0}),d),tot=m.reduce((t,p)=>t+p.sf,0),a=estAreaFt(r,d);
+  if(estAreaEdited(r)){const m=estRunParts(Object.assign({},r,{areaPoly:null,areaPolys:null,areaFrac:0,areaEmpty:false}),d),tot=m.reduce((t,p)=>t+p.sf,0),a=estAreaFt(r,d);
     return tot>0?m.map(p=>({lf:p.lf,sf:p.sf*a/tot,win:p.win})):[{lf:estLenFt(r.pts,d),sf:a,win:rIn(estWidthFt(r,d))}];}
   const sw=estSegW(r);if(sw){const L=estSegLensFt(r,d),k=(d.w||1)*estFpp(d);
     if(Array.isArray(r.wProf)&&r.wProf.length===sw.length)   // width profile: each size along a segment is its own piece (reducers)
@@ -3529,8 +3529,8 @@ function estLenFt(pts,d){ const W=d.w||1,H=d.h||1,fpp=estFpp(d); let L=0;
 // a drawn run whose area was painted / erased by hand: that outline is its area (its line stays its linear footage)
 // (one outline per separate piece: erasing a section out of the middle leaves two)
 const estAreaRings=r=>Array.isArray(r.areaPolys)?r.areaPolys.map(o=>o&&o.p).filter(p=>Array.isArray(p)&&p.length>=6):(Array.isArray(r.areaPoly)&&r.areaPoly.length>=6?[r.areaPoly]:[]);
-const estAreaEdited=r=>r.widthMode!=='fill'&&r.widthMode!=='manual'&&r.areaFrac>0&&estAreaRings(r).length>0;
-const estAreaClear=r=>{r.areaPolys=null;r.areaPoly=null;r.areaFrac=0;};
+const estAreaEdited=r=>r.widthMode!=='fill'&&r.widthMode!=='manual'&&(!!r.areaEmpty||(r.areaFrac>0&&estAreaRings(r).length>0));
+const estAreaClear=r=>{r.areaPolys=null;r.areaPoly=null;r.areaFrac=0;r.areaEmpty=false;};
 const estHasEdges=r=>r.widthMode!=='manual'&&r.edgeL&&r.edgeR&&r.edgeL.length>=4&&r.edgeR.length>=4;
 // true area of the filled band (polygon between the two detected edges), in sq ft
 function estPolyAreaFt(r,d){ const fpp=estFpp(d); if(!fpp)return 0; const W=d.w||1,H=d.h||1,poly=[];
@@ -5471,7 +5471,7 @@ function viewEstMeasure(app){
   const ink=app.querySelector('#eink'),labels=app.querySelector('#elabels'),hint=app.querySelector('#evHint'),ehires=app.querySelector('#ehires');
   const sub=app.querySelector('#evSub'),totBtn=app.querySelector('#evTot'),vbar=app.querySelector('#evbar');
   let baseW=viewer.clientWidth||360, baseH=baseW*asp;
-  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='size', grilleTmp=[], grilleKind='lps', grilleSize=null, hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
+  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='size', grilleTmp=[], grilleKind='lps', grilleSize=null, editMembers=[], hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
   EVW={focusRun:id=>focusRun(id),get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
   const dotR=()=>Math.max(0.6,4200/(scale*baseW));   // ~4px on screen at any zoom
   const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();
@@ -5510,8 +5510,8 @@ function viewEstMeasure(app){
 
   function ptsPath(arr){let dd='';for(let i=0;i<arr.length;i+=2){const [x,y]=toPx(arr[i],arr[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}return dd;}
   function bandSvg(r,col){
-    if(mode==='filledit'&&r.id===editRun)return '';
-    if(estAreaEdited(r)){let dd='';estAreaRings(r).forEach(fp=>{for(let i=0;i<fp.length;i+=2){const [x,y]=toPx(fp[i],fp[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}dd+='Z';});
+    if(editHides(r.id))return '';
+    if(estAreaEdited(r)){const rg=estAreaRings(r);if(!rg.length)return '';let dd='';rg.forEach(fp=>{for(let i=0;i<fp.length;i+=2){const [x,y]=toPx(fp[i],fp[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}dd+='Z';});
       return `<path class="eband" d="${dd}" fill="${col}" stroke="none" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
     if(estHasEdges(r)){let dd='';const L=r.edgeL,R=r.edgeR;
       for(let i=0;i<L.length;i+=2){const [x,y]=toPx(L[i],L[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}
@@ -5534,7 +5534,7 @@ function viewEstMeasure(app){
     // branches and tie-ins read as ONE flat shade with no darker overlaps
     const areaG={},ao=[];rs.forEach(r=>{const g=estGroupOf(r);if(!areaG[g]){areaG[g]=[];ao.push(g);}areaG[g].push(r);});
     ao.forEach(g=>{let a='';areaG[g].forEach(r=>{const col=estKindOf(r).color;
-      if(r.widthMode==='fill'){if(!r.fillPoly||r.fillPoly.length<6||(mode==='filledit'&&r.id===editRun))return;let dd='';for(let i=0;i<r.fillPoly.length;i+=2){const [x,y]=toPx(r.fillPoly[i],r.fillPoly[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}dd+='Z';
+      if(r.widthMode==='fill'){if(!r.fillPoly||r.fillPoly.length<6||editHides(r.id))return;let dd='';for(let i=0;i<r.fillPoly.length;i+=2){const [x,y]=toPx(r.fillPoly[i],r.fillPoly[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}dd+='Z';
         a+=`<path class="efill" d="${dd}" fill="${col}" stroke="none" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
       else a+=bandSvg(r,col);});
       if(a)h+=`<g class="erun" opacity="0.3">${a}</g>`;});
@@ -5842,34 +5842,48 @@ function viewEstMeasure(app){
   function fillFinish(){mode='view';fillTarget=null;fillStep='pour';fillGroupId=null;fillLeadId=null;fillTemp=[];refresh();}
   // paint/erase editor: a grid over just this piece (+margin) at up to 8 px/pt, so edits keep the fill's precision
   let editBB=null,editRpt=1;
-  function startFillEdit(id){const r=S.estruns.find(x=>x.id===id);if(!r){return;}
-    const isFill=r.widthMode==='fill';
-    if(isFill&&(!r.fillPoly||r.fillPoly.length<6)){toast('Nothing to paint yet');return;}
-    if(!isFill&&(!r.pts||r.pts.length<4)){toast('Nothing to paint yet');return;}
-    // the outline to start from: the fill, the run's hand-edited area, or the run's measured band
+  // Painting a run's area opens the whole run: its main, its branches and its fills go onto one
+  // canvas, because they are one duct and a brush stroke across a junction should not stop at it.
+  // On Done the paint is handed back out — each pixel to the part of the run it grew from — so the
+  // parts keep their own footage and a part you erased really does lose its square feet.
+  function startFillEdit(id){const r0=S.estruns.find(x=>x.id===id);if(!r0)return;
+    const gid=estGroupOf(r0);
+    const mem=estRunsOf(d.id).filter(x=>estGroupOf(x)===gid&&(x.widthMode==='fill'?(x.fillPoly&&x.fillPoly.length>=6):(x.pts&&x.pts.length>=4)));
+    if(!mem.length){toast('Nothing to paint yet');return;}
     const PW=d.pw||((d.w||1200)),PH=d.ph||((d.h||900));
-    const src=isFill?[r.fillPoly]:(estAreaEdited(r)?estAreaRings(r):null);
-    let x0=1,y0=1,x1=0,y1=0;const ext=(a)=>{for(let i=0;i<a.length;i+=2){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);y0=Math.min(y0,a[i+1]);y1=Math.max(y1,a[i+1]);}};
-    if(src)src.forEach(ext);else ext(r.pts);if(!src&&estHasEdges(r)){ext(r.edgeL);ext(r.edgeR);}
-    const wPt=isFill?(estFillGeom(r,d).w*PW/(d.w||1)||12):((estEffFrac(r,d)*PW)||12),mPt=Math.max(80,3*wPt);
+    let x0=1,y0=1,x1=0,y1=0,wPt=0;
+    const ext=a=>{if(!a)return;for(let i=0;i+1<a.length;i+=2){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);y0=Math.min(y0,a[i+1]);y1=Math.max(y1,a[i+1]);}};
+    mem.forEach(x=>{
+      if(x.widthMode==='fill')ext(x.fillPoly);
+      else{ext(x.pts);if(estHasEdges(x)){ext(x.edgeL);ext(x.edgeR);}estAreaRings(x).forEach(ext);}
+      const w=x.widthMode==='fill'?(estFillGeom(x,d).w*PW/(d.w||1)||12):((estEffFrac(x,d)*PW)||12);
+      if(w>wPt)wPt=w;});
+    if(!(x1>x0)||!(y1>y0)){toast('Nothing to paint yet');return;}
+    const mPt=Math.max(80,3*wPt);
     x0=Math.max(0,x0-mPt/PW);x1=Math.min(1,x1+mPt/PW);y0=Math.max(0,y0-mPt/PH);y1=Math.min(1,y1+mPt/PH);editBB=[x0,y0,x1,y1];
     const bwPt=(x1-x0)*PW,bhPt=(y1-y0)*PH;editRpt=Math.min(8,2400/Math.max(bwPt,bhPt));
     editGW=Math.max(8,Math.ceil(bwPt*editRpt));editGH=Math.max(8,Math.ceil(bhPt*editRpt));
-    const fp=src;
-    editRun=id;editDirty=false;editUndo=[];editTool='add';editFill=true;editGroupCol=estKindOf(r).color;editR=Math.max(3,Math.round(0.35*wPt*editRpt));
+    const tapW=r0.widthMode==='fill'?(estFillGeom(r0,d).w*PW/(d.w||1)||12):((estEffFrac(r0,d)*PW)||12);
+    editRun=id;editMembers=mem.map(x=>x.id);editDirty=false;editUndo=[];editTool='add';editFill=true;
+    editGroupCol=estKindOf(estRunMain(estRunsOf(d.id),gid)||r0).color;
+    editR=Math.max(3,Math.round(0.35*tapW*editRpt));
     editCv=document.createElement('canvas');editCv.width=editGW;editCv.height=editGH;editCv.id='efedit';
-    const g=editCv.getContext('2d');g.fillStyle=editGroupCol;g.strokeStyle=editGroupCol;const gx=v=>(v-x0)/(x1-x0)*editGW,gy=v=>(v-y0)/(y1-y0)*editGH;
-    const polyFill=a=>{g.beginPath();for(let i=0;i<a.length;i+=2){i?g.lineTo(gx(a[i]),gy(a[i+1])):g.moveTo(gx(a[i]),gy(a[i+1]));}g.closePath();g.fill();};
-    if(fp)fp.forEach(polyFill);
-    else{   // the measured band: its outline, plus each segment at its width (fills the corners)
-      if(estHasEdges(r)){const L=r.edgeL,R=r.edgeR,P=[];for(let i=0;i<L.length;i++)P.push(L[i]);for(let i=R.length-2;i>=0;i-=2)P.push(R[i],R[i+1]);polyFill(P);}
-      const sw=estSegW(r),w0=estEffFrac(r,d);g.lineCap='butt';g.lineJoin='round';
-      const minW=i=>{const o=Array.isArray(r.wProf)?r.wProf[i]:null;const p=o&&Array.isArray(o.p)?o.p:null;let m=sw?sw[i]:w0;if(p)for(let j=1;j<p.length;j+=2)m=Math.min(m,p[j]);return m;};
-      for(let i=0;i+3<r.pts.length;i+=2){const w=estHasEdges(r)?minW(i/2):(sw?sw[i/2]:w0);g.lineWidth=Math.max(1,w/(x1-x0)*editGW);
-        g.beginPath();g.moveTo(gx(r.pts[i]),gy(r.pts[i+1]));g.lineTo(gx(r.pts[i+2]),gy(r.pts[i+3]));g.stroke();}}
+    const g=editCv.getContext('2d');g.fillStyle=editGroupCol;g.strokeStyle=editGroupCol;
+    const gx=v=>(v-x0)/(x1-x0)*editGW,gy=v=>(v-y0)/(y1-y0)*editGH;
+    const polyFill=a=>{if(!a||a.length<6)return;g.beginPath();for(let i=0;i<a.length;i+=2){i?g.lineTo(gx(a[i]),gy(a[i+1])):g.moveTo(gx(a[i]),gy(a[i+1]));}g.closePath();g.fill();};
+    mem.forEach(x=>{
+      if(x.widthMode==='fill'){polyFill(x.fillPoly);return;}
+      if(estAreaEdited(x)){estAreaRings(x).forEach(polyFill);return;}   // already painted by hand (or erased to nothing)
+      if(estHasEdges(x)){const L=x.edgeL,R=x.edgeR,P=[];for(let i=0;i<L.length;i++)P.push(L[i]);for(let i=R.length-2;i>=0;i-=2)P.push(R[i],R[i+1]);polyFill(P);}
+      const sw=estSegW(x),w0=estEffFrac(x,d);g.lineCap='butt';g.lineJoin='round';
+      const minW=i=>{const o=Array.isArray(x.wProf)?x.wProf[i]:null,pp=o&&Array.isArray(o.p)?o.p:null;let m=sw?sw[i]:w0;if(pp)for(let j2=1;j2<pp.length;j2+=2)m=Math.min(m,pp[j2]);return m;};
+      for(let i=0;i+3<x.pts.length;i+=2){const w=estHasEdges(x)?minW(i/2):(sw?sw[i/2]:w0);g.lineWidth=Math.max(1,w/(x1-x0)*editGW);
+        g.beginPath();g.moveTo(gx(x.pts[i]),gy(x.pts[i+1]));g.lineTo(gx(x.pts[i+2]),gy(x.pts[i+3]));g.stroke();}});
     editCv.style.cssText='position:absolute;opacity:0.5;pointer-events:none';
     editCv.style.left=(x0*baseW)+'px';editCv.style.top=(y0*baseH)+'px';editCv.style.width=((x1-x0)*baseW)+'px';editCv.style.height=((y1-y0)*baseH)+'px';
-    stage.insertBefore(editCv,ink);mode='filledit';refresh();toast('Tap a duct to fill it · switch to Brush to paint it on by hand');}
+    stage.insertBefore(editCv,ink);mode='filledit';refresh();
+    toast(mem.length>1?('Whole run · '+mem.length+' parts painted as one'):'Tap a duct to fill it · switch to Brush to paint it on by hand');}
+  function editHides(id){return mode==='filledit'&&editMembers.indexOf(id)>=0;}
   function editBrushIn(){const PW=d.pw||(d.w||1);const ftPerPt=estFpp(d)*(d.w||1)/PW;return 2*editR/editRpt*ftPerPt*12;}
   let editDirty=false,editLast=null,editDown=null,editBase=null;
   const editGridN=(nx,ny)=>{const B=editBB;return {gx:(nx-B[0])/(B[2]-B[0])*editGW,gy:(ny-B[1])/(B[3]-B[1])*editGH};};
@@ -5991,28 +6005,65 @@ function viewEstMeasure(app){
     editBusy=false;renderBar();
     if(!done)toast(paint?'That space isn’t closed off — tap inside a closed duct, or brush a border around it first'
       :'Nothing to clear there');}
-  function editCleanup(){if(editCv&&editCv.parentNode)editCv.parentNode.removeChild(editCv);editCv=null;editRun=null;editBB=null;editUndo=[];editStrokeEnd();
+  function editCleanup(){if(editCv&&editCv.parentNode)editCv.parentNode.removeChild(editCv);editCv=null;editRun=null;editMembers=[];editBB=null;editUndo=[];editStrokeEnd();
     brushHide();if(brushRing&&brushRing.parentNode)brushRing.parentNode.removeChild(brushRing);brushRing=null;}
   function editCancel(){editCleanup();mode='view';refresh();}
-  function editDone(){const r=S.estruns.find(x=>x.id===editRun),B=editBB;
+  function editDone(){const B=editBB;
     if(!editDirty){editCleanup();mode='view';refresh();return;}   // nothing painted or erased: leave it exactly as it was
-    if(editCv&&r&&B){const g=editCv.getContext('2d');const dta=g.getImageData(0,0,editGW,editGH).data;
-      let count=0,minx=editGW,miny=editGH,maxx=0,maxy=0;const mask=new Uint8Array(editGW*editGH);
-      for(let pq=0,i=0;pq<mask.length;pq++,i+=4){if(dta[i+3]>=128){mask[pq]=1;count++;const x=pq%editGW,y=(pq/editGW)|0;if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;}}
-      if(r.widthMode!=='fill'){   // a drawn run: the painted outline becomes its area; its line stays its linear footage
-        if(count<9){estAreaClear(r);pPut('estruns',r).catch(()=>{});toast('Area erased — back to the measured width');}
-        else{const sx=(B[2]-B[0])/editGW,sy=(B[3]-B[1])/editGH,rings=[];
-          estMaskPieces(mask,editGW,editGH).forEach(c=>{if(c.length>=3){const poly=[];c.forEach(pt=>poly.push(+(B[0]+pt[0]*sx).toFixed(6),+(B[1]+pt[1]*sy).toFixed(6)));rings.push({p:poly});}});
-          if(rings.length){r.areaPoly=null;r.areaPolys=rings;r.areaFrac=count*sx*sy;pPut('estruns',r).catch(()=>{});
-            const a=estAreaFt(r,d);toast((a<100?ft1(a):Math.round(a))+' sq ft · '+ft1(estLenFt(r.pts,d))+' lf (area edited'+(rings.length>1?', '+rings.length+' pieces':'')+')');}}
-        editCleanup();mode='view';refresh();return;}
-      if(count<9){S.estruns=S.estruns.filter(x=>x.id!==editRun);pDel('estruns',editRun).catch(()=>{});toast('Fill erased');}
-      else{const raw=estTraceMask(mask,editGW,editGH,minx,miny,maxx,maxy);const c=estSimplify(raw.map(q=>[q[0]+0.5,q[1]+0.5]),0.7);
-        const sx=(B[2]-B[0])/editGW,sy=(B[3]-B[1])/editGH;
-        if(c.length>=3){const poly=[];c.forEach(pt=>poly.push(+(B[0]+pt[0]*sx).toFixed(6),+(B[1]+pt[1]*sy).toFixed(6)));r.fillPoly=poly;
-          const Wd=d.w||1,Hd=d.h||1,PP=[];for(let i=0;i<poly.length;i+=2)PP.push([poly[i]*Wd,poly[i+1]*Hd]);const wv=estBandWidth(PP),cl=estBandCenterline(PP,wv);r.autoCenter=cl?[].concat(...cl.map(q=>[+(q[0]/Wd).toFixed(6),+(q[1]/Hd).toFixed(6)])):[];}
-        r.fillFrac=count*sx*sy;pPut('estruns',r).catch(()=>{});const a=estAreaFt(r,d);toast((a<100?ft1(a):Math.round(a))+' sq ft · '+ft1(estRunLenFt(r,d))+' lf');}}
-    editCleanup();mode='view';refresh();}
+    const mem=editMembers.map(i=>S.estruns.find(x=>x.id===i)).filter(Boolean);
+    if(!editCv||!B||!mem.length){editCleanup();mode='view';refresh();return;}
+    const N=editGW*editGH,sx=(B[2]-B[0])/editGW,sy=(B[3]-B[1])/editGH;
+    const dta=editCv.getContext('2d').getImageData(0,0,editGW,editGH).data;
+    const mask=new Uint8Array(N);let total=0;
+    for(let q=0,i=0;q<N;q++,i+=4)if(dta[i+3]>=128){mask[q]=1;total++;}
+    // every painted pixel belongs to the part of the run it is connected to, found by growing each
+    // part's own line out through the paint; anything the paint never joined to goes to the main
+    const own=new Int16Array(N);own.fill(-1);
+    if(mem.length>1){
+      const tmp=document.createElement('canvas');tmp.width=editGW;tmp.height=editGH;
+      const tg=tmp.getContext('2d');const GX=v=>(v-B[0])/(B[2]-B[0])*editGW,GY=v=>(v-B[1])/(B[3]-B[1])*editGH;
+      const queue=new Int32Array(N);let qn=0;
+      mem.forEach((x,mi)=>{tg.clearRect(0,0,editGW,editGH);
+        tg.fillStyle='#fff';tg.strokeStyle='#fff';tg.lineCap='round';tg.lineJoin='round';tg.lineWidth=Math.max(2,editRpt*2);
+        if(x.widthMode==='fill'&&x.fillPoly&&x.fillPoly.length>=6){tg.beginPath();
+          for(let i=0;i<x.fillPoly.length;i+=2){const X=GX(x.fillPoly[i]),Y=GY(x.fillPoly[i+1]);i?tg.lineTo(X,Y):tg.moveTo(X,Y);}
+          tg.closePath();tg.fill();}
+        else if(x.pts&&x.pts.length>=4){tg.beginPath();
+          for(let i=0;i<x.pts.length;i+=2){const X=GX(x.pts[i]),Y=GY(x.pts[i+1]);i?tg.lineTo(X,Y):tg.moveTo(X,Y);}tg.stroke();}
+        const sd=tg.getImageData(0,0,editGW,editGH).data;
+        for(let q=0,i=0;q<N;q++,i+=4)if(sd[i+3]>=128&&mask[q]&&own[q]<0){own[q]=mi;queue[qn++]=q;}});
+      for(let h=0;h<qn;h++){const q=queue[h],o=own[q],xx=q%editGW,yy=(q/editGW)|0;
+        if(xx>0&&mask[q-1]&&own[q-1]<0){own[q-1]=o;queue[qn++]=q-1;}
+        if(xx<editGW-1&&mask[q+1]&&own[q+1]<0){own[q+1]=o;queue[qn++]=q+1;}
+        if(yy>0&&mask[q-editGW]&&own[q-editGW]<0){own[q-editGW]=o;queue[qn++]=q-editGW;}
+        if(yy<editGH-1&&mask[q+editGW]&&own[q+editGW]<0){own[q+editGW]=o;queue[qn++]=q+editGW;}}}
+    const gidNow=estGroupOf(mem[0]),mainRun=estRunMain(estRunsOf(d.id),gidNow)||mem[0];
+    const mainIdx=Math.max(0,mem.findIndex(x=>x.id===mainRun.id));
+    let gone=0;
+    mem.forEach((x,mi)=>{
+      const sub=new Uint8Array(N);let c=0,mnx=editGW,mny=editGH,mxx=0,mxy=0;
+      for(let q=0;q<N;q++){if(!mask[q])continue;const o=own[q]<0?mainIdx:own[q];if(o!==mi)continue;
+        sub[q]=1;c++;const xx=q%editGW,yy=(q/editGW)|0;
+        if(xx<mnx)mnx=xx;if(xx>mxx)mxx=xx;if(yy<mny)mny=yy;if(yy>mxy)mxy=yy;}
+      if(x.widthMode==='fill'){
+        if(c<9){S.estruns=S.estruns.filter(y=>y.id!==x.id);pDel('estruns',x.id).catch(()=>{});gone++;return;}
+        const raw=estTraceMask(sub,editGW,editGH,mnx,mny,mxx,mxy);
+        const cc=estSimplify(raw.map(q=>[q[0]+0.5,q[1]+0.5]),0.7);
+        if(cc.length>=3){const poly=[];cc.forEach(pt=>poly.push(+(B[0]+pt[0]*sx).toFixed(6),+(B[1]+pt[1]*sy).toFixed(6)));x.fillPoly=poly;
+          const Wd=d.w||1,Hd=d.h||1,PP=[];for(let i=0;i<poly.length;i+=2)PP.push([poly[i]*Wd,poly[i+1]*Hd]);
+          const wv=estBandWidth(PP),cl=estBandCenterline(PP,wv);
+          x.autoCenter=cl?[].concat(...cl.map(q=>[+(q[0]/Wd).toFixed(6),+(q[1]/Hd).toFixed(6)])):[];}
+        x.fillFrac=c*sx*sy;pPut('estruns',x).catch(()=>{});return;}
+      if(c<9){x.areaPoly=null;x.areaPolys=null;x.areaFrac=0;x.areaEmpty=true;   // erased: this part counts no square feet
+        pPut('estruns',x).catch(()=>{});gone++;return;}
+      const rings=[];
+      estMaskPieces(sub,editGW,editGH).forEach(cnt=>{if(cnt.length>=3){const poly=[];
+        cnt.forEach(pt=>poly.push(+(B[0]+pt[0]*sx).toFixed(6),+(B[1]+pt[1]*sy).toFixed(6)));rings.push({p:poly});}});
+      if(rings.length){x.areaPoly=null;x.areaPolys=rings;x.areaFrac=c*sx*sy;x.areaEmpty=false;pPut('estruns',x).catch(()=>{});}});
+    const live=estRunsOf(d.id).filter(x=>estGroupOf(x)===gidNow);
+    const A=estUnionAreaFt(d,live);let L=0;live.forEach(x=>L+=estRunLenFt(x,d));
+    editCleanup();mode='view';refresh();
+    toast(total<9?'Area erased':((A<100?ft1(A):Math.round(A))+' sq ft · '+ft1(L)+' lf'+(gone?' · '+gone+' part'+(gone>1?'s':'')+' cleared':'')));}
   function snapPoint(cx,cy){const thr=16;let best=null,bd=thr,bestRun=null;const r=viewer.getBoundingClientRect();
     const sc=(nx,ny)=>[r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];
     estRunsOf(d.id).forEach(run=>{if(estIsFill(run))return;for(let i=0;i+3<run.pts.length;i+=2){const [ax,ay]=sc(run.pts[i],run.pts[i+1]),[bx,by]=sc(run.pts[i+2],run.pts[i+3]);
@@ -6142,7 +6193,7 @@ function viewEstMeasure(app){
         ${isFill?`<button type="button" class="btn" id="rEditFill" style="width:100%;margin-top:16px">${I.fill} Edit fill area (paint / erase)</button>`:`<div class="cl-subhead">Width</div>
         <div class="seg" id="rWmode" style="margin-top:6px"><button type="button" data-w="auto"${cur.widthMode==='auto'?' class="on"':''}>Auto width</button><button type="button" data-w="manual"${cur.widthMode==='manual'?' class="on"':''}>Set width</button></div>
         ${cur.widthMode==='manual'?`<div class="field" style="margin-top:10px"><label>Duct width</label><input class="inp" id="rWidth" inputmode="decimal" value="${ftIn(estWidthFt(cur,d))}" placeholder="e.g. 12&quot;"></div>`:''}
-        ${cur.widthMode!=='manual'?`<button type="button" class="btn" id="rEditArea" style="width:100%;margin-top:16px">${I.fill} Edit area (paint / erase)</button>${estAreaEdited(cur)?`<p class="cl-note" style="margin-top:8px">Area edited by hand: <b>${Math.round(estAreaFt(cur,d))} sq ft</b> (measured ${Math.round(estAreaFt(Object.assign({},cur,{areaPoly:null,areaPolys:null,areaFrac:0}),d))} sq ft). The line you drew is still the linear footage.</p><button type="button" class="btn" id="rResetArea" style="width:100%;margin-top:8px">Reset area to measured</button>`:''}`:''}
+        ${cur.widthMode!=='manual'?`<button type="button" class="btn" id="rEditArea" style="width:100%;margin-top:16px">${I.fill} Edit area (paint / erase)</button>${estAreaEdited(cur)?`<p class="cl-note" style="margin-top:8px">Area edited by hand: <b>${Math.round(estAreaFt(cur,d))} sq ft</b> (measured ${Math.round(estAreaFt(Object.assign({},cur,{areaPoly:null,areaPolys:null,areaFrac:0,areaEmpty:false}),d))} sq ft). The line you drew is still the linear footage.</p><button type="button" class="btn" id="rResetArea" style="width:100%;margin-top:8px">Reset area to measured</button>`:''}`:''}
         <button type="button" class="btn" id="rBranch" style="width:100%;margin-top:16px">${I.plus} Add a branch</button>`}
         <div id="rDelWrap">${(function(){let h='';const only=members.length<=1;
           if(isFill){h+=`<button type="button" class="btn danger" id="rDelOne" style="width:100%;margin-top:10px">Delete this fill</button>`;if(!only)h+=`<button type="button" class="btn danger" id="rDelAll" style="width:100%;margin-top:8px">Delete whole run · ${esc(glabel)}</button>`;}
