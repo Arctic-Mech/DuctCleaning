@@ -882,8 +882,16 @@ document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closes
   const v=document.createElement('div');v.className='phview';v.setAttribute('role','dialog');v.innerHTML=`<img src="${im.src}" alt=""><button class="phx" aria-label="Close">${I.x}</button>`;
   v.onclick=()=>v.remove();document.body.appendChild(v);});
 window.addEventListener('online',syncPill);window.addEventListener('offline',syncPill);setTimeout(()=>{if(navigator.onLine===false)syncPill();},1500);   // opened with no signal
+function pScrub(v,depth){   // drop undefined at every level: one buried field refuses the whole write
+  if(v===undefined)return undefined;
+  if(v===null||typeof v!=='object'||depth>12)return v;
+  if(Array.isArray(v))return v.map(x=>{const y=pScrub(x,depth+1);return y===undefined?null:y;});
+  if(v instanceof Date||v instanceof Blob)return v;
+  const o={};for(const k in v){if(!Object.prototype.hasOwnProperty.call(v,k))continue;
+    const y=pScrub(v[k],depth+1);if(y!==undefined)o[k]=y;}
+  return o;}
 async function pPut(store,val){
-  const clean={};for(const k in val){const v=val[k];if(v instanceof Blob||k.charAt(0)==='_')continue;clean[k]=v;}
+  const clean={};for(const k in val){const v=pScrub(val[k],0);if(v===undefined||v instanceof Blob||k.charAt(0)==='_')continue;clean[k]=v;}
   await settleWrite(trackWrite(fdb.collection(store).doc(String(val[_keyField(store)])).set(clean,{merge:false})));
 }
 async function pDel(store,id){ await settleWrite(trackWrite(fdb.collection(store).doc(String(id)).delete())); }
@@ -995,7 +1003,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261215-2031';
+const BUILD='20261215-2047';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3247,8 +3255,12 @@ function estHasAdj(e){return EST_CATS.some(([c])=>{const a=estAdjOf(e,c);if(!a)r
 const EST_LOCK_S=['hrPerGrille','hrPerTu','lfPerDoor','wideIn','wideF','narrowIn','narrowF'];
 function estLockSnap(){const s=estSettings(),o={at:Date.now(),s:{},cats:{}};
   EST_LOCK_S.forEach(k=>{if(s[k]!==undefined)o.s[k]=s[k];});
-  EST_CATS.forEach(([c])=>{const m=estCat(s,c);o.cats[c]={hrPerLf:m.hrPerLf,hrPerSf:m.hrPerSf,hrPerBranch:m.hrPerBranch,
-    type:Object.assign({},m.type),bands:m.bands.slice(),mix:m.mix,mixN:m.mixN,tunedJobs:m.tunedJobs};});
+  const num=(v,f)=>(typeof v==='number'&&isFinite(v))?v:f;
+  EST_CATS.forEach(([c])=>{const m=estCat(s,c),ty={};
+    EST_KINDS.forEach(([k])=>ty[k]=num(m.type&&m.type[k],1));
+    o.cats[c]={hrPerLf:num(m.hrPerLf,0),hrPerSf:num(m.hrPerSf,0),hrPerBranch:num(m.hrPerBranch,0),
+      type:ty,bands:(m.bands||[]).map(x=>num(x,1)),mix:num(m.mix,null),mixN:num(m.mixN,0),
+      tunedJobs:num(m.tunedJobs,0)};});
   return o;}
 const estLocked=e=>!!(e&&e.lock&&e.lock.cats);
 function estLockS(e){const s=estSettings();if(!estLocked(e))return s;
@@ -5365,7 +5377,15 @@ async function estExportDrawings(e,btn){
       else{let img=null;try{img=await out.embedJpg(dataUrlToBytes(d.img));}catch(_){}const w=(img?img.width:d.w)||1200,h=(img?img.height:d.h)||1600;pg=out.addPage([w,h]);if(img)pg.drawImage(img,{x:0,y:0,width:w,height:h});}
       const pw=pg.getWidth(),ph=pg.getHeight(),S=pw/1000,Hs=1000*ph/pw;
       pg.node.set(PDFName.of('Annots'),out.context.obj([]));   // drop the source plan's own markups
-      const P=(nx,ny)=>nx*1000+','+ny*Hs;
+      /* A plan page can carry its own /Rotate — pdf.js shows it turned, so that is the sheet the runs
+         were traced on, while the page's own coordinates are still unturned. Put the overlay back into
+         the page's space, or it lands sideways (and looks scattered) on exactly those sheets. */
+      const rot=((((pg.getRotation&&pg.getRotation().angle)||0)%360)+360)%360;
+      const P=rot===90?((nx,ny)=>(ny*1000)+','+((1-nx)*Hs))
+             :rot===180?((nx,ny)=>((1-nx)*1000)+','+((1-ny)*Hs))
+             :rot===270?((nx,ny)=>((1-ny)*1000)+','+(nx*Hs))
+             :((nx,ny)=>nx*1000+','+ny*Hs);
+      const WS=(rot%180)?ph/pw:1;   // widths are a fraction of the sheet as shown, not of the page
       const poly=flat=>{let dd='';for(let i=0;i<flat.length;i+=2)dd+=(i?'L':'M')+P(flat[i],flat[i+1]);return dd+'Z ';};
       const line=flat=>{let dd='';for(let i=0;i<flat.length;i+=2)dd+=(i?'L':'M')+P(flat[i],flat[i+1]);return dd;};
       const areaByCol={},strokes=[],marks=[];
@@ -5383,12 +5403,12 @@ async function estExportDrawings(e,btn){
         if(estAreaEdited(r)){add(estAreaRings(r));return;}
         if(estHasEdges(r)){const L=r.edgeL,R=r.edgeR,f=[];for(let i=0;i<L.length;i+=2)f.push(L[i],L[i+1]);for(let i=R.length-2;i>=0;i-=2)f.push(R[i],R[i+1]);add([f]);return;}
         const sw=(estSegW(r)||r.widthFrac||r.widthMode==='manual')?estEffFrac(r,d):0;
-        if(sw>0&&!lfOnly)strokes.push({col,d:line(r.pts),w:sw*1000});      // a measured band with no outline: a thick colour stroke
+        if(sw>0&&!lfOnly)strokes.push({col,d:line(r.pts),w:sw*1000*WS});      // a measured band with no outline: a thick colour stroke
         else marks.push({col,d:line(r.pts)});                              // no width (LF-only): the colour line marking
       });
       for(const col in areaByCol)pg.drawSvgPath(areaByCol[col],{x:0,y:ph,scale:S,color:hex(col),opacity:0.3});
       strokes.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:s.w,borderOpacity:0.3,borderLineCap:LineCapStyle.Butt}));
-      marks.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:2.6,borderOpacity:0.95,borderLineCap:LineCapStyle.Round}));
+      marks.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:2.6*WS,borderOpacity:0.95,borderLineCap:LineCapStyle.Round}));
       /* Grilles and TU boxes are counted, not drawn: their shapes sat on top of the plan's own grille
          symbols and buried the sheet. The counts still carry on the cover and in the takeoff. */
     }
