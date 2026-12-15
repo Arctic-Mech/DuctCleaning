@@ -478,6 +478,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
 .elabel i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:0}
 .estrun{display:flex;flex-direction:column;gap:8px;width:100%}
 .estkinds{display:flex;gap:6px}
+.lockchip{display:inline-flex;align-items:center;gap:4px;vertical-align:3px;margin-left:8px;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--muted);
+  border-radius:999px;padding:3px 8px;font:600 11px var(--font-body);cursor:pointer;white-space:nowrap}
+.lockchip svg{width:12px;height:12px}
+.lockchip.on{color:var(--fg);border-color:color-mix(in srgb,var(--fg) 26%,var(--line))}
 .scchips{display:flex;flex-wrap:wrap;gap:6px}
 .scchips .chip svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
 .facgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.facgrid .field{margin:0}
@@ -990,7 +995,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261215-1950';
+const BUILD='20261215-2031';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3235,12 +3240,28 @@ function estAdjOf(e,c){const a=e&&e.adj&&e.adj[c];return a&&typeof a==='object'?
 function estHasAdj(e){return EST_CATS.some(([c])=>{const a=estAdjOf(e,c);if(!a)return false;
   return +a.hrPerLf>0||+a.hrPerSf>0||+a.hrPerBranch>0
     ||EST_KINDS.some(([k])=>a.type&&+a.type[k]>0)||(Array.isArray(a.bands)&&a.bands.some(x=>+x>0));});}
-function estCatFor(e,c){const m=estCat(estSettings(),c),a=estAdjOf(e,c);if(!a)return m;
+/* A locked estimate keeps the rates it was priced with: what went out in the bid is what the job still
+   shows, however the standards move afterwards. Estimates lock themselves the first time they are
+   opened, dated, and one tap by the name lets them follow the standards again. */
+// only what moves the numbers; how they are laid out (one figure or two, which tiles show) stays live
+const EST_LOCK_S=['hrPerGrille','hrPerTu','lfPerDoor','wideIn','wideF','narrowIn','narrowF'];
+function estLockSnap(){const s=estSettings(),o={at:Date.now(),s:{},cats:{}};
+  EST_LOCK_S.forEach(k=>{if(s[k]!==undefined)o.s[k]=s[k];});
+  EST_CATS.forEach(([c])=>{const m=estCat(s,c);o.cats[c]={hrPerLf:m.hrPerLf,hrPerSf:m.hrPerSf,hrPerBranch:m.hrPerBranch,
+    type:Object.assign({},m.type),bands:m.bands.slice(),mix:m.mix,mixN:m.mixN,tunedJobs:m.tunedJobs};});
+  return o;}
+const estLocked=e=>!!(e&&e.lock&&e.lock.cats);
+function estLockS(e){const s=estSettings();if(!estLocked(e))return s;
+  const o=Object.assign({},s);EST_LOCK_S.forEach(k=>{if(e.lock.s&&e.lock.s[k]!==undefined)o[k]=e.lock.s[k];});return o;}
+function estCatLocked(e,c){const L=estLocked(e)&&e.lock.cats[c];if(!L)return null;
+  return {hrPerLf:L.hrPerLf,hrPerSf:L.hrPerSf,hrPerBranch:L.hrPerBranch,type:Object.assign({},L.type),
+    bands:(L.bands||[]).slice(),mix:L.mix,mixN:L.mixN,tunedJobs:L.tunedJobs,locked:true};}
+function estCatFor(e,c){const m=estCatLocked(e,c)||estCat(estSettings(),c),a=estAdjOf(e,c);if(!a)return m;
   const o={hrPerLf:+a.hrPerLf>0?+a.hrPerLf:m.hrPerLf,hrPerSf:+a.hrPerSf>0?+a.hrPerSf:m.hrPerSf,
     hrPerBranch:+a.hrPerBranch>0?+a.hrPerBranch:m.hrPerBranch,type:{},
-    bands:m.bands.map((x,i)=>Array.isArray(a.bands)&&+a.bands[i]>0?+a.bands[i]:x),tunedJobs:m.tunedJobs,mix:m.mix,mixN:m.mixN,adjusted:true};
+    bands:m.bands.map((x,i)=>Array.isArray(a.bands)&&+a.bands[i]>0?+a.bands[i]:x),tunedJobs:m.tunedJobs,mix:m.mix,mixN:m.mixN,adjusted:true,locked:!!m.locked};
   EST_KINDS.forEach(([k])=>o.type[k]=a.type&&+a.type[k]>0?+a.type[k]:m.type[k]);return o;}
-function estCatHours(e,c){const s=estSettings(),m=estCatFor(e,c),F=estKindFilt(e);let L=0,fL=0,A=0,fA=0;
+function estCatHours(e,c){const s=estLockS(e),m=estCatFor(e,c),F=estKindFilt(e);let L=0,fL=0,A=0,fA=0;
   estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(mem0=>{const mem=F?mem0.filter(F):mem0;if(!mem.length)return;
     estGroupParts(d,mem).forEach(p=>{const f=estPieceFactor(s,c,m,p.kind,p.win);L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;});}));
   const branches=estBranchCount(e.id,F),br=(e.branchMode==='none')?0:branches*m.hrPerBranch,kL=L>0?fL/L:1,kA=A>0?fA/A:1,uA=A;
@@ -5010,6 +5031,10 @@ function estForm(existing){
 /* ---------- one estimate: drawings + grand total ---------- */
 function viewEstimate(app){
   const e=estFind(S.estId);if(!e){S.route=['jobs','estimates'];return render();}
+  // estimates are locked by default: the first time one is opened with rates to capture, it keeps them
+  {const s0=estSettings();   // wait for any pending fine-tune to settle, so the lock keeps what you were shown
+   if(e.lock===undefined&&estCatUsed(s0,'clean')&&(!s0.autoTune||s0.tunedSig===estTuneSig(s0))){
+     e.lock=estLockSnap();pPut('estimates',e).catch(()=>{});}}
   const draws=estDrawsOf(e.id);
   let totL=0,totA=0,totG=0;draws.forEach(d=>{const rv=estRunsVis(e,d);rv.forEach(r=>{totL+=estRunLenFt(r,d);});totA+=estDrawAreaFt(d,rv);totG+=estGrilleList(d).length;});
   let list='';
@@ -5022,12 +5047,14 @@ function viewEstimate(app){
       <div class="ttl"><h1>${esc(e.name)}</h1><div class="sub mono">${esc(e.number)}</div></div>
       <button class="iconbtn" id="estMenu" aria-label="Estimate options">${I.dots}</button></div>
     <div class="content">
-      <div class="jobhead"><div class="num mono">${esc(e.number)}</div><h2>${esc(e.name)}</h2>
+      <div class="jobhead"><div class="num mono">${esc(e.number)}</div><h2>${esc(e.name)}${(()=>{const lk=estLocked(e);
+        const when=lk&&e.lock.at?new Date(e.lock.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+        return `<button type="button" class="lockchip${lk?' on':''}" id="estLock" title="${lk?'Locked'+(when?' '+esc(when):'')+' — these rates stay put. Tap to let it follow the standards again.':'Following the standards — tap to lock today\u2019s rates in.'}"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"10\" width=\"16\" height=\"11\" rx=\"2\"/>${lk?'<path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/>':'<path d=\"M8 10V7a4 4 0 0 1 7.5-2\"/>'}</svg> ${lk?'Locked':'Live'}</button>`;})()}</h2>
         <div class="stats"><div class="s"><b>${draws.length}</b><span>Drawings</span></div>
           <div class="s"><b>${ft1(totL)}</b><span>Linear ft</span></div>
           ${e.lfOnly?'':`<div class="s"><b>${Math.round(totA)}</b><span>Sq ft</span></div>`}
           ${totG?`<div class="s"><b>${totG}</b><span>Grilles</span></div>`:''}</div></div>
-      ${(()=>{const s=estSettings(),sh=s.show,bmode=(e.branchMode==='none')?'none':'flat';const H={};EST_CATS.forEach(([c])=>H[c]=estCatHours(e,c));
+      ${(()=>{const s=estLockS(e),sh=s.show,bmode=(e.branchMode==='none')?'none':'flat';const H={};EST_CATS.forEach(([c])=>H[c]=estCatHours(e,c));
         const branches=H.clean.branches,dv=estDerived(totL,totA,branches,bmode,H.clean.kL,H.clean.kA,H.clean.m,H.clean.xtra),facOn=estFactorsActive(s);
         const multi=sh.installLf||sh.installSf||sh.fabLf||sh.fabSf;
         const bBig=(!dv.hasBranchRate||bmode==='none'||!branches)?'—':('+'+ft1(dv.branchFlat)+'h');
@@ -5087,6 +5114,10 @@ function viewEstimate(app){
     if(!on.length)on=used.slice();   // never count nothing
     estKindsSet(e.id,on.concat(unused));render();});
   {const tk=app.querySelector('#estTk');if(tk)tk.onclick=()=>estTakeoffSheet(e);}
+  {const lb=app.querySelector('#estLock');if(lb)lb.onclick=()=>{
+    if(estLocked(e)){e.lock=null;toast('Unlocked — this estimate follows the standards again');}
+    else{e.lock=estLockSnap();toast('Locked — these numbers stay as they are');}
+    pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();};}
   {const es=app.querySelector('#estEditStd');if(es)es.onclick=estStandardsSheet;const sr=app.querySelector('#estSetRates');if(sr)sr.onclick=estStandardsSheet;}
   app.querySelectorAll('#estBranchMode [data-bm]').forEach(b=>b.onclick=async()=>{e.branchMode=b.dataset.bm;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();});
   /* actual hours after the job, and whether this job tunes the multipliers */
@@ -5115,7 +5146,7 @@ function estTakeoff(e){const rows=[],byKind={},bySize={};let totL=0,totA=0;const
       totA+=A;   // drawing/estimate total = sum of each run's union area, so by-run / by-type / by-size all reconcile
       const t=byKind[k]||(byKind[k]={type:kl(k),lf:0,sf:0});t.lf+=L;t.sf+=A;});
     rs.forEach(r=>totL+=estRunLenFt(r,d));});
-  const s=estSettings(),hrs=[];EST_CATS.forEach(([c,l])=>{const h=estCatHours(e,c);if(h.lf!=null||h.sf!=null)hrs.push({cat:l,lf:h.lf,sf:h.sf,one:h.one,tuned:h.m.tunedJobs||0});});
+  const s=estLockS(e),hrs=[];EST_CATS.forEach(([c,l])=>{const h=estCatHours(e,c);if(h.lf!=null||h.sf!=null)hrs.push({cat:l,lf:h.lf,sf:h.sf,one:h.one,tuned:h.m.tunedJobs||0});});
   const ko=k=>EST_KINDS.findIndex(x=>x[0]===k);
   return {rows,sizes:Object.values(bySize).sort((a,b)=>ko(a.k)-ko(b.k)||b.win-a.win),kinds:EST_KINDS.map(([k])=>byKind[k]).filter(Boolean),totL,totA,doors:estDoorCount(e.id,s.lfPerDoor,F),branches:estBranchCount(e.id,F),hrs,actual:e.actual||{},filtered:!!F,grilles:estGrilleCount(e.id,F),tus:estTusOn(F)?estTuCount(e.id):0,tusAll:estTuCount(e.id),tusHeld:!estTusOn(F)&&estTuCount(e.id)>0};}
 function estTakeoffText(e){const t=estTakeoff(e),f1=x=>x==null?'—':(Math.round(x*10)/10).toLocaleString(),f0=x=>Math.round(x).toLocaleString();
@@ -5170,7 +5201,7 @@ function estTakeoffSheet(e){
         }</tbody></table><p class="cl-note" style="margin-top:10px">Widths are read off the drawing, rounded to the nearest half inch.</p>`
         :'<p class="cl-note">No widths read yet — these come from auto-measured runs.</p>';
     }else{
-      const s=estSettings();
+      const s=estLockS(e);
       const oneOn=s.oneNumber&&!sfOff&&t.hrs.some(h=>h.one!=null&&h.lf!=null&&h.sf!=null);
       tbl=t.hrs.length?`<table class="tkt"><thead><tr><th>Work</th>${oneOn?'<th class="n">Hours</th>':''}<th class="n">By lf</th>${sfOff?'':'<th class="n">By sf</th>'}<th class="n">Actual</th></tr></thead><tbody>${
         t.hrs.map(h=>{const c=(EST_CATS.find(x=>x[1]===h.cat)||[''])[0],act=+t.actual[c];
@@ -5358,13 +5389,8 @@ async function estExportDrawings(e,btn){
       for(const col in areaByCol)pg.drawSvgPath(areaByCol[col],{x:0,y:ph,scale:S,color:hex(col),opacity:0.3});
       strokes.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:s.w,borderOpacity:0.3,borderLineCap:LineCapStyle.Butt}));
       marks.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:2.6,borderOpacity:0.95,borderLineCap:LineCapStyle.Round}));
-      estGrilleList(d).forEach(g=>{const poly=estGrillePoly(d,g);if(!poly||poly.length<6)return;
-        const col=(DUCT_KINDS[g.k]||{}).color||'#e11d48';let box='';
-        for(let i=0;i<poly.length;i+=2)box+=(i?'L':'M')+P(poly[i],poly[i+1]);box+='Z ';
-        pg.drawSvgPath(box,{x:0,y:ph,scale:S,color:hex(col),opacity:0.28,borderColor:hex(col),borderWidth:1.6,borderOpacity:0.95});});
-      estTuList(d).forEach(pt=>{const r0=0.005;
-        const box=`M${P(pt[0]-r0,pt[1]-r0)}L${P(pt[0]+r0,pt[1]-r0)}L${P(pt[0]+r0,pt[1]+r0)}L${P(pt[0]-r0,pt[1]+r0)}Z `;
-        pg.drawSvgPath(box,{x:0,y:ph,scale:S,color:hex('#0ea5e9'),opacity:0.25,borderColor:hex('#0369a1'),borderWidth:1.6,borderOpacity:0.95});});
+      /* Grilles and TU boxes are counted, not drawn: their shapes sat on top of the plan's own grille
+         symbols and buried the sheet. The counts still carry on the cover and in the takeoff. */
     }
     const bytesOut=await out.save();
     const fname=((e.number||'estimate')+' '+(e.name||'')).trim().replace(/[\\/:*?"<>|]+/g,'-')+' — bid.pdf';
@@ -5494,6 +5520,7 @@ function parseFeet(s){ s=String(s||'').trim().toLowerCase().replace(/[’']/g,"'
 
 let EVW=null; // active estimate measure controller
 function viewEstMeasure(app){
+  const estS=()=>estLockS(estFind(d&&d.estId));   // the drawing's estimate may be locked to older standards
   const d=estDrawFind(S.estDrawId);if(!d){S.route=['jobs','estimates','estimate'];return render();}
   const e=estFind(d.estId)||{};
   const asp=(d.h||900)/(d.w||1200), VB=1000*asp;
@@ -5616,7 +5643,7 @@ function viewEstMeasure(app){
     estTuList(d).forEach(pt=>{const [x,y]=toPx(pt[0],pt[1]),r0=dotR()*1.7;
       h+=`<rect x="${(x-r0).toFixed(1)}" y="${(y-r0).toFixed(1)}" width="${(2*r0).toFixed(1)}" height="${(2*r0).toFixed(1)}" rx="${(r0*0.28).toFixed(1)}" fill="#0ea5e9" fill-opacity="0.22" stroke="#0369a1" stroke-width="2" vector-effect="non-scaling-stroke"/>`
        +`<path d="M${(x-r0*0.45).toFixed(1)},${y.toFixed(1)}L${(x-r0*0.08).toFixed(1)},${(y+r0*0.4).toFixed(1)}L${(x+r0*0.5).toFixed(1)},${(y-r0*0.42).toFixed(1)}" fill="none" stroke="#0369a1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;});
-    if(mode==='doors'){const per=estSettings().lfPerDoor,r0=dotR()*1.5;
+    if(mode==='doors'){const per=estS().lfPerDoor,r0=dotR()*1.5;
       estDoorsOf(d,per).forEach(o=>{const [x,y]=toPx(o.p[0],o.p[1]);
         h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r0.toFixed(2)}" fill="#f59e0b" fill-opacity="0.9" stroke="#1f2937" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;});}
     if(mode==='grille'&&grilleStep==='size'&&grilleTmp.length){   // every corner stays put as it is tapped
@@ -5663,13 +5690,13 @@ function viewEstMeasure(app){
         <div class="drawbar"><button class="btn block" id="eFill"${d.cal?'':' disabled style="opacity:.5"'}>${I.fill} Fill</button>
         <button class="btn block" id="eGrille">${I.grid||I.plus} Grilles${ng?' <span class="ct">'+ng+'</span>':''}</button>
         <button class="btn block" id="eTu">${I.check} TU${nt?' <span class="ct">'+nt+'</span>':''}</button>
-        <button class="btn block" id="eDoors"${d.cal&&estSettings().lfPerDoor>0?'':' disabled style="opacity:.5"'}>${I.door||I.plan} Doors${d.cal&&estSettings().lfPerDoor>0?' <span class="ct">'+estDoorsOf(d,estSettings().lfPerDoor).length+'</span>':''}</button></div>`;
+        <button class="btn block" id="eDoors"${d.cal&&estS().lfPerDoor>0?'':' disabled style="opacity:.5"'}>${I.door||I.plan} Doors${d.cal&&estS().lfPerDoor>0?' <span class="ct">'+estDoorsOf(d,estS().lfPerDoor).length+'</span>':''}</button></div>`;
       vbar.querySelector('#eCal').onclick=scaleSheet;
       vbar.querySelector('#eRun').onclick=()=>{if(!d.cal){toast('Set the scale first');return;}startRun();};
       vbar.querySelector('#eFill').onclick=()=>{if(!d.cal){toast('Set the scale first');return;}startFill();};
       vbar.querySelector('#eGrille').onclick=()=>startGrille('grille');
       vbar.querySelector('#eTu').onclick=()=>startGrille('tu');
-      vbar.querySelector('#eDoors').onclick=()=>{if(!(estSettings().lfPerDoor>0)){toast('Set “access door every ___ feet” in Standards first');return;}
+      vbar.querySelector('#eDoors').onclick=()=>{if(!(estS().lfPerDoor>0)){toast('Set “access door every ___ feet” in Standards first');return;}
         if(!d.cal){toast('Set the scale first');return;}mode='doors';refresh();};
     }else if(mode==='cal'){
       hint.innerHTML=`${I.ruler}<span>Tap the two ends of a known length (${2-Math.floor(temp.length/2)} left)</span>`;
@@ -5720,7 +5747,7 @@ function viewEstMeasure(app){
       vbar.querySelector('#efCancel').onclick=()=>editCancel();
       vbar.querySelector('#efDone').onclick=()=>editDone();
     }else if(mode==='doors'){
-      const per=estSettings().lfPerDoor,n=estDoorsOf(d,per).length,ed=(d.doorSkip||[]).length+(d.doorAdd||[]).length;
+      const per=estS().lfPerDoor,n=estDoorsOf(d,per).length,ed=(d.doorSkip||[]).length+(d.doorAdd||[]).length;
       hint.innerHTML=`${I.door||I.plan}<span><b>${n}</b> doors · every ${ft1(per)} ft</span>`;
       vbar.innerHTML=`<div class="estrun"><div class="drawbar">
         <button class="btn block" id="eDrReset"${ed?'':' disabled style="opacity:.5"'}>${I.undo} Reset</button>
@@ -5829,7 +5856,7 @@ function viewEstMeasure(app){
     saveGrilleSoon();refresh();}
   function doorTap(cx,cy){
     const {nx,ny}=toNorm(cx,cy);if(nx<0||nx>1||ny<0||ny>1){toast('Tap on the drawing');return;}
-    const per=estSettings().lfPerDoor,list=estDoorsOf(d,per);
+    const per=estS().lfPerDoor,list=estDoorsOf(d,per);
     const [tx0,ty0]=toPx(nx,ny);let hit=null,best=Math.max(14,dotR()*2.6);   // a finger's width, measured on screen
     list.forEach(o=>{const [x,y]=toPx(o.p[0],o.p[1]),r=Math.hypot(x-tx0,y-ty0);if(r<best){best=r;hit=o;}});
     if(hit){
@@ -6612,7 +6639,18 @@ async function makeExportPdf(PDFLib,{job,company,plans,logoPng,content}){
         const wdg=btn.acroField.getWidgets()[0];
         wdg.dict.set(PDFName.of('A'),out.context.obj({Type:PDFName.of('Action'),S:PDFName.of('GoTo'),D:[planPage.ref,PDFName.of('Fit')]}));
         wdg.dict.set(PDFName.of('F'),PDFNumber.of(0));   // Print flag clear -> visible on screen, omitted from print
-      }catch(e){console.warn('back button',e);}}
+      }catch(e){console.warn('back button',e);}
+      /* A form button's action is only followed by full PDF readers. Outlook's preview pane (and most
+         in-browser and mail viewers) run the plain Link annotations and nothing else — so the same jump
+         is laid over the chip as a Link, which every reader understands. */
+      try{const ctx=out.context,
+        lnk=ctx.register(ctx.obj({Type:PDFName.of('Annot'),Subtype:PDFName.of('Link'),
+          Rect:[bx,by,bx+bw2,by+bh2],Border:[0,0,0],F:PDFNumber.of(4),
+          A:{Type:PDFName.of('Action'),S:PDFName.of('GoTo'),D:[planPage.ref,PDFName.of('Fit')]}}));
+        let arr=pg.node.lookup(PDFName.of('Annots'));
+        if(!arr||typeof arr.push!=='function'){arr=ctx.obj([]);pg.node.set(PDFName.of('Annots'),arr);}
+        arr.push(lnk);
+      }catch(e){console.warn('back link',e);}}
     const VX=140;   // value column (wide enough for the "Recommended re-visit" label)
     const row=(k,v,vcol)=>{const lines=wrap(v,helvB,11,W-M-VX-30);pg.drawText(k,{x:M,y,size:10,font:helv,color:MUT});
       lines.forEach((ln,i)=>pg.drawText(ln,{x:M+VX,y:y-i*14,size:11,font:helvB,color:vcol||INK}));y-=Math.max(20,14*lines.length+6);};
