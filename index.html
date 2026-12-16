@@ -1006,7 +1006,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261216-2015';
+const BUILD='20261216-2055';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -1720,11 +1720,13 @@ function viewJob(app){
 function jobMenu(j){
   const body=document.createElement('div');body.className='actionlist';
   const edit=mkAction(I.edit,'Edit job details');
+  const nrep=mkAction(I.plus,'New report without a plan');   // for an area this job has no drawing of
   const fin=mkAction(I.check,j.finished?'Move back to active jobs':'Mark job finished');
   const del=mkAction(I.trash,'Delete job','danger');
-  body.append(edit,fin,mkDiv(),del);
+  body.append(edit,nrep,fin,mkDiv(),del);
   const ctl=sheetShell({title:'Job options',bodyNode:body});
   edit.onclick=()=>{ctl.close();jobForm(j);};
+  nrep.onclick=()=>{ctl.close();newJobReport(j.id);};
   fin.onclick=async()=>{ctl.close();j.finished=!j.finished;if(j.finished)j.finishedAt=now();else delete j.finishedAt;
     await pPut('jobs',j).catch(()=>toast('Not saved — check connection'));render();toast(j.finished?'Job finished — it moves to Finished jobs on the home screen':'Back in active jobs');};
   del.onclick=async()=>{ctl.close();
