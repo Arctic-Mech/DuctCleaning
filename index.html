@@ -1006,7 +1006,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261216-2055';
+const BUILD='20261216-2116';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -1092,11 +1092,46 @@ function renumberMarkers(jobId,kind){
     .forEach((m,i)=>{if(m.num!==i+1){m.num=i+1;pPut('markers',m).catch(()=>{});}});
 }
 function renumberAllMarkers(jobId){Object.keys(MK).forEach(k=>renumberMarkers(jobId,k));}
-// Reports are numbered across the WHOLE job (one sequence per job, not per drawing). Keep them gap-free,
-// ordered by when they were created so a number never jumps around after a delete.
+// Reports are numbered across the WHOLE job (one sequence per job, not per drawing). Keep them gap-free
+// in the order they already carry, so a delete closes the gap without shuffling anything else — an export
+// may have put them in plan / walking order, and that order has to survive.
 function renumberReports(jobId){
-  S.reports.filter(r=>r.jobId===jobId).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)||(a.num||0)-(b.num||0))
+  S.reports.filter(r=>r.jobId===jobId).sort((a,b)=>(a.num||0)-(b.num||0)||(a.createdAt||0)-(b.createdAt||0))
     .forEach((r,i)=>{if(r.num!==i+1){r.num=i+1;pPut('reports',r).catch(()=>{});}});
+}
+/* Exporting tidies the numbers so the PDF reads straight through: every report on a plan runs
+   consecutively with that plan, and inside a plan the order walks pin to nearest pin, so two reports
+   that sit together on the drawing get numbers that sit together. Reports on no plan come last.
+   Only an export rewrites numbers — never while you're placing pins in the field. */
+function reportTourOrder(reps,d){
+  const n=reps.length;if(n<2)return reps.slice();
+  const W=(d&&d.w)||1,H=(d&&d.h)||1;   // the sheet isn't square: measure the walk in sheet units, not 0-1
+  const P=reps.map(r=>[(r.nx||0)*W,(r.ny||0)*H]);
+  const dist=(i,k)=>Math.hypot(P[i][0]-P[k][0],P[i][1]-P[k][1]);
+  let start=0;for(let i=1;i<n;i++)if(P[i][0]+P[i][1]<P[start][0]+P[start][1])start=i;   // begin at the top-left pin
+  const seen=new Array(n).fill(false),ord=[start];seen[start]=true;
+  for(let k=1;k<n;k++){let bi=-1,bd=Infinity;const cur=ord[ord.length-1];
+    for(let i=0;i<n;i++){if(seen[i])continue;const dd=dist(cur,i);if(dd<bd){bd=dd;bi=i;}}
+    seen[bi]=true;ord.push(bi);}
+  for(let pass=0;pass<40;pass++){let gain=false;   // 2-opt: unpick the long crossings a nearest-pin walk leaves
+    for(let i=0;i+2<ord.length;i++)for(let k=i+2;k<ord.length;k++){
+      const a=ord[i],bq=ord[i+1],c=ord[k],e=k+1<ord.length?ord[k+1]:-1;
+      const before=dist(a,bq)+(e>=0?dist(c,e):0),after=dist(a,c)+(e>=0?dist(bq,e):0);
+      if(after<before-1e-9){const seg=ord.slice(i+1,k+1).reverse();ord.splice(i+1,k-i,...seg);gain=true;}}
+    if(!gain)break;}
+  return ord.map(i=>reps[i]);
+}
+function reportExportOrder(jobId){
+  const out=[];
+  jobDrawings(jobId).forEach(d=>{const reps=drawReports(d.id);if(reps.length)out.push(...reportTourOrder(reps,d));});
+  out.push(...S.reports.filter(r=>r.jobId===jobId&&!r.drawId).sort((a,b)=>(a.num||0)-(b.num||0)||(a.createdAt||0)-(b.createdAt||0)));
+  return out;
+}
+// renumber in memory and hand back both the docs that moved and a way to put them back if the export dies
+function applyReportOrder(jobId){
+  const ord=reportExportOrder(jobId),was=ord.map(r=>r.num),changed=[];
+  ord.forEach((r,i)=>{if(r.num!==i+1){r.num=i+1;changed.push(r);}});
+  return {changed,revert:()=>ord.forEach((r,i)=>{r.num=was[i];})};
 }
 // one-time: existing jobs were numbered per drawing (so two plans could both have a #1). Renumber each
 // job into a single 1..N sequence by creation order; skip jobs that are already clean.
@@ -6561,9 +6596,9 @@ function expMkSel(){const d={exhaust:true,access:true,note:true,draw:true};
       if(!Object.values(d).some(Boolean))return {exhaust:true,access:true,note:true,draw:true};}}catch(e){}
   return d;}
 const EXP_BANNER={
-  reports:'Creates one <b>interactive PDF</b>: each plan is a full-resolution page with numbered pins, and <b>tapping a pin jumps to that report</b> — just like Fieldwire. Then save it to Files or send it.',
+  reports:'Creates one <b>interactive PDF</b>: each plan is a full-resolution page with numbered pins, and <b>tapping a pin jumps to that report</b> — just like Fieldwire. Then save it to Files or send it. Reports are <b>renumbered to match the plans</b>, so each plan\u2019s run consecutively and neighbours on the drawing get neighbouring numbers.',
   markups:'Each plan is a full-resolution page showing your <b>exhaust, cleaning-access and note tags and freehand drawings</b>. No report pins or report pages.',
-  both:'Each plan is a full-resolution page with <b>numbered report pins</b> (tap to jump to the report) <b>and your markups</b> drawn on top. Report pages follow.',
+  both:'Each plan is a full-resolution page with <b>numbered report pins</b> (tap to jump to the report) <b>and your markups</b> drawn on top. Report pages follow, <b>renumbered to match the plans</b>.',
 };
 
 async function exportInteractivePdf(j,btn,status,mode,planIds,mkTypes){
@@ -6575,9 +6610,12 @@ async function exportInteractivePdf(j,btn,status,mode,planIds,mkTypes){
   btn.disabled=true;const reset=()=>{btn.disabled=false;btn.innerHTML=dlLabel;};
   const set=t=>{btn.textContent=t;if(status)status.textContent=t;};
   set('Loading plans…');
+  let ren=null;
   try{
     let draws=jobDrawings(j.id);
     if(planIds&&planIds.length)draws=draws.filter(d=>planIds.includes(d.id));
+    // numbers follow the plans from here on, so everything built below picks up the tidied order
+    if(content.reports)ren=applyReportOrder(j.id);
     const loose=content.reports?jobReports(j.id).filter(r=>!r.drawId&&!r.draft).sort((a,b)=>(a.num||0)-(b.num||0)):[];
     if(!draws.length&&!loose.length){toast(content.reports?'Add a plan or a report first':'Add a plan first');reset();return;}
     // photos only needed for report pages
@@ -6610,6 +6648,10 @@ async function exportInteractivePdf(j,btn,status,mode,planIds,mkTypes){
       before:(r.before||[]).map(id=>photoBytes[id]).filter(Boolean),
       after:(r.after||[]).map(id=>photoBytes[id]).filter(Boolean)}));
     const bytes=await makeExportPdf(PDFLib,{job:j,company:COMPANY,plans,looseReports,logoPng,content});
+    if(ren&&ren.changed.length){   // the PDF is built: the new numbers are what was sent out, so they stick
+      for(const r of ren.changed)pPut('reports',r).catch(()=>toast('Numbering not saved — check connection'));
+      toast(ren.changed.length+' report'+(ren.changed.length>1?'s':'')+' renumbered to match the plans');}
+    ren=null;
     const tag=mode==='markups'?' markups':mode==='both'?' full':'';
     const fname=(j.name+' '+j.number).replace(/[^\w .\-]+/g,'').trim()+tag+' — Arctic.pdf';
     set('');reset();
@@ -6627,6 +6669,7 @@ async function exportInteractivePdf(j,btn,status,mode,planIds,mkTypes){
       dl.onclick=()=>{ctl.close();download();};
     }else download();
   }catch(e){
+    if(ren)ren.revert();   // nothing went out, so nothing gets renamed
     console.error(e);set('');reset();toast('Export failed — try again');
   }
 }
