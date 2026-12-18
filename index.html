@@ -478,7 +478,95 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
 .ins-range b{color:var(--fg);font-variant-numeric:tabular-nums}
 .est-add2{display:none;align-items:center;gap:6px}.est-add2 svg{width:16px;height:16px}
 /* desktop estimating: the totals stay in view on the right while the job is built up on the left */
+/* ---------- desktop takeoff workspace ---------- */
+.tk-ribbon,.tk-side,.tk-status{display:none}
+.dt .dtl{display:none}
 @media (min-width:1100px){
+  #app:has(#tkRib){--tk-rib:62px;--tk-l:212px;--tk-r:360px;--tk-sb:28px;--tk-ch:var(--surface-2);--tk-ch2:var(--surface);--tk-hl:color-mix(in srgb,var(--fg) 8%,transparent);--tk-tx:var(--fg);--tk-mu:var(--muted)}
+  #app:has(#tkRib) .tk-ribbon{display:flex;position:fixed;left:0;right:0;top:calc(var(--bar-h) + var(--safe-top));height:var(--tk-rib);z-index:40;
+    background:var(--tk-ch2);border-bottom:1px solid var(--line);padding:0 8px;gap:0;align-items:stretch;overflow-x:auto;color:var(--tk-tx)}
+  .tk-grp{display:flex;flex-direction:column;justify-content:space-between;padding:5px 10px 3px;border-right:1px solid var(--line)}
+  .tk-grp:last-child{border-right:0}
+  .tk-row{display:flex;gap:2px;align-items:center;flex:1}
+  .tk-gl{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--tk-mu);text-align:center;white-space:nowrap}
+  .tk-tool{appearance:none;border:1px solid transparent;background:none;color:var(--tk-tx);border-radius:6px;min-width:52px;height:44px;padding:3px 7px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 11px/1.1 var(--font-body);cursor:pointer;white-space:nowrap}
+  .tk-tool svg{width:19px;height:19px}
+  .tk-tool.sm{min-width:48px}
+  .tk-tool:hover:not(:disabled){background:var(--tk-hl)}
+  .tk-tool.on{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--fg)}
+  .tk-tool:disabled{opacity:.4;cursor:default}
+  .tk-kinds{display:grid;grid-template-columns:repeat(2,auto);gap:3px 4px;flex:1;align-content:center;padding-bottom:2px}
+  .tk-kinds button,.tk-seg button{appearance:none;border:1px solid var(--line);background:none;color:var(--tk-tx);border-radius:4px;padding:1px 8px;font:600 10.5px/1.45 var(--font-body);display:flex;align-items:center;gap:5px;cursor:pointer}
+  .tk-kinds button i{width:9px;height:9px;border-radius:2px;background:var(--kc)}
+  .tk-kinds button.on{border-color:var(--kc);background:color-mix(in srgb,var(--kc) 20%,transparent);color:var(--fg)}
+  .tk-seg{gap:0}.tk-seg button{border-radius:0;padding:6px 12px}.tk-seg button:first-child{border-radius:5px 0 0 5px}.tk-seg button:last-child{border-radius:0 5px 5px 0;border-left:0}
+  .tk-seg button.on{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+  #app:has(#tkRib) .viewer-wrap{top:calc(var(--bar-h) + var(--safe-top) + var(--tk-rib));left:var(--tk-l);right:var(--tk-r);bottom:var(--tk-sb)}
+  #app:has(#tkRib) .tk-side{display:flex;flex-direction:column;position:fixed;top:calc(var(--bar-h) + var(--safe-top) + var(--tk-rib));bottom:var(--tk-sb);z-index:30;background:var(--tk-ch);color:var(--tk-tx)}
+  .tk-sheets{left:0;width:var(--tk-l);border-right:1px solid var(--line)}
+  .tk-marks{right:0;width:var(--tk-r);border-left:1px solid var(--line)}
+  .tk-ph{display:flex;align-items:baseline;justify-content:space-between;padding:9px 12px 8px;border-bottom:1px solid var(--line);font-size:12px;text-transform:uppercase;letter-spacing:.07em}
+  .tk-ph span{color:var(--tk-mu);font-size:11px;letter-spacing:0;text-transform:none}
+  .tk-list{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+  .tk-sheet{appearance:none;border:1px solid var(--line);background:var(--tk-ch2);color:var(--tk-tx);border-radius:6px;padding:6px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+  .tk-sheet:hover{border-color:var(--tk-mu)}
+  .tk-sheet.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .tk-thumb{display:block;background:#fff;border-radius:3px;overflow:hidden;aspect-ratio:4/3}
+  .tk-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+  .tk-sn{font-size:12px;font-weight:600;display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .tk-si{font:600 10px var(--font-mono);color:var(--tk-mu);border:1px solid var(--line);border-radius:3px;padding:0 4px;flex:none}
+  .tk-sm{font:11px var(--font-mono);color:var(--tk-mu)}
+  .tk-filt{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .tk-filt button{appearance:none;border:1px solid var(--line);background:none;color:var(--tk-mu);border-radius:4px;padding:2px 8px;font:600 11px/1.5 var(--font-body);display:flex;align-items:center;gap:5px;cursor:pointer}
+  .tk-filt button i{width:9px;height:9px;border-radius:2px;opacity:.35}
+  .tk-filt button.on{color:var(--tk-tx)}.tk-filt button.on i{opacity:1}
+  .tk-tblw{flex:1;overflow:auto}
+  .tk-tbl{width:100%;border-collapse:collapse;font-size:12px}
+  .tk-tbl th{position:sticky;top:0;background:var(--tk-ch);text-align:left;font-weight:600;color:var(--tk-mu);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;padding:6px 6px;border-bottom:1px solid var(--line);z-index:1}
+  .tk-tbl td{padding:5px 6px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);vertical-align:middle}
+  .tk-tbl td:first-child,.tk-tbl th:first-child{width:14px;padding-left:10px;padding-right:0}
+  .tk-tbl .num{text-align:right;font-family:var(--font-mono);font-size:11.5px;white-space:nowrap}
+  .tk-tbl tr:last-child td{border-bottom:0}
+  .tk-mr{cursor:pointer}.tk-mr:hover td{background:var(--tk-hl)}
+  .tk-mr.sel td{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+  .tk-mr.off{opacity:.38}
+  .tk-mr.sub td{color:var(--tk-mu);font-size:11.5px}.tk-mr.sub .tk-subj{padding-left:16px}
+  .tk-subj b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+  .tk-subj small{color:var(--tk-mu);font-size:10.5px}
+  .tk-tw{appearance:none;border:0;background:none;padding:0 2px;color:var(--accent);font-size:10.5px;font-family:var(--font-body)}
+  .tk-dot{display:block;width:10px;height:10px;border-radius:50%}.tk-dot.sq{border-radius:2px}
+  .tk-empty{color:var(--tk-mu);padding:14px 6px!important;line-height:1.45}
+  .tk-cnt{margin-top:6px;border-top:1px solid var(--line)}
+  .tk-foot{border-top:1px solid var(--line);padding:6px 10px 8px;background:var(--tk-ch2)}
+  .tk-fr{display:grid;grid-template-columns:14px 1fr auto auto;gap:4px 10px;align-items:center;font-size:12px;padding:2px 0}
+  .tk-fr b{font:600 11.5px var(--font-mono);text-align:right;min-width:62px}
+  .tk-fr.tk-ft{grid-template-columns:1fr auto auto;border-top:1px solid var(--line);margin-top:4px;padding-top:6px;font-weight:600}
+  #app:has(#tkRib) .tk-status{display:flex;position:fixed;left:0;right:0;bottom:0;height:var(--tk-sb);z-index:45;background:var(--tk-ch2);border-top:1px solid var(--line);
+    align-items:stretch;font-size:11.5px;font-family:var(--font-mono);color:var(--tk-mu)}
+  .tk-sb{appearance:none;border:0;border-right:1px solid var(--line);background:none;color:inherit;font:inherit;padding:0 12px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  button.tk-sb{cursor:pointer}button.tk-sb:hover{background:var(--tk-hl);color:var(--tk-tx)}
+  .tk-sb svg{width:14px;height:14px}.tk-sb b{color:var(--tk-tx);font-weight:600}
+  .tk-tg{font-weight:700;letter-spacing:.06em;font-size:10.5px}.tk-tg.on{color:var(--accent)}
+  .tk-live:empty{display:none}.tk-live{color:var(--tk-tx)}
+  .tk-grow{flex:1}
+  .tk-zm{display:flex;align-items:center;border-left:1px solid var(--line)}
+  .tk-zm button{appearance:none;border:0;background:none;color:var(--tk-tx);font:600 13px var(--font-body);padding:0 10px;height:100%;cursor:pointer}.tk-zm button:hover{background:var(--tk-hl)}
+  .tk-zm span{min-width:52px;text-align:center;color:var(--tk-tx)}
+  .tk-rub{stroke-width:calc(1.6 * var(--u,1));stroke-dasharray:calc(6 * var(--u,1)) calc(4 * var(--u,1));fill:none;pointer-events:none;opacity:.9}
+  /* the phone chrome gives way to the panels */
+  #app:has(#tkRib) .topbar .pager,#app:has(#tkRib) .zoomcol.evzoom,#app:has(#tkRib) #evTot,#app:has(#tkRib) #evLegend,#app:has(#tkRib) #evUndo,#app:has(#tkRib) #evCalT{display:none!important}
+  #app:has(#tkRib) #evbar{left:var(--tk-l);right:var(--tk-r);bottom:var(--tk-sb);padding:8px 12px;background:var(--tk-ch2);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.18)}
+  #app:has(#tkRib) #evbar.tk-idle{display:none}
+  #app:has(#tkRib) #evbar .estrun>.estkinds:not(#eGrKind),#app:has(#tkRib) #evbar #eStraight,#app:has(#tkRib) #evbar #eTie,#app:has(#tkRib) #evbar .estscope{display:none}
+  #app:has(#tkRib) #evbar .estrun{max-width:900px;margin:0 auto;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+  #app:has(#tkRib) #evbar .estrun>.seg{flex:none;width:auto;max-width:none!important;margin:0}
+  #app:has(#tkRib) #evbar .seg button{padding:6px 12px;min-height:36px;font-size:13px;flex-direction:row!important;gap:6px;display:inline-flex;align-items:center;justify-content:center}
+  #app:has(#tkRib) #evbar .seg button svg{width:16px;height:16px}
+  #app:has(#tkRib) #evbar .estrun>.drawbar{flex:1;min-width:300px;margin:0}
+  #app:has(#tkRib) #evbar .dt .dtl{display:inline;font-size:12.5px;font-weight:600;margin-left:6px}
+  #app:has(#tkRib) #evbar .dt:has(.dtl){width:auto;padding:0 12px;flex-direction:row!important;display:inline-flex;align-items:center}
+  #app:has(#tkRib) #evbar .btn{min-height:38px;padding:8px 14px;font-size:14px}
   .content.est-page{padding-left:max(28px,calc((100% - 1240px)/2));padding-right:max(28px,calc((100% - 1240px)/2));padding-bottom:48px}
   .est-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,430px);gap:22px;align-items:start}
   .est-main{grid-column:1;grid-row:1;min-width:0}
@@ -1107,7 +1195,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612182118';
+const BUILD='202612182245';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3737,8 +3825,10 @@ function estSetCat(doc,c,m){doc.cats=Object.assign({},doc.cats||{});
   if(c==='clean'){doc.hrPerLf=m.hrPerLf;doc.hrPerSf=m.hrPerSf;doc.hrPerBranch=m.hrPerBranch;doc.fMps=m.type.mps;doc.fLps=m.type.lps;doc.fRet=m.type.ret;doc.fExh=m.type.exh;doc.cats.clean={bands:m.bands.slice()};}
   else doc.cats[c]={hrPerLf:m.hrPerLf,hrPerSf:m.hrPerSf,hrPerBranch:m.hrPerBranch,type:Object.assign({},m.type),bands:m.bands.slice()};return doc;}
 // a run split into pieces with their own width: [{lf, sf, win (width in inches, nearest ½")}]
-function estRunParts(r,d){const rIn=w=>Math.round(w*24)/2;
-  if(r.widthMode==='fill')return [{lf:estRunLenFt(r,d),sf:estAreaFt(r,d),win:rIn(estFillWidthFt(r,d))}];
+function estRunParts(r,d){const rIn=w=>{const x=w*12,k=Math.round(x);return Math.abs(x-k)<=0.35?k:Math.round(x*2)/2;};   // duct is sized in whole inches: a reading within a hair of one is that size
+  if(r.widthMode==='fill'){const pr=!(r.center&&r.center.length)&&!estGroupTraced(r)&&!estCutInfo(r,d)&&!estAreaEdited(r)&&estFillSizes(r,d);
+    if(pr){const f=estFpp(d),A=estAreaFt(r,d),raw=pr.reduce((t,o)=>t+o.area,0)||1;return pr.map(o=>({lf:o.len*f,sf:A*o.area/raw,win:rIn(o.w*f)}));}
+    return [{lf:estRunLenFt(r,d),sf:estAreaFt(r,d),win:rIn(estFillWidthFt(r,d))}];}
   if(estAreaEdited(r)){const m=estRunParts(Object.assign({},r,{areaPoly:null,areaPolys:null,areaFrac:0,areaEmpty:false}),d),tot=m.reduce((t,p)=>t+p.sf,0),a=estAreaFt(r,d);
     if(tot>0)return m.map(p=>{const sf=p.sf*a/tot;return {lf:p.lf,sf,win:p.lf>0?rIn(sf/p.lf):p.win};});
     const L0=estLenFt(r.pts,d);return [{lf:L0,sf:a,win:rIn(L0>0?a/L0:0)}];}
@@ -4027,6 +4117,80 @@ function estFillGeom(r,d){const fp=r.fillPoly;if(!fp||fp.length<6)return {area:0
   const bm=estBandMetrics(P);let w=estBandWidth(P)||bm.W;
   if(w>0&&bm.A/w<2*w){const wi=estInscribedDiam(P);if(wi>0)w=wi;}   // short piece (e.g. a duct chunk): the largest inscribed circle is the duct width
   const g={key,area:bm.A,w,len:w>0?bm.A/w:bm.L};EST_GEOM.set(r,g);return g;}
+// Width profile of one fill piece: the duct width measured square to its centreline every few inches. A piece that
+// holds two or more sizes (a reducer or transition poured as one fill) comes back as one entry per size, each with the
+// centreline length it covers (a transition is split halfway between its two sizes) — null when the piece is one size.
+function estFillProfile(r,d){const g=estFillGeom(r,d);if(!g.area)return null;if(g.prof!==undefined)return g.prof;g.prof=null;
+  const fp=r.fillPoly,W=d.w||1,H=d.h||1,P=[];for(let i=0;i<fp.length;i+=2)P.push([fp[i]*W,fp[i+1]*H]);
+  const w0=g.w;if(!(w0>0)||g.area/w0<2.5*w0)return null;
+  const C=[estBandCenterline(P,w0),estBandCenterline(P,w0,true)].filter(c=>c&&c.length>=2).sort((a,b)=>estPolyLen(b)-estPolyLen(a))[0];if(!C)return null;   // the true ends give the longest line
+  const n=P.length,ray=(ox,oy,nx,ny)=>{let best=Infinity;for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],ex=b[0]-a[0],ey=b[1]-a[1],den=nx*ey-ny*ex;if(Math.abs(den)<1e-12)continue;
+    const tt=((a[0]-ox)*ey-(a[1]-oy)*ex)/den,u=((a[0]-ox)*ny-(a[1]-oy)*nx)/den;if(tt>1e-6&&u>=0&&u<=1&&tt<best)best=tt;}return best;};
+  const cum=[0];for(let k=1;k<C.length;k++)cum.push(cum[k-1]+Math.hypot(C[k][0]-C[k-1][0],C[k][1]-C[k-1][1]));const L=cum[cum.length-1];if(!(L>0))return null;
+  const step=Math.max(w0*0.2,L/400),st=[];let k=1;
+  for(let t=step/2;t<L;t+=step){while(k<C.length-1&&cum[k]<t)k++;const a=C[k-1],b=C[k],sl=(cum[k]-cum[k-1])||1,u=(t-cum[k-1])/sl;
+    const x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u,tx=(b[0]-a[0])/sl,ty=(b[1]-a[1])/sl,w=ray(x,y,-ty,tx)+ray(x,y,ty,-tx);st.push({t,w:isFinite(w)?w:0});}
+  // runs of nearly-constant width
+  const grp=[];for(const o of st){const G=grp[grp.length-1];const tol=G?Math.max(0.035*G.m,1.2*(d.pw?W/d.pw:1)):0;
+    if(G&&o.w>0&&Math.abs(o.w-G.m)<=tol){G.s.push(o);const v=G.s.map(q=>q.w).sort((x,y)=>x-y);G.m=v[v.length>>1];}else grp.push({s:[o],m:o.w});}
+  let pl=grp.filter(G=>G.m>0&&G.s.length*step>=Math.max(1.5*G.m,0.12*L));
+  const mg=[];for(const G of pl){const q=mg[mg.length-1];if(q&&Math.abs(q.m-G.m)<=Math.max(0.08*Math.max(q.m,G.m),2*(d.pw?W/d.pw:1))){q.s=q.s.concat(G.s);const v=q.s.map(o=>o.w).sort((x,y)=>x-y);q.m=v[v.length>>1];}else mg.push({s:G.s.slice(),m:G.m});}
+  if(mg.length<2)return null;
+  const out=mg.map((G,i)=>{const a=i?(mg[i-1].s[mg[i-1].s.length-1].t+G.s[0].t)/2:0,b=i<mg.length-1?(G.s[G.s.length-1].t+mg[i+1].s[0].t)/2:L;return {len:b-a,w:G.m};});
+  const raw=out.reduce((t,o)=>t+o.len*o.w,0),kA=raw>0?g.area/raw:1;if(!(Math.abs(kA-1)<=0.05))return null;   // sizes × lengths must account for the piece's area
+  out.forEach(o=>o.area=o.len*o.w*kA);
+  g.prof=out;return out;}
+// A fill that runs into its branch taps (a main and its branches poured as one piece) is a tree, not a band:
+// one width and area ÷ width would undercount the branches' footage. Its centreline network comes from a fine
+// skeleton of the outline; each stretch between junctions gets its own exact width (chords square to it), each
+// open end gets back the half width the skeleton stops short by, and each branch is measured from the main's
+// wall (not its centre), the way it is taken off by hand. null when the piece is not a tree.
+function estFillTree(r,d){const g=estFillGeom(r,d);if(!g.area)return null;if(g.tree!==undefined)return g.tree;g.tree=null;
+  const fp=r.fillPoly,W=d.w||1,H=d.h||1,P=[];for(let i=0;i<fp.length;i+=2)P.push([fp[i]*W,fp[i+1]*H]);
+  const w0=g.w;if(!(w0>0)||g.area/w0<4*w0)return null;
+  let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const q of P){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
+  const cs=Math.max(w0/9,Math.max(x1-x0,y1-y0)/1400),PAD=2,gw=Math.ceil((x1-x0)/cs)+2*PAD+1,gh=Math.ceil((y1-y0)/cs)+2*PAD+1;if(gw*gh>4e6)return null;
+  const grid=new Uint8Array(gw*gh),n=P.length;
+  for(let gy=0;gy<gh;gy++){const y=y0+(gy-PAD+0.5)*cs,xs=[];
+    for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];if((a[1]>y)!==(b[1]>y))xs.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]));}
+    xs.sort((u,v)=>u-v);for(let k=0;k+1<xs.length;k+=2){const ga=Math.max(0,Math.ceil((xs[k]-x0)/cs+PAD-0.5)),gb=Math.min(gw-1,Math.floor((xs[k+1]-x0)/cs+PAD-0.5));for(let gx=ga;gx<=gb;gx++)grid[gy*gw+gx]=1;}}
+  estZhangSuen(grid,gw,gh);estPrune(grid,gw,gh,Math.max(4,1.3*w0/cs));
+  const {edges}=estSkelTrace(grid,gw,gh);if(edges.length<3)return null;
+  const toP=c=>[x0+(c[0]-PAD+0.5)*cs,y0+(c[1]-PAD+0.5)*cs];
+  // junction cells sit in small clusters: one node per cluster, and the stubs inside a cluster go
+  const ends=[];edges.forEach((e,i)=>{ends.push({i,s:0,c:e[0]});ends.push({i,s:1,c:e[e.length-1]});});
+  const par=ends.map((_,i)=>i),find=i=>par[i]===i?i:(par[i]=find(par[i]));
+  for(let a=0;a<ends.length;a++)for(let b=a+1;b<ends.length;b++)if(Math.hypot(ends[a].c[0]-ends[b].c[0],ends[a].c[1]-ends[b].c[1])<=3)par[find(a)]=find(b);
+  const cen={};ends.forEach((o,i)=>{const k=find(i),c=cen[k]||(cen[k]={x:0,y:0,n:0});c.x+=o.c[0];c.y+=o.c[1];c.n++;});
+  const E=[];edges.forEach((e,i)=>{const na=find(2*i),nb=find(2*i+1);const pts=estSimplify(e.map(toP),cs*0.9);
+    if(cen[na].n>1)pts[0]=toP([cen[na].x/cen[na].n,cen[na].y/cen[na].n]);if(cen[nb].n>1)pts[pts.length-1]=toP([cen[nb].x/cen[nb].n,cen[nb].y/cen[nb].n]);   // ends meet at the junction's centre: no length lost in its knot
+    const L=estPolyLen(pts);if(na===nb&&L<2*w0)return;E.push({pts,L,na,nb});});
+  const nodeEdges={};E.forEach((e,k)=>{(nodeEdges[e.na]=nodeEdges[e.na]||[]).push({k,s:0});(nodeEdges[e.nb]=nodeEdges[e.nb]||[]).push({k,s:1});});
+  const leaves=Object.values(nodeEdges).filter(a=>a.length===1).length;if(leaves<3)return null;
+  // exact width of each stretch: chords square to it through its middle
+  const ray=(ox,oy,nx,ny)=>{let best=Infinity;for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],ex=b[0]-a[0],ey=b[1]-a[1],den=nx*ey-ny*ex;if(Math.abs(den)<1e-12)continue;
+    const tt=((a[0]-ox)*ey-(a[1]-oy)*ex)/den,u=((a[0]-ox)*ny-(a[1]-oy)*nx)/den;if(tt>1e-6&&u>=0&&u<=1&&tt<best)best=tt;}return best;};
+  const at=(pts,t)=>{let acc=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(acc+l>=t||i===pts.length-1){const u=l>0?Math.max(0,Math.min(1,(t-acc)/l)):0;
+    return {x:pts[i-1][0]+(pts[i][0]-pts[i-1][0])*u,y:pts[i-1][1]+(pts[i][1]-pts[i-1][1])*u,tx:(pts[i][0]-pts[i-1][0])/(l||1),ty:(pts[i][1]-pts[i-1][1])/(l||1)};}acc+=l;}return null;};
+  E.forEach(e=>{const ws=[];for(let k=1;k<=7;k++){const o=at(e.pts,e.L*(0.15+0.7*k/8));if(!o)continue;const w=ray(o.x,o.y,-o.ty,o.tx)+ray(o.x,o.y,o.ty,-o.tx);if(isFinite(w))ws.push(w);}
+    ws.sort((a,b)=>a-b);e.w=ws.length?ws[ws.length>>1]:w0;e.len=e.L;});
+  // open ends: the skeleton stops half a width short of the duct's end
+  // open ends: the skeleton stops short of the duct's end, so measure on from its tip to the end wall itself
+  for(const k in nodeEdges){const a=nodeEdges[k];if(a.length!==1)continue;const o=a[0],e=E[o.k],pts=o.s?e.pts:e.pts.slice().reverse(),tip=pts[pts.length-1];
+    const q=at(pts,Math.max(0,e.L-Math.min(e.L,e.w)));let ext=e.w/2;
+    if(q){const dx=tip[0]-q.x,dy=tip[1]-q.y,l=Math.hypot(dx,dy);if(l>0){const t=ray(tip[0],tip[1],dx/l,dy/l);if(isFinite(t)&&t<=1.5*e.w)ext=t;}}
+    e.len+=ext;}
+  // junctions: the two stretches that line up run through; any other is a branch, measured from the main's wall
+  for(const k in nodeEdges){const a=nodeEdges[k];if(a.length<3)continue;
+    const dir=o=>{const e=E[o.k],pts=o.s?e.pts.slice().reverse():e.pts,q=at(pts,Math.min(e.L,1.5*e.w));return q?[q.x-pts[0][0],q.y-pts[0][1]]:[0,0];};
+    const D=a.map(dir).map(v=>{const l=Math.hypot(v[0],v[1])||1;return [v[0]/l,v[1]/l];});
+    let bi=0,bj=1,bd=2;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const dd=D[i][0]*D[j][0]+D[i][1]*D[j][1];if(dd<bd){bd=dd;bi=i;bj=j;}}
+    const wm=(E[a[bi].k].w+E[a[bj].k].w)/2;a.forEach((o,i)=>{if(i!==bi&&i!==bj)E[o.k].len=Math.max(0,E[o.k].len-wm/2);});}
+  const out=E.filter(e=>e.len>0.25*e.w).map(e=>({len:e.len,w:e.w}));
+  const raw=out.reduce((t,o)=>t+o.len*o.w,0),kA=raw>0?g.area/raw:0;if(!(Math.abs(kA-1)<=0.12))return null;   // the network must account for the outline's area
+  out.forEach(o=>o.area=o.len*o.w*kA);g.tree=out;return out;}
+// one size list for a fill piece: its reducer profile, or its branch network
+function estFillSizes(r,d){return estFillProfile(r,d)||estFillTree(r,d);}
 // does another fill in this run carry a traced (manual) line? then that line is the run's LF
 function estGroupTraced(r){const g=estGroupOf(r);return S.estruns.some(x=>x!==r&&x.widthMode==='fill'&&estGroupOf(x)===g&&x.center&&x.center.length);}
 // a run's linear footage: drawn length for runs; for fills, the traced line if there is one,
@@ -4086,7 +4250,7 @@ function estPtSegDist(P,x,y){let m=Infinity;for(let j=0;j<P.length;j++){const a=
   let t=((x-a[0])*ex+(y-a[1])*ey)/l2;t=t<0?0:t>1?1:t;const dx=x-a[0]-ex*t,dy=y-a[1]-ey*t,dd=dx*dx+dy*dy;if(dd<m)m=dd;}return Math.sqrt(m);}
 // a fill piece's duct width (plan px): the cut-cluster width for a chunk, else its own
 function estPieceW(r,d){const ci=estCutInfo(r,d);return ci&&ci.w>0?ci.w:estFillGeom(r,d).w;}
-function estFillPieceLen(r,d){const g=estFillGeom(r,d),w=estPieceW(r,d);return w>0?g.area/w:g.len;}
+function estFillPieceLen(r,d){const g=estFillGeom(r,d);if(!estCutInfo(r,d)){const pr=estFillSizes(r,d);if(pr)return pr.reduce((t,o)=>t+o.len,0);}const w=estPieceW(r,d);return w>0?g.area/w:g.len;}
 function estFillWidthFt(r,d){return estPieceW(r,d)*estFpp(d);}
 // snap a normalized point onto the centreline of the run piece it falls in (and onto its end if close)
 function estSnapToCenter(d,groupId,nx,ny){if(!groupId)return null;const W=d.w||1,H=d.h||1,X=nx*W,Y=ny*H;
@@ -4386,7 +4550,7 @@ function estStrokeCenter(win,x,y,nx,ny){
   // profile of darkness along the outward normal; the wall is the first stroke. Its centre is the midpoint of the
   // span where darkness stays >= 80% of that stroke's own level (interpolated), so a different stroke fused right
   // behind it (underline, adjacent duct, insulation line) is not averaged in.
-  const st=0.25,N=49,w=new Float32Array(N);
+  const st=0.25,N=97,w=new Float32Array(N);
   for(let k=0;k<N;k++){const t=k*st;w[k]=Math.max(0,248-estLumAt(win,x+nx*t,y+ny*t));}
   let k0=-1;for(let k=0;k<N;k++)if(w[k]>24){k0=k;break;}
   if(k0<0)return null;
@@ -4397,6 +4561,10 @@ function estStrokeCenter(win,x,y,nx,ny){
   if(ia<0)return null;
   for(let k=ia+1;k<N;k++)if(w[k]<thr){ib=k;break;}
   if(ib<0)ib=N-1;
+  // a lighter line drawn ON the wall (a grid or centre line laid over it) dims its middle: if the darkness dips but
+  // never clears and comes back to full strength within a wall's width, it is still the same wall
+  for(let g=0;g<4&&ib<N-1;g++){let j=ib,back=-1;while(j<N&&j-ib<=Math.max(8,ib-ia)&&w[j]>=0.3*pk){if(w[j]>=thr){back=j;break;}j++;}
+    if(back<0)break;let e=-1;for(let k=back+1;k<N;k++)if(w[k]<thr){e=k;break;}ib=e<0?N-1:e;if(e<0)break;}
   const ta=ia>0?((ia-1)+(thr-w[ia-1])/((w[ia]-w[ia-1])||1))*st:ia*st;
   const tb=((ib-1)+(w[ib-1]-thr)/((w[ib-1]-w[ib])||1))*st;
   return (ta+tb)/2;
@@ -4404,7 +4572,10 @@ function estStrokeCenter(win,x,y,nx,ny){
 // outline -> polygon whose edges sit on the wall-stroke centres (sub-pixel), in window px
 function estOutlinePoly(win,fl){
   const raw=estTraceMask(fl.mask,win.W,win.H,fl.minx,fl.miny,fl.maxx,fl.maxy);if(raw.length<3)return null;
-  let pts=estSimplify(raw.map(p=>[p[0]+0.5,p[1]+0.5]),0.7);
+  const rp=raw.map(p=>[p[0]+0.5,p[1]+0.5]);let pts=estSimplify(rp,0.7);
+  { // a scanned sheet's diagonal comes out as stairs of a few px: simplify over the stair size so the wall is one straight edge
+    const el=[];for(let i=1;i<pts.length;i++)el.push(Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));el.sort((x,y)=>x-y);
+    if(el.length>12&&el[el.length>>1]<4)pts=estSimplify(rp,Math.min(3,0.55*el[Math.floor(el.length*0.75)]));}
   if(pts.length>2&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1])pts=pts.slice(0,-1);
   if(pts.length<3)return null;
   let A=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];A+=p[0]*q[1]-q[0]*p[1];}
@@ -4428,6 +4599,11 @@ function estOutlinePoly(win,fl){
   let A2=0;for(let i=0;i<out.length;i++){const p=out[i],q=out[(i+1)%out.length];A2+=p[0]*q[1]-q[0]*p[1];}
   return {poly:out,areaPx:Math.abs(A2)/2};
 }
+// push every edge of a polygon outward by o (mitred corners, capped so a sharp spike can't fly off)
+function estPolyGrow(pts,o){const n=pts.length;let A=0;for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];A+=p[0]*q[1]-q[0]*p[1];}const sg=A>0?1:-1;
+  const nrm=pts.map((p,i)=>{const q=pts[(i+1)%n];let dx=q[0]-p[0],dy=q[1]-p[1];const l=Math.hypot(dx,dy)||1;return [sg*dy/l,-sg*dx/l];});
+  return pts.map((P,i)=>{const a=nrm[(i-1+n)%n],b=nrm[i];let mx=a[0]+b[0],my=a[1]+b[1];const ml=Math.hypot(mx,my);if(ml<1e-6)return [P[0]+b[0]*o,P[1]+b[1]*o];
+    mx/=ml;my/=ml;const cosh=mx*b[0]+my*b[1],k=o/Math.max(0.35,cosh);return [P[0]+mx*k,P[1]+my*k];});}
 // ---- linear footage of a filled duct piece, exactly, from its outline ----
 // Any constant-width piece (straight or radius elbow) has perimeter = 2L + 2W and area = L·W,
 // so its centreline length is the larger root: L = (P/2 + sqrt((P/2)^2 − 4A)) / 2.
@@ -4443,7 +4619,7 @@ function estBandMetrics(P){let A=0,per=0;for(let i=0;i<P.length;i++){const p=P[i
   A=Math.abs(A)/2;const h=per/2,s=Math.sqrt(Math.max(0,h*h-4*A));return {A,P:per,L:(h+s)/2,W:(h-s)/2};}
 // centreline of a band-shaped piece: split at its two end edges (length ≈ W), resample both long sides
 // by arc length and take midpoints (mid-line of a straight, mid-radius arc of an elbow). null if not band-like.
-function estBandCenterline(P0,W){
+function estBandCenterline(P0,W,relax){
   const P=estPolyMerge(P0),n=P.length;if(n<4||!(W>0))return null;
   const el=[];for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];el.push(Math.hypot(q[0]-p[0],q[1]-p[1]));}
   const per=el.reduce((x,y)=>x+y,0);
@@ -4453,14 +4629,15 @@ function estBandCenterline(P0,W){
   // (two square corners, or bevel pairs) — a stretch of an elbow's arc has a W-long chord but barely turns
   const ends=[];
   for(let i=0;i<n;i++){let plen=0,tt=turn[i];for(let k=1;k<=4&&k<n-1;k++){plen+=el[(i+k-1)%n];tt+=turn[(i+k)%n];const q=P[(i+k)%n],c=Math.hypot(q[0]-P[i][0],q[1]-P[i][1]);
-    if(plen>1.7*W)break;if(Math.abs(c-W)<=0.25*W&&tt>=140)ends.push({i,k,plen,c,q:Math.abs(tt-180)/90+Math.abs(c-W)/W+0.1*(k-1)});}}
+    if(!relax){if(plen>1.7*W)break;if(Math.abs(c-W)<=0.25*W&&tt>=140)ends.push({i,k,plen,c,q:Math.abs(tt-180)/90+Math.abs(c-W)/W+0.1*(k-1)});}
+    else{if(plen>4.5*W)break;if(c>=0.3*W&&c<=2.6*W&&plen<=1.7*c&&tt>=140)ends.push({i,k,plen,c,q:Math.abs(tt-180)/90+0.1*(k-1)});}}}
   // pick the best-quality pair of non-overlapping ends (an elbow's two sides differ in length by design)
   let best=null;
   for(const e1 of ends)for(const e2 of ends){if(e1===e2)continue;
     const t1=(e1.i+e1.k)%n,len1=((e2.i-t1)%n+n)%n,len2=((e1.i-(e2.i+e2.k))%n+n)%n;
     if(len1+e2.k+len2+e1.k!==n)continue;                 // e2 lies strictly on the far side of e1
     let c1=0;for(let k=0;k<len1;k++)c1+=el[(t1+k)%n];const c2=per-e1.plen-e2.plen-c1;if(c1<=0.3*W||c2<=0.3*W)continue;
-    const score=e1.q+e2.q;if(!best||score<best.score)best={e1,e2,c1,c2,score};}
+    const score=e1.q+e2.q-(relax?4*Math.min(c1,c2)/per:0);if(!best||score<best.score)best={e1,e2,c1,c2,score};}
   if(!best)return null;
   const t1=(best.e1.i+best.e1.k)%n,s2=best.e2.i,t2=(best.e2.i+best.e2.k)%n,s1=best.e1.i;
   const A=[];for(let k=t1;;k=(k+1)%n){A.push(P[k]);if(k===s2)break;}
@@ -4481,9 +4658,16 @@ function estBandCenterline(P0,W){
 function estBandWidth(P){const n=P.length;if(n<3)return 0;let A=0;for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];A+=p[0]*q[1]-q[0]*p[1];}
   const sg=A>0?1:-1;const el=[];let per=0;for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];const l=Math.hypot(q[0]-p[0],q[1]-p[1]);el.push(l);per+=l;}
   const N=120,ch=[];
+  // a scanned sheet's diagonal wall comes out as a staircase of short edges: take its direction over a longer stretch
+  const Wg=(()=>{const h=per/2;return (h-Math.sqrt(Math.max(0,h*h-4*Math.abs(A)/2)))/2;})(),sm=0.5*Wg;
+  const at=T=>{T=((T%per)+per)%per;let k=0;while(k<n-1&&T>el[k]){T-=el[k];k++;}const a=P[k],b=P[(k+1)%n],l=el[k]||1;return [a[0]+(b[0]-a[0])*T/l,a[1]+(b[1]-a[1])*T/l];};
+  let T0=0;const cum=el.map(l=>{const c=T0;T0+=l;return c;});
   for(let s=0;s<N;s++){let t=per*(s+0.5)/N,i=0;while(i<n-1&&t>el[i]){t-=el[i];i++;}
-    const p=P[i],q=P[(i+1)%n],L=el[i]||1,dx=(q[0]-p[0])/L,dy=(q[1]-p[1])/L;if(t<L*0.08||t>L*0.92)continue;
-    const ox=p[0]+dx*t,oy=p[1]+dy*t,nx=-sg*dy,ny=sg*dx;   // inward normal (y-down)
+    const p=P[i],q=P[(i+1)%n],L=el[i]||1;let dx=(q[0]-p[0])/L,dy=(q[1]-p[1])/L;if(t<L*0.08||t>L*0.92)continue;
+    if(L<sm&&Wg>0){const T=cum[i]+t,a=at(T-sm),b=at(T+sm),c=[p[0]+dx*t,p[1]+dy*t],u=[c[0]-a[0],c[1]-a[1]],v=[b[0]-c[0],b[1]-c[1]],lu=Math.hypot(...u),lv=Math.hypot(...v);
+      if(!(lu>0&&lv>0)||(u[0]*v[0]+u[1]*v[1])/(lu*lv)<Math.cos(25*Math.PI/180))continue;   // near a corner
+      const lw=Math.hypot(b[0]-a[0],b[1]-a[1]);dx=(b[0]-a[0])/lw;dy=(b[1]-a[1])/lw;}
+    const ox=p[0]+((q[0]-p[0])/L)*t,oy=p[1]+((q[1]-p[1])/L)*t,nx=-sg*dy,ny=sg*dx;   // inward normal (y-down)
     let best=Infinity;
     for(let j=0;j<n;j++){if(j===i)continue;const a=P[j],b=P[(j+1)%n];const ex=b[0]-a[0],ey=b[1]-a[1];const den=nx*ey-ny*ex;if(Math.abs(den)<1e-12)continue;
       const tt=((a[0]-ox)*ey-(a[1]-oy)*ex)/den,u=((a[0]-ox)*ny-(a[1]-oy)*nx)/den;if(tt>1e-6&&u>=0&&u<=1&&tt<best)best=tt;}
@@ -4562,6 +4746,7 @@ function estVecBuild(ol,vp,OPS){
   const fill=cnt.slice(0,GW*GH),idx=new Int32Array(cnt[GW*GH]);
   for(let i=0;i<n;i++)cells(i,c=>{idx[fill[c]++]=i;});
   V.start=cnt;V.idx=idx;V.stamp=new Int32Array(n);V.tick=0;
+  if(n<12)return null;   // a scanned sheet (the drawing is a picture): no lines to read, measure from the rendered image
   return V;}
 // every crossing of a ray (from x,y along unit dx,dy, up to tmax) with the drawing's strokes, nearest first:
 // [{t, i (segment), c (|cos| between the segment and the ray's normal: 1 = the line runs across the ray)}]
@@ -5324,7 +5509,7 @@ async function estFillProbeRaw(d,nx,ny){
     const areaPt=op.areaPx/(R*R);
     const ptPoly=op.poly.map(p=>[x0+p[0]/R,y0+p[1]/R]);
     const poly=[];ptPoly.forEach(p=>poly.push(+(p[0]/PW).toFixed(6),+(p[1]/PH).toFixed(6)));
-    const bm=estBandMetrics(ptPoly),wM=estBandWidth(ptPoly),cl=estBandCenterline(ptPoly,wM||bm.W);
+    const bm=estBandMetrics(ptPoly),wM=estBandWidth(ptPoly),cl=estBandCenterline(ptPoly,wM||bm.W)||estBandCenterline(ptPoly,wM||bm.W,true);
     const center=[];if(cl)cl.forEach(p=>center.push(+(p[0]/PW).toFixed(6),+(p[1]/PH).toFixed(6)));
     const wMed=estBandWidth(ptPoly);
     return {status:'ok',fillFrac:areaPt/(PW*PH),fillPoly:poly,areaPt,R,engine:'vector-hd',lenPt:bm.L,wPt:bm.W,clLenPt:cl?estPolyLen(cl):null,autoCenter:center,wMedPt:wMed,lenAWPt:wMed>0?areaPt/wMed:null};
@@ -6184,6 +6369,7 @@ function viewEstMeasure(app){
       <div class="ttl"><h1>${esc(d.name)}</h1><div class="sub" id="evSub"></div></div>
       ${pagerHtml(estDrawsOf(d.estId),d.id)}
       <button class="iconbtn" id="evMenu" aria-label="Options">${I.dots}</button></div>
+    <div class="tk-ribbon" id="tkRib" role="toolbar" aria-label="Takeoff tools"></div>
     <div class="viewer-wrap" id="evWrap">
       <div class="viewer" id="evp"><div class="canvas-stage" id="estage">
         <img class="plan" id="eplan" src="${esc(d.img)}" alt="${esc(d.name)}" draggable="false"><canvas id="ehires"></canvas>
@@ -6197,15 +6383,18 @@ function viewEstMeasure(app){
       <div class="zoomcol evzoom"><button id="ezin">+</button><button id="ezout">−</button>
         <button id="ezfit" style="font-size:13px;font-weight:700">FIT</button></div>
     </div>
+    <aside class="tk-side tk-sheets" id="tkSheets" aria-label="Sheets"></aside>
+    <aside class="tk-side tk-marks" id="tkMarks" aria-label="Markups"></aside>
+    <div class="tk-status" id="tkStat"></div>
     <div class="bottombar" id="evbar"></div>`;
   const wrap=app.querySelector('#evWrap'),viewer=app.querySelector('#evp'),stage=app.querySelector('#estage');
   const ink=app.querySelector('#eink'),labels=app.querySelector('#elabels'),hint=app.querySelector('#evHint'),ehires=app.querySelector('#ehires');
   const sub=app.querySelector('#evSub'),totBtn=app.querySelector('#evTot'),vbar=app.querySelector('#evbar');
   let baseW=viewer.clientWidth||360, baseH=baseW*asp;
   let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), straight=estStraightDefault(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='size', grilleTmp=[], grilleKind='lps', grilleSize=null, editMembers=[], hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
-  EVW={focusRun:id=>focusRun(id),get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
+  EVW={focusRun:id=>focusRun(id),edit:id=>startFillEdit(id),editSet:o=>{if(o.tool)editTool=o.tool;if(o.bucket!=null)editFill=!!o.bucket;if(o.smart!=null)editSmart=!!o.smart;if(o.brushIn>0)editR=Math.max(2,editR*o.brushIn/editBrushIn());renderBar();},editDone:()=>editDone(),get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
   const dotR=()=>Math.max(0.6,4200/(scale*baseW));   // ~4px on screen at any zoom
-  const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();
+  const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();{const z=app.querySelector('#tkZoom');if(z)z.textContent=Math.round(scale*100)+'%';}
     const r=dotR().toFixed(2);ink.querySelectorAll('.esc').forEach(c=>c.setAttribute('r',r));ink.style.setProperty('--u',(1000/(scale*(baseW||1000))).toFixed(5));scheduleHiresE();};
   function setBase(){baseW=viewer.clientWidth||360;baseH=baseW*asp;stage.style.width=baseW+'px';stage.style.height=baseH+'px';
     const img=app.querySelector('#eplan');if(img){img.style.width=baseW+'px';img.style.height=baseH+'px';}   // gone if this sheet was flipped past
@@ -6337,12 +6526,115 @@ function viewEstMeasure(app){
     const uu=app.querySelector('#evUndo');if(uu)uu.hidden=(mode==='filledit')?!editUndo.length:!estRunsOf(d.id).length;
     const ct=app.querySelector('#evCalT');if(d.cal){ct.hidden=false;ct.classList.toggle('on',showCal);
       ct.innerHTML=`${d.cal.preset?I.ruler:(showCal?I.eye:I.eyeoff)}<span>${esc(estScaleLabel(d))}</span>`;}else ct.hidden=true;
-    renderBar();
+    renderBar();renderPro();
   }
+  /* ---- desktop takeoff workspace: tool ribbon, sheets, markups list and status bar (wide screens only) ---- */
+  const PRO=()=>matchMedia('(min-width:1100px)').matches;
+  const sheetStat={},tkOpen=new Set();   // other sheets don't change while this one is open: measure them once
+  function sheetTotals(x){const rs=estRunsOf(x.id);let L=0;rs.forEach(r=>{L+=estRunLenFt(r,x);});return {n:rs.length,L,A:rs.length?estDrawAreaFt(x,rs):0};}
+  async function leaveTool(){
+    if(mode==='run')await addRun(true);
+    else if(mode==='fill')fillFinish();
+    else if(mode==='filledit')editCancel();
+    else if(mode==='grille')grilleFinish();
+    else if(mode==='doors'){const b=vbar.querySelector('#eDrDone');if(b)b.click();}
+    else if(mode==='cal'){mode='view';temp=[];refresh();}}
+  async function pickTool(t){
+    if(t!=='pan'&&t!=='scale'&&!d.cal){toast('Set the scale first');scaleSheet();return;}
+    if(mode!=='view')await leaveTool();
+    if(t==='pan')return;
+    if(t==='scale')scaleSheet();
+    else if(t==='run')startRun();
+    else if(t==='fill')startFill();
+    else if(t==='grille'||t==='tu')startGrille(t);
+    else if(t==='doors'){if(!(estS().lfPerDoor>0)){toast('Set “access door every ___ feet” in Standards first');return;}mode='doors';refresh();}}
+  const TOOLKEYS={v:'pan',k:'scale',r:'run',f:'fill',g:'grille',t:'tu',d:'doors'};
+  function toolOn(t){return t==='pan'?mode==='view':t==='scale'?mode==='cal':t==='run'?mode==='run':t==='fill'?(mode==='fill'||mode==='filledit'):t==='grille'?(mode==='grille'&&grilleKind!=='tu'):t==='tu'?(mode==='grille'&&grilleKind==='tu'):t==='doors'?mode==='doors':false;}
+  function renderPro(){
+    vbar.classList.toggle('tk-idle',mode==='view');
+    if(!PRO())return;
+    const rib=app.querySelector('#tkRib'),sh=app.querySelector('#tkSheets'),mk=app.querySelector('#tkMarks'),st=app.querySelector('#tkStat');if(!rib)return;
+    const tb=(t,ic,lab,key,dis)=>`<button type="button" class="tk-tool${toolOn(t)?' on':''}" data-tool="${t}" title="${lab} (${key.toUpperCase()})"${dis?' disabled':''}>${ic}<span>${lab}</span></button>`;
+    const ng=estGrilleList(d).length,nt=estTuList(d).length,per=estS().lfPerDoor;
+    rib.innerHTML=`<div class="tk-grp"><div class="tk-row">${tb('pan',I.move,'Select','v')}</div><div class="tk-gl">Navigate</div></div>
+      <div class="tk-grp"><div class="tk-row">${tb('scale',I.ruler,d.cal?'Scale':'Set scale','k')}</div><div class="tk-gl">Calibrate</div></div>
+      <div class="tk-grp"><div class="tk-row">${tb('run',I.pen,'Run','r',!d.cal)}${tb('fill',I.fill,'Fill','f',!d.cal)}</div><div class="tk-gl">Measure</div></div>
+      <div class="tk-grp"><div class="tk-row">${tb('grille',I.grid||I.plus,'Grilles'+(ng?' · '+ng:''),'g')}${tb('tu',I.check,'TU'+(nt?' · '+nt:''),'t')}${inst?'':tb('doors',I.door||I.plan,'Doors'+(d.cal&&per>0?' · '+estDoorsOf(d,per).length:''),'d',!(d.cal&&per>0))}</div><div class="tk-gl">Count</div></div>
+      <div class="tk-grp"><div class="tk-kinds">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-tk="${k}" class="${k===estKind?'on':''}" style="--kc:${DUCT_KINDS[k].color}" title="${DUCT_KINDS[k].label}"><i></i>${DUCT_KINDS[k].short}</button>`).join('')}</div><div class="tk-gl">Duct type</div></div>
+      ${inst?`<div class="tk-grp"><div class="tk-row tk-seg"><button type="button" data-tsc="new" class="${demoMode?'':'on'}">New</button><button type="button" data-tsc="demo" class="${demoMode?'on':''}">Demo</button></div><div class="tk-gl">Scope</div></div>`:''}
+      <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm${straight?' on':''}" data-tsnap="straight" title="Snap every point horizontal, vertical or 45° (or hold Shift)">${I.rule45}<span>Straight</span></button><button type="button" class="tk-tool sm${tieSnap?' on':''}" data-tsnap="tie" title="Starting on a run ties onto it as a branch">${I.tie}<span>Tie-in</span></button></div><div class="tk-gl">Snap</div></div>
+      <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm" id="tkUndo" title="Undo (Ctrl+Z)">${I.undo}<span>Undo</span></button><button type="button" class="tk-tool sm" id="tkBack" title="Back to the estimate">${I.list}<span>Estimate</span></button></div><div class="tk-gl">Edit</div></div>`;
+    rib.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>pickTool(b.dataset.tool));
+    rib.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{estKind=b.dataset.tk;try{localStorage.setItem('ductpro-est-kind',estKind);}catch(e){}
+      if(mode==='fill'&&fillTarget&&fillTarget.mode==='new'&&!fillGroupId)fillTarget.kind=estKind;refresh();});
+    rib.querySelectorAll('[data-tsc]').forEach(b=>b.onclick=()=>{setDemo(b.dataset.tsc==='demo');refresh();});
+    rib.querySelectorAll('[data-tsnap]').forEach(b=>b.onclick=()=>{if(b.dataset.tsnap==='straight'){straight=!straight;try{localStorage.setItem('ductpro-est-straight',straight?'1':'0');}catch(e){}}
+      else{tieSnap=!tieSnap;try{localStorage.setItem('ductpro-est-tie',tieSnap?'1':'0');}catch(e){}}refresh();});
+    rib.querySelector('#tkUndo').onclick=undoLast;rib.querySelector('#tkBack').onclick=()=>app.querySelector('#back').click();
+    // sheets
+    const list=estDrawsOf(d.estId);
+    sh.innerHTML=`<div class="tk-ph"><b>Sheets</b><span>${list.length}</span></div><div class="tk-list">${list.map((x,i)=>{const cur=x.id===d.id;
+      const t=cur?sheetTotals(x):(sheetStat[x.id]||(sheetStat[x.id]=sheetTotals(x)));
+      return `<button type="button" class="tk-sheet${cur?' on':''}" data-sh="${x.id}"><span class="tk-thumb"><img src="${esc(x.img)}" alt="" loading="lazy" draggable="false"></span>
+        <span class="tk-sn"><span class="tk-si">${i+1}</span>${esc(x.name||'Sheet '+(i+1))}</span>
+        <span class="tk-sm">${x.cal?(t.n?`${ft1(t.L)} lf · ${Math.round(t.A)} sf`:'No markups'):'No scale'}</span></button>`;}).join('')}</div>`;
+    sh.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{if(b.dataset.sh===d.id)return;EVW=null;window.removeEventListener('keydown',onKey);go('estmeasure',{estDrawId:b.dataset.sh,replace:true});});
+    // markups
+    const rs=estRunsOf(d.id),gs=[],by={};rs.forEach(r=>{const g=estGroupOf(r);if(!by[g]){by[g]=[];gs.push(g);}by[g].push(r);});
+    const tot={},fmtS=a=>a<100?ft1(a):String(Math.round(a));let TL=0,TA=0;
+    const rows=gs.map(g=>{const mem=by[g],m=estRunMain(rs,g)||mem[0],k=m.kind||'mps',off=hideK.has(k);
+      let L=0;mem.forEach(x=>{L+=estRunLenFt(x,d);});const A=estUnionAreaFt(d,mem);
+      const ws=[];mem.forEach(x=>{try{estRunParts(x,d).forEach(q=>{if(q.lf>=0.5&&q.sf>0.05&&q.win>0&&ws.indexOf(q.win)<0)ws.push(q.win);});}catch(e){}});ws.sort((a,b)=>b-a);
+      if(!off){TL+=L;TA+=A;const kk=(m.demo?'demo:':'')+k;tot[kk]=tot[kk]||{k,demo:!!m.demo,L:0,A:0};tot[kk].L+=L;tot[kk].A+=A;}
+      const lab=m.label||estGroupLabel(rs,m)||'Run';
+      let h=`<tr class="tk-mr${off?' off':''}${m.id===hlRun?' sel':''}" data-mr="${m.id}" title="Click to find it · double-click for properties"><td><i class="tk-dot" style="background:${DUCT_KINDS[k].color}"></i></td>
+        <td class="tk-subj"><b>${esc(lab)}</b><small>${m.demo?'Demo · ':''}${DUCT_KINDS[k].short}${mem.length>1?` · <button type="button" class="tk-tw" data-tw="${g}">${tkOpen.has(g)?'▾':'▸'} ${mem.length} parts</button>`:''}</small></td>
+        <td class="num">${ws.length?ws.slice(0,3).join('/')+'″':'—'}</td><td class="num">${ft1(L)}</td><td class="num">${A>=0.05?fmtS(A):'—'}</td></tr>`;
+      if(mem.length>1&&tkOpen.has(g))mem.filter(x=>x.id!==m.id).forEach(x=>{h+=`<tr class="tk-mr sub${off?' off':''}" data-mr="${x.id}"><td></td><td class="tk-subj">${x.widthMode==='fill'?'Fill':'Branch'}</td><td class="num"></td><td class="num">${ft1(estRunLenFt(x,d))}</td><td class="num">${fmtS(estAreaFt(x,d))}</td></tr>`;});
+      return h;}).join('');
+    const used=[...new Set(rs.map(r=>r.kind||'mps').concat(estGrilleList(d).map(g=>g.k)))];
+    const gsz={};estGrilleList(d).forEach(g=>{const z=estGrilleSize(d,g.s),nm=(z&&z.name)||'Grille';const key=g.k+'|'+nm;gsz[key]=gsz[key]||{k:g.k,nm,n:0};gsz[key].n++;});
+    const nd=!inst&&d.cal&&per>0?estDoorsOf(d,per).length:0;
+    mk.innerHTML=`<div class="tk-ph"><b>Markups</b><span>${rs.length} run${rs.length!==1?'s':''}</span></div>
+      ${used.length?`<div class="tk-filt">${used.map(k=>`<button type="button" data-fk="${k}" class="${hideK.has(k)?'':'on'}"><i style="background:${DUCT_KINDS[k].color}"></i>${DUCT_KINDS[k].short}</button>`).join('')}</div>`:''}
+      <div class="tk-tblw"><table class="tk-tbl"><thead><tr><th></th><th>Subject</th><th class="num">Size</th><th class="num">LF</th><th class="num">SF</th></tr></thead>
+      <tbody>${rows||`<tr><td></td><td colspan="4" class="tk-empty">${d.cal?'Nothing measured on this sheet yet. Pick <b>Run</b> or <b>Fill</b> above.':'Set the scale to start measuring.'}</td></tr>`}</tbody></table>
+      ${Object.keys(gsz).length||nt||nd?`<table class="tk-tbl tk-cnt"><thead><tr><th></th><th>Counts</th><th class="num" colspan="3">Qty</th></tr></thead><tbody>
+        ${Object.values(gsz).map(o=>`<tr class="${hideK.has(o.k)?'off':''}"><td><i class="tk-dot sq" style="background:${DUCT_KINDS[o.k].color}"></i></td><td class="tk-subj">${esc(o.nm)} <small>${DUCT_KINDS[o.k].short} grille</small></td><td class="num" colspan="3">${o.n}</td></tr>`).join('')}
+        ${nt?`<tr><td><i class="tk-dot sq" style="background:#0369a1"></i></td><td class="tk-subj">TU boxes</td><td class="num" colspan="3">${nt}</td></tr>`:''}
+        ${nd?`<tr><td><i class="tk-dot sq" style="background:var(--muted)"></i></td><td class="tk-subj">Access doors <small>every ${ft1(per)} ft</small></td><td class="num" colspan="3">${nd}</td></tr>`:''}</tbody></table>`:''}</div>
+      <div class="tk-foot">${Object.values(tot).map(o=>`<div class="tk-fr"><i class="tk-dot" style="background:${DUCT_KINDS[o.k].color}"></i><span>${o.demo?'Demo ':''}${DUCT_KINDS[o.k].label}</span><b>${ft1(o.L)} lf</b><b>${fmtS(o.A)} sf</b></div>`).join('')}
+        <div class="tk-fr tk-ft"><span>Sheet total${hideK.size?' (shown types)':''}</span><b>${ft1(TL)} lf</b><b>${fmtS(TA)} sf</b></div></div>`;
+    mk.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fk;if(hideK.has(k))hideK.delete(k);else hideK.add(k);if(hideK.size>=used.length)hideK.clear();refresh();});
+    mk.querySelectorAll('[data-tw]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const g=b.dataset.tw;if(tkOpen.has(g))tkOpen.delete(g);else tkOpen.add(g);renderPro();});
+    mk.querySelectorAll('[data-mr]').forEach(tr=>{tr.onclick=()=>{mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');focusRun(tr.dataset.mr);};tr.ondblclick=()=>runSheet(tr.dataset.mr);});
+    // status bar
+    st.innerHTML=`<button type="button" class="tk-sb" id="tkSc" title="Change the scale">${I.ruler}<span>${d.cal?esc(estScaleLabel(d)):'No scale'}</span></button>
+      <button type="button" class="tk-sb tk-tg${straight?' on':''}" data-tsnap="straight">STRAIGHT</button><button type="button" class="tk-sb tk-tg${tieSnap?' on':''}" data-tsnap="tie">TIE-IN</button>
+      <span class="tk-sb tk-live" id="tkLive"></span><span class="tk-grow"></span>
+      <span class="tk-sb">${rs.length} markup${rs.length!==1?'s':''} · <b>${ft1(TL)}</b> lf · <b>${fmtS(TA)}</b> sf</span>
+      <span class="tk-zm"><button type="button" id="tkZo" title="Zoom out">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="tkZi" title="Zoom in">+</button><button type="button" id="tkZf" title="Fit the sheet">Fit</button></span>`;
+    st.querySelector('#tkSc').onclick=scaleSheet;
+    st.querySelectorAll('[data-tsnap]').forEach(b=>b.onclick=()=>rib.querySelector(`[data-tsnap="${b.dataset.tsnap}"]`).click());
+    st.querySelector('#tkZo').onclick=()=>app.querySelector('#ezout').click();st.querySelector('#tkZi').onclick=()=>app.querySelector('#ezin').click();st.querySelector('#tkZf').onclick=fit;
+  }
+  // live dimension while placing points: the segment to the cursor and the run so far, plus a rubber-band line
+  function tkLive(ev){if(!PRO()||!d.cal)return;const lv=app.querySelector('#tkLive');
+    const pts=mode==='run'||mode==='cal'?temp:(mode==='fill'&&fillStep==='trace'?fillTemp:null);
+    let rb=ink.querySelector('#tkRub');
+    if(!pts||pts.length<2||!ev){if(rb)rb.remove();if(lv)lv.textContent='';return;}
+    let {nx,ny}=toNorm(ev.clientX,ev.clientY);const lx=pts[pts.length-2],ly=pts[pts.length-1];
+    if(straight||ev.shiftKey){const ax=(nx-lx)*(d.w||1),ay=(ny-ly)*(d.h||1),an=Math.round(Math.atan2(ay,ax)/(Math.PI/4))*(Math.PI/4),L=Math.hypot(ax,ay);nx=lx+Math.cos(an)*L/(d.w||1);ny=ly+Math.sin(an)*L/(d.h||1);}
+    const seg=estLenFt([lx,ly,nx,ny],d),tot=pts.length>=4?estLenFt(pts,d):0;
+    if(!rb){rb=document.createElementNS('http://www.w3.org/2000/svg','line');rb.id='tkRub';rb.setAttribute('class','tk-rub');}
+    if(rb.parentNode!==ink)ink.appendChild(rb);
+    const [x1,y1]=toPx(lx,ly),[x2,y2]=toPx(nx,ny);rb.setAttribute('x1',x1);rb.setAttribute('y1',y1);rb.setAttribute('x2',x2);rb.setAttribute('y2',y2);
+    rb.style.stroke=mode==='cal'?'var(--warn)':DUCT_KINDS[estKind].color;
+    if(lv)lv.innerHTML=`Segment <b>${ftIn(seg)}</b>${mode==='cal'?'':` · Run <b>${ft1(tot+seg)} ft</b>`}`;}
   function renderBar(){
     document.documentElement.classList.toggle('placing',mode!=='view');
     if(mode==='view'){
-      hint.innerHTML=d.cal?`${I.move}<span>Pinch to zoom · drag&nbsp;to&nbsp;pan</span>`:`${I.info}<span>Set the scale to start measuring</span>`;
+      hint.innerHTML=d.cal?`${I.move}<span>${PRO()?'Scroll to zoom · drag to pan · R run · F fill · G grilles · T TU':'Pinch to zoom · drag&nbsp;to&nbsp;pan'}</span>`:`${I.info}<span>Set the scale to start measuring</span>`;
       const ng=estGrilleList(d).length,nt=estTuList(d).length;
       vbar.innerHTML=`<button class="btn" id="eCal">${I.ruler} ${d.cal?'Scale':'Set scale'}</button>
         <button class="btn primary block" id="eRun"${d.cal?'':' disabled style="opacity:.5"'}>${I.pen} Measure run</button>
@@ -6396,11 +6688,13 @@ function viewEstMeasure(app){
       hint.innerHTML=`${I.fill}<span>${act} ${subject} · ${how}</span>`;
       vbar.innerHTML=`<div class="estrun"><div class="seg" id="efTool" style="max-width:200px"><button type="button" data-t="add"${editTool==='add'?' class="on"':''}>${editFill?'Fill':'Paint'}</button><button type="button" data-t="erase"${editTool==='erase'?' class="on"':''}>Erase</button></div>
         <div class="seg" id="efMode" style="max-width:200px"><button type="button" data-m="brush"${!editFill?' class="on"':''}>${I.highlighter} Brush</button><button type="button" data-m="bucket"${editFill?' class="on"':''}>${I.fill} Bucket</button></div>
-        <div class="drawbar">${editFill?'':`<button class="dt" id="efMinus" title="Smaller brush">−</button><button class="dt" id="efPlus" title="Bigger brush">+</button>`}
+        <div class="drawbar">${editFill?'':`${editTool==='add'?`<button class="dt${editSmart?' on':''}" id="efSmart" aria-pressed="${editSmart}" title="${editSmart?'Inside lines: paint stops at the drawing’s lines (to their centre) — tap to paint freely':'Painting freely — tap to keep paint inside the drawing’s lines'}">${I.layers||I.fill}<span class="dtl">Inside lines</span></button>`:''}<button class="dt" id="efMinus" title="Smaller brush">−</button><button class="dt" id="efPlus" title="Bigger brush">+</button>`}
         <button class="btn block" id="efCancel">${I.x} Cancel</button>
         <button class="btn primary done" id="efDone">${I.check} Done</button></div></div>`;
       vbar.querySelectorAll('#efTool [data-t]').forEach(b=>b.onclick=()=>{editTool=b.dataset.t;renderBar();});
       vbar.querySelectorAll('#efMode [data-m]').forEach(b=>b.onclick=()=>{editFill=b.dataset.m==='bucket';if(editFill)brushHide();renderBar();if(!editFill)brushFlash();});
+      {const sm=vbar.querySelector('#efSmart');if(sm)sm.onclick=()=>{editSmart=!editSmart;try{localStorage.setItem('ductpro-est-smart',editSmart?'1':'0');}catch(e){}renderBar();
+        toast(editSmart?'Inside lines — the brush stops at the drawing’s lines':'Painting freely — the brush covers whatever it passes over');};}
       const efMinus=vbar.querySelector('#efMinus');if(efMinus)efMinus.onclick=()=>{editR=Math.max(2,Math.round(editR/1.3));renderBar();brushFlash();};
       const efPlus=vbar.querySelector('#efPlus');if(efPlus)efPlus.onclick=()=>{editR=Math.min(2000,Math.max(editR+1,Math.round(editR*1.3)));renderBar();brushFlash();};
       vbar.querySelector('#efCancel').onclick=()=>editCancel();
@@ -6604,7 +6898,7 @@ function viewEstMeasure(app){
     if(!(x1>x0)||!(y1>y0)){toast('Nothing to paint yet');return;}
     const mPt=Math.max(80,3*wPt);
     x0=Math.max(0,x0-mPt/PW);x1=Math.min(1,x1+mPt/PW);y0=Math.max(0,y0-mPt/PH);y1=Math.min(1,y1+mPt/PH);editBB=[x0,y0,x1,y1];
-    const bwPt=(x1-x0)*PW,bhPt=(y1-y0)*PH;editRpt=Math.min(8,2400/Math.max(bwPt,bhPt));
+    const bwPt=(x1-x0)*PW,bhPt=(y1-y0)*PH;editRpt=Math.min(8,EDIT_PX()/Math.max(bwPt,bhPt));
     editGW=Math.max(8,Math.ceil(bwPt*editRpt));editGH=Math.max(8,Math.ceil(bhPt*editRpt));
     const tapW=r0.widthMode==='fill'?(estFillGeom(r0,d).w*PW/(d.w||1)||12):((estEffFrac(r0,d)*PW)||12);
     editRun=id;editMembers=mem.map(x=>x.id);editDirty=false;editUndo=[];editTool='add';editFill=true;
@@ -6624,11 +6918,61 @@ function viewEstMeasure(app){
         g.beginPath();g.moveTo(gx(x.pts[i]),gy(x.pts[i+1]));g.lineTo(gx(x.pts[i+2]),gy(x.pts[i+3]));g.stroke();}});
     editCv.style.cssText='position:absolute;opacity:0.5;pointer-events:none';
     editCv.style.left=(x0*baseW)+'px';editCv.style.top=(y0*baseH)+'px';editCv.style.width=((x1-x0)*baseW)+'px';editCv.style.height=((y1-y0)*baseH)+'px';
-    stage.insertBefore(editCv,ink);mode='filledit';refresh();
+    editBinarize(0,0,editGW,editGH);stage.insertBefore(editCv,ink);mode='filledit';editInit=editSnap();editWallGet();refresh();
     toast(mem.length>1?('Whole run · '+mem.length+' parts painted as one'):'Tap a duct to fill it · switch to Brush to paint it on by hand');}
   function editHides(id){return mode==='filledit'&&editMembers.indexOf(id)>=0;}
   function editBrushIn(){const PW=d.pw||(d.w||1);const ftPerPt=estFpp(d)*(d.w||1)/PW;return 2*editR/editRpt*ftPerPt*12;}
-  let editDirty=false,editLast=null,editDown=null,editBase=null;
+  let editDirty=false,editLast=null,editDown=null,editBase=null,editInit=null,editPath=[],editClipP=null,editWallP=null,editWallKey='';
+  let editSmart=true;try{editSmart=localStorage.getItem('ductpro-est-smart')!=='0';}catch(e){}
+  const EDIT_PX=()=>matchMedia('(min-width:1100px)').matches?3600:2400;   // the editing grid's long side: finer on a desktop
+  // the drawing's own lines under the editing window, one luminance value per grid px (PDF sheets only)
+  function editWallGet(){if(!editBB)return Promise.resolve(null);const key=editBB.join()+'|'+editGW+'x'+editGH;if(editWallP&&editWallKey===key)return editWallP;editWallKey=key;
+    const B=editBB.slice(),GW=editGW,GH=editGH;
+    editWallP=(async()=>{const pg=await estPdfPage(d);if(!pg)return null;const vp=pg.getViewport({scale:1}),PW=vp.width,PH=vp.height,w=(B[2]-B[0])*PW,h=(B[3]-B[1])*PH;
+      const win=await estRenderWindow(pg,B[0]*PW,B[1]*PH,w,h,GW/w);let L=win.L;
+      if(win.W!==GW||win.H!==GH){L=new Uint8Array(GW*GH);for(let y=0;y<GH;y++){const sy=Math.min(win.H-1,Math.floor(y*win.H/GH));for(let x=0;x<GW;x++)L[y*GW+x]=win.L[sy*win.W+Math.min(win.W-1,Math.floor(x*win.W/GW))];}}
+      return {L,W:GW,H:GH,key};})().catch(e=>{console.warn('edit walls',e);return null;});
+    return editWallP;}
+  /* "Inside lines": a brush stroke that paints over a wall keeps only the duct side it was painted on — open space joined
+     to the brush's own path (or to what was already filled), plus each wall it covers up to that wall's centre line,
+     the same edge a bucket fill measures to. Paint that spilled across a wall is dropped, so width and sq ft stay true. */
+  async function editClip(s0,path){
+    if(!s0||!editCv||s0.gw!==editGW||s0.gh!==editGH||s0.bb.join()!==editBB.join())return;   // the window grew mid-stroke: leave the paint as drawn
+    const wall=await editWallGet();if(!wall||!editCv||wall.W!==editGW||wall.H!==editGH)return;
+    const GW=editGW,GH=editGH,N=GW*GH,g=editCv.getContext('2d'),img=g.getImageData(0,0,GW,GH),dt=img.data,L=wall.L,T=EST_WALL,bits=s0.bits;
+    const isS=p=>bits[p>>3]&(1<<(p&7));
+    const add=new Uint8Array(N);let na=0,mnx=GW,mny=GH,mxx=-1,mxy=-1;
+    for(let p=0;p<N;p++)if(dt[p*4+3]>=128&&!isS(p)){add[p]=1;na++;const x=p%GW,y=(p-x)/GW;if(x<mnx)mnx=x;if(x>mxx)mxx=x;if(y<mny)mny=y;if(y>mxy)mxy=y;}
+    if(!na)return;
+    const keep=new Uint8Array(N),q=new Int32Array(na+8);let qn=0;
+    const seed=p=>{if(add[p]&&L[p]>=T&&!keep[p]){keep[p]=1;q[qn++]=p;}};
+    const grow1=()=>{for(let h=0;h<qn;h++){const p=q[h],x=p%GW;if(x>0)seed(p-1);if(x<GW-1)seed(p+1);if(p>=GW)seed(p-GW);if(p+GW<N)seed(p+GW);}};
+    // the side of a wall that belongs is the side joined to what is already filled; only paint that touches nothing
+    // filled yet goes by where the brush itself travelled
+    for(let y=Math.max(0,mny);y<=mxy;y++)for(let x=Math.max(0,mnx);x<=mxx;x++){const p=y*GW+x;if(!add[p]||L[p]<T)continue;
+      if((x>0&&isS(p-1))||(x<GW-1&&isS(p+1))||(y>0&&isS(p-GW))||(y<GH-1&&isS(p+GW)))seed(p);}
+    grow1();
+    if(!qn){const RR=Math.max(2,Math.min(40,Math.ceil(editR)));let direct=0;
+      for(const [px,py] of path){const x=Math.round(px),y=Math.round(py);if(x>=0&&y>=0&&x<GW&&y<GH&&add[y*GW+x]&&L[y*GW+x]>=T){seed(y*GW+x);direct++;}}
+      if(!direct)for(const [px,py] of path){const cx=Math.round(px),cy=Math.round(py);let got=false;
+        for(let r=1;r<=RR&&!got;r++)for(let dy=-r;dy<=r&&!got;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=cx+dx,y=cy+dy;
+          if(x<0||y<0||x>=GW||y>=GH)continue;const p=y*GW+x;if(add[p]&&L[p]>=T){seed(p);got=true;break;}}}
+      grow1();}
+    // walls under the stroke: split at their centre between the painted side and whatever lies beyond
+    const dA=new Int32Array(N).fill(1e9),dB=new Int32Array(N).fill(1e9),qa=[],qb=[];
+    const isW=p=>add[p]&&L[p]<T,isA=p=>keep[p]||isS(p),isB=p=>L[p]>=T&&!keep[p]&&!isS(p);
+    for(let y=Math.max(0,mny);y<=mxy;y++)for(let x=Math.max(0,mnx);x<=mxx;x++){const p=y*GW+x;if(!isW(p))continue;
+      const nb=[x>0?p-1:-1,x<GW-1?p+1:-1,y>0?p-GW:-1,y<GH-1?p+GW:-1];
+      for(const n of nb){if(n<0)continue;if(isA(n)&&dA[p]>1){dA[p]=1;qa.push(p);}if(isB(n)&&dB[p]>1){dB[p]=1;qb.push(p);}}}
+    const grow=(D,Q)=>{for(let h=0;h<Q.length;h++){const p=Q[h],x=p%GW,nb=[x>0?p-1:-1,x<GW-1?p+1:-1,p>=GW?p-GW:-1,p+GW<N?p+GW:-1];
+      for(const n of nb)if(n>=0&&isW(n)&&D[n]>D[p]+1){D[n]=D[p]+1;Q.push(n);}}};
+    grow(dA,qa);grow(dB,qb);
+    const col=cssRgb(editGroupCol);let kept=0;
+    for(let p=0;p<N;p++){if(!add[p])continue;const x=p%GW,y=(p-x)/GW;
+      const on=keep[p]||(L[p]<T&&dA[p]<1e9&&(dA[p]<dB[p]||(dA[p]===dB[p]&&((x+y)&1))));
+      const i=p*4;if(on){dt[i]=col.r;dt[i+1]=col.g;dt[i+2]=col.b;dt[i+3]=255;kept++;}else dt[i+3]=0;}
+    g.putImageData(img,0,0);
+    if(kept<na*0.98&&!editClip.told){editClip.told=true;toast('Brush stays inside the drawn lines — turn off “Inside lines” to paint past them');}}
   const editGridN=(nx,ny)=>{const B=editBB;return {gx:(nx-B[0])/(B[2]-B[0])*editGW,gy:(ny-B[1])/(B[3]-B[1])*editGH};};
   const editGrid=(cx,cy)=>{const {nx,ny}=toNorm(cx,cy);return editGridN(nx,ny);};
   // one dab: a round-capped line from the last sample to this one, so a quick drag paints a stroke
@@ -6639,14 +6983,20 @@ function viewEstMeasure(app){
     g.lineCap='round';g.lineJoin='round';g.lineWidth=2*editR;
     g.beginPath();g.moveTo(a.gx,a.gy);g.lineTo(b.gx,b.gy);g.stroke();
     g.beginPath();g.arc(b.gx,b.gy,editR,0,7);g.fill();g.restore();editDirty=true;}
-  function editPaint(cx,cy){if(!editCv||!editBB)return;const p=editGrid(cx,cy);editStampSeg(editLast||p,p);editLast=p;}
+  function editPaint(cx,cy){if(!editCv||!editBB)return;const p=editGrid(cx,cy);editStampSeg(editLast||p,p);
+    if(editLast){const n=Math.ceil(Math.hypot(p.gx-editLast.gx,p.gy-editLast.gy)/2);for(let k=1;k<=n;k++)editPath.push([editLast.gx+(p.gx-editLast.gx)*k/n,editLast.gy+(p.gy-editLast.gy)*k/n]);}else editPath.push([p.gx,p.gy]);
+    editLast=p;}
   // Shift held: keep the stroke a straight line from where the drag began. The canvas is put back to
   // how it was at the start of the stroke each time, so the line follows the pointer instead of smearing.
   function editPaintStraight(cx,cy){if(!editCv||!editBB||!editDown)return;
     if(!editBase){editBase=document.createElement('canvas');editBase.width=editGW;editBase.height=editGH;editBase.getContext('2d').drawImage(editCv,0,0);}
     const g=editCv.getContext('2d');g.save();g.globalCompositeOperation='copy';g.drawImage(editBase,0,0);g.restore();
-    editStampSeg(editGridN(editDown.nx,editDown.ny),editGrid(cx,cy));editLast=null;}
-  function editStrokeEnd(){editPainting=false;editLast=null;editDown=null;editBase=null;
+    const a=editGridN(editDown.nx,editDown.ny),b=editGrid(cx,cy);editStampSeg(a,b);editLast=null;
+    const n=Math.max(1,Math.ceil(Math.hypot(b.gx-a.gx,b.gy-a.gy)/2));editPath=[];for(let k=0;k<=n;k++)editPath.push([a.gx+(b.gx-a.gx)*k/n,a.gy+(b.gy-a.gy)*k/n]);}
+  function editStrokeEnd(){const was=editPainting;editPainting=false;editLast=null;editDown=null;editBase=null;
+    if(was&&editCv)editBinarize(0,0,editGW,editGH);
+    if(was&&editSmart&&editTool==='add'&&!editFill&&editPath.length&&editUndo.length){const s0=editUndo[editUndo.length-1],path=editPath;editClipP=(editClipP||Promise.resolve()).then(()=>editClip(s0,path)).catch(e=>console.warn('clip',e));}
+    editPath=[];
     clearTimeout(brushT);brushT=setTimeout(()=>{if(brushRing)brushRing.classList.remove('on');},900);}
   // ---- the brush ring: the size you are painting with, shown on the drawing ----
   let brushRing=null,brushT=null;
@@ -6690,7 +7040,7 @@ function viewEstMeasure(app){
     x1=Math.min(1,Math.max(B[2],x1+pad));y1=Math.min(1,Math.max(B[3],y1+pad));
     if(x0>=B[0]-1e-9&&y0>=B[1]-1e-9&&x1<=B[2]+1e-9&&y1<=B[3]+1e-9)return false;   // already covered
     const PW=d.pw||(d.w||1200),PH=d.ph||(d.h||900);
-    const bwPt=(x1-x0)*PW,bhPt=(y1-y0)*PH,rpt=Math.min(editRpt,2400/Math.max(bwPt,bhPt));
+    const bwPt=(x1-x0)*PW,bhPt=(y1-y0)*PH,rpt=Math.min(editRpt,EDIT_PX()/Math.max(bwPt,bhPt));
     const gw=Math.max(8,Math.ceil(bwPt*rpt)),gh=Math.max(8,Math.ceil(bhPt*rpt));
     const nc=document.createElement('canvas');nc.width=gw;nc.height=gh;nc.id='efedit';
     const g=nc.getContext('2d');
@@ -6702,6 +7052,11 @@ function viewEstMeasure(app){
     editR=Math.max(2,Math.round(editR*(rpt/editRpt)));   // keep the brush the same real-world size
     editCv=nc;editBB=[x0,y0,x1,y1];editGW=gw;editGH=gh;editRpt=rpt;return true;}
   // stamp an outline read off the drawing's own linework onto the mask
+  // keep the mask strictly on/off: soft (anti-aliased) edge pixels would otherwise build up every time a piece is
+  // stamped or painted again, and the area would creep up a little with each repeat
+  function editBinarize(gx0,gy0,gx1,gy1){if(!editCv)return;gx0=Math.max(0,Math.floor(gx0)-2);gy0=Math.max(0,Math.floor(gy0)-2);gx1=Math.min(editGW,Math.ceil(gx1)+2);gy1=Math.min(editGH,Math.ceil(gy1)+2);
+    const w=gx1-gx0,h=gy1-gy0;if(w<=0||h<=0)return;const g=editCv.getContext('2d'),im=g.getImageData(gx0,gy0,w,h),dt=im.data,col=cssRgb(editGroupCol);
+    for(let i=0;i<dt.length;i+=4){if(dt[i+3]>=128){dt[i]=col.r;dt[i+1]=col.g;dt[i+2]=col.b;dt[i+3]=255;}else dt[i+3]=0;}g.putImageData(im,gx0,gy0);}
   function editStampPoly(poly,paint){
     editSnapPush();   // before any growth, so undo puts the window back too
     let x0=1,y0=1,x1=0,y1=0;
@@ -6713,7 +7068,8 @@ function viewEstMeasure(app){
     if(paint){g.globalCompositeOperation='source-over';g.fillStyle=editGroupCol;}
     else g.globalCompositeOperation='destination-out';
     g.beginPath();for(let i=0;i<poly.length;i+=2){const X=GX(poly[i]),Y=GY(poly[i+1]);if(i)g.lineTo(X,Y);else g.moveTo(X,Y);}
-    g.closePath();g.fill();g.restore();editDirty=true;}
+    g.closePath();g.fill();g.restore();editDirty=true;
+    editBinarize(GX(x0),GY(y0),GX(x1)+1,GY(y1)+1);}
   // fall-back flood over the paint itself: fill a pocket you brushed a border around / clear a connected blob
   function editMaskFlood(nx,ny,paint){const B=editBB;
     const sx=Math.round((nx-B[0])/(B[2]-B[0])*editGW), sy=Math.round((ny-B[1])/(B[3]-B[1])*editGH);
@@ -6751,7 +7107,18 @@ function viewEstMeasure(app){
   function editCleanup(){if(editCv&&editCv.parentNode)editCv.parentNode.removeChild(editCv);editCv=null;editRun=null;editMembers=[];editBB=null;editUndo=[];editStrokeEnd();
     brushHide();if(brushRing&&brushRing.parentNode)brushRing.parentNode.removeChild(brushRing);brushRing=null;}
   function editCancel(){editCleanup();mode='view';refresh();}
-  function editDone(){const B=editBB;
+  // separate pieces of a painted mask: pixel count and an outline on the pixels' outer edge (half a px out from their centres)
+  function editComps(sub,GW,GH,mnx,mny,mxx,mxy){const lab=new Int32Array(GW*GH),out=[],st=[];let id=0;
+    for(let y=mny;y<=mxy;y++)for(let x=mnx;x<=mxx;x++){const p0=y*GW+x;if(!sub[p0]||lab[p0])continue;id++;lab[p0]=id;st.push(p0);const px=[];let a=GW,b=GH,c=0,e=0;
+      while(st.length){const p=st.pop(),xx=p%GW,yy=(p-xx)/GW;px.push(p);if(xx<a)a=xx;if(xx>c)c=xx;if(yy<b)b=yy;if(yy>e)e=yy;
+        for(const n of [xx>0?p-1:-1,xx<GW-1?p+1:-1,yy>0?p-GW:-1,yy<GH-1?p+GW:-1])if(n>=0&&sub[n]&&!lab[n]){lab[n]=id;st.push(n);}}
+      if(px.length<9)continue;const m=new Uint8Array(GW*GH);px.forEach(p=>m[p]=1);
+      const raw=estTraceMask(m,GW,GH,a,b,c,e);let cc=estSimplify(raw.map(q=>[q[0]+0.5,q[1]+0.5]),0.7);
+      if(cc.length>2&&cc[0][0]===cc[cc.length-1][0]&&cc[0][1]===cc[cc.length-1][1])cc=cc.slice(0,-1);
+      if(cc.length>=3)out.push({n:px.length,poly:estPolyGrow(cc,0.5)});}
+    return out.sort((u,v)=>v.n-u.n);}
+  function editDone(){if(editClipP){const p=editClipP;editClipP=null;p.then(()=>editDone());return;}
+    const B=editBB;
     if(!editDirty){editCleanup();mode='view';refresh();return;}   // nothing painted or erased: leave it exactly as it was
     const mem=editMembers.map(i=>S.estruns.find(x=>x.id===i)).filter(Boolean);
     if(!editCv||!B||!mem.length){editCleanup();mode='view';refresh();return;}
@@ -6780,23 +7147,36 @@ function viewEstMeasure(app){
         if(xx<editGW-1&&mask[q+1]&&own[q+1]<0){own[q+1]=o;queue[qn++]=q+1;}
         if(yy>0&&mask[q-editGW]&&own[q-editGW]<0){own[q-editGW]=o;queue[qn++]=q-editGW;}
         if(yy<editGH-1&&mask[q+editGW]&&own[q+editGW]<0){own[q+editGW]=o;queue[qn++]=q+editGW;}}}
+    // a part whose pixels this edit never changed keeps its exact outline (re-tracing it would only cost accuracy)
+    const s0=editInit,sameWin=s0&&s0.gw===editGW&&s0.gh===editGH&&s0.bb.join()===B.join();
+    const untouched=x=>{if(!sameWin)return false;let a=1,b=1,c=0,e=0;const ext=f=>{if(!f)return;for(let i=0;i+1<f.length;i+=2){a=Math.min(a,f[i]);c=Math.max(c,f[i]);b=Math.min(b,f[i+1]);e=Math.max(e,f[i+1]);}};
+      if(x.widthMode==='fill')ext(x.fillPoly);else{ext(x.pts);if(estHasEdges(x)){ext(x.edgeL);ext(x.edgeR);}estAreaRings(x).forEach(ext);}
+      if(!(c>a))return false;const m=x.widthMode==='fill'?0:estEffFrac(x,d)*0.75;
+      const gx0=Math.max(0,Math.floor((a-m-B[0])/(B[2]-B[0])*editGW)-3),gx1=Math.min(editGW-1,Math.ceil((c+m-B[0])/(B[2]-B[0])*editGW)+3),
+        gy0=Math.max(0,Math.floor((b-m*(d.w||1)/(d.h||1)-B[1])/(B[3]-B[1])*editGH)-3),gy1=Math.min(editGH-1,Math.ceil((e+m*(d.w||1)/(d.h||1)-B[1])/(B[3]-B[1])*editGH)+3);
+      for(let y=gy0;y<=gy1;y++)for(let xx=gx0;xx<=gx1;xx++){const p=y*editGW+xx;if(!!mask[p]!==!!(s0.bits[p>>3]&(1<<(p&7))))return false;}return true;};
     const gidNow=estGroupOf(mem[0]),mainRun=estRunMain(estRunsOf(d.id),gidNow)||mem[0];
     const mainIdx=Math.max(0,mem.findIndex(x=>x.id===mainRun.id));
     let gone=0;
     mem.forEach((x,mi)=>{
+      if(untouched(x))return;
       const sub=new Uint8Array(N);let c=0,mnx=editGW,mny=editGH,mxx=0,mxy=0;
       for(let q=0;q<N;q++){if(!mask[q])continue;const o=own[q]<0?mainIdx:own[q];if(o!==mi)continue;
         sub[q]=1;c++;const xx=q%editGW,yy=(q/editGW)|0;
         if(xx<mnx)mnx=xx;if(xx>mxx)mxx=xx;if(yy<mny)mny=yy;if(yy>mxy)mxy=yy;}
       if(x.widthMode==='fill'){
         if(c<9){S.estruns=S.estruns.filter(y=>y.id!==x.id);pDel('estruns',x.id).catch(()=>{});gone++;return;}
-        const raw=estTraceMask(sub,editGW,editGH,mnx,mny,mxx,mxy);
-        const cc=estSimplify(raw.map(q=>[q[0]+0.5,q[1]+0.5]),0.7);
-        if(cc.length>=3){const poly=[];cc.forEach(pt=>poly.push(+(B[0]+pt[0]*sx).toFixed(6),+(B[1]+pt[1]*sy).toFixed(6)));x.fillPoly=poly;
-          const Wd=d.w||1,Hd=d.h||1,PP=[];for(let i=0;i<poly.length;i+=2)PP.push([poly[i]*Wd,poly[i+1]*Hd]);
-          const wv=estBandWidth(PP),cl=estBandCenterline(PP,wv);
-          x.autoCenter=cl?[].concat(...cl.map(q=>[+(q[0]/Wd).toFixed(6),+(q[1]/Hd).toFixed(6)])):[];}
-        x.fillFrac=c*sx*sy;pPut('estruns',x).catch(()=>{});return;}
+        // each separate piece (an erase can cut a fill in two) is its own fill of the run, with its own outline and
+        // its own sq ft — one outline carrying both pieces' area would read the wrong width and footage
+        const cps=editComps(sub,editGW,editGH,mnx,mny,mxx,mxy);if(!cps.length){S.estruns=S.estruns.filter(y=>y.id!==x.id);pDel('estruns',x.id).catch(()=>{});gone++;return;}
+        const Wd=d.w||1,Hd=d.h||1;
+        cps.forEach((cp,k)=>{const t=k?Object.assign({},x,{id:uid(),role:'fill',groupId:estGroupOf(x),center:[],label:'',centerBranches:0}):x;
+          const poly=[];cp.poly.forEach(pt=>poly.push(+(B[0]+pt[0]*sx).toFixed(6),+(B[1]+pt[1]*sy).toFixed(6)));t.fillPoly=poly;
+          const PP=[];for(let i=0;i<poly.length;i+=2)PP.push([poly[i]*Wd,poly[i+1]*Hd]);
+          const wv=estBandWidth(PP),cl=estBandCenterline(PP,wv)||estBandCenterline(PP,wv,true);
+          t.autoCenter=cl?[].concat(...cl.map(q=>[+(q[0]/Wd).toFixed(6),+(q[1]/Hd).toFixed(6)])):[];
+          t.fillFrac=cp.n*sx*sy;if(k)S.estruns.push(t);pPut('estruns',t).catch(()=>{});});
+        return;}
       if(c<9){x.areaPoly=null;x.areaPolys=null;x.areaFrac=0;x.areaEmpty=true;   // erased: this part counts no square feet
         pPut('estruns',x).catch(()=>{});gone++;return;}
       const rings=[];
@@ -7037,6 +7417,7 @@ function viewEstMeasure(app){
     if(typing||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.scrim.open'))return;
     const vis=sel=>{const b=app.querySelector(sel);return b&&!b.disabled&&b.offsetParent?b:null;};
     const press=(...sels)=>{for(const q of sels){const b=vis(q);if(b){e.preventDefault();b.click();return true;}}return false;};
+    if(PRO()&&!e.shiftKey&&TOOLKEYS[e.key]&&mode!=='filledit'){e.preventDefault();pickTool(TOOLKEYS[e.key]);return;}
     if(e.key==='Enter')press('#eDone','#efDone','#eFillDone');
     else if(e.key==='Escape')press('#eFinish','#efCancel','#eCancel');
     else if(e.key==='Backspace'||e.key==='Delete'){if(mode==='filledit'){e.preventDefault();undoLast();}else press('#eUndo','#eFillUndo');}};
@@ -7060,7 +7441,7 @@ function viewEstMeasure(app){
   const midUp=ev=>{if(midPan&&ev.pointerId===midPan.id&&!(ev.buttons&4)){ev.stopImmediatePropagation();midPan=null;viewer.style.cursor='';}};
   viewer.addEventListener('pointerup',midUp,true);viewer.addEventListener('pointercancel',midUp,true);
   viewer.addEventListener('pointerdown',ev=>{if(midPan||ev.button===1)return;if(mode==='filledit'){viewer.setPointerCapture(ev.pointerId);if(editFill){editBucket(ev.clientX,ev.clientY);}
-      else{editSnapPush();editPainting=true;editDown=toNorm(ev.clientX,ev.clientY);editBase=null;editLast=null;
+      else{editSnapPush();editPainting=true;editPath=[];editDown=toNorm(ev.clientX,ev.clientY);editBase=null;editLast=null;
         if(ev.shiftKey)editPaintStraight(ev.clientX,ev.clientY);else editPaint(ev.clientX,ev.clientY);brushShow(ev.clientX,ev.clientY);}return;}viewer.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
     if(ptrs.size===1){panStart={x:ev.clientX,y:ev.clientY,tx,ty};downXY={x:ev.clientX,y:ev.clientY};moved=0;}
     else if(ptrs.size===2){const p=[...ptrs.values()];const mx=(p[0].x+p[1].x)/2,my=(p[0].y+p[1].y)/2;
@@ -7075,6 +7456,8 @@ function viewEstMeasure(app){
   function up(ev){if(mode==='filledit'){editStrokeEnd();return;}if(!ptrs.has(ev.pointerId))return;const was1=ptrs.size===1;ptrs.delete(ev.pointerId);
     if(ptrs.size<2)pinch=null;if(ptrs.size===0){if(was1&&moved<6){if(mode==='grille')grilleTap(ev.clientX,ev.clientY);else if(mode==='doors')doorTap(ev.clientX,ev.clientY);else if(mode==='fill'){if(fillStep==='trace')fillAddPoint(ev.clientX,ev.clientY);else doFill(ev.clientX,ev.clientY);}else if(mode!=='view')addPoint(ev.clientX,ev.clientY,ev.shiftKey);else{const id=runAt(ev.clientX,ev.clientY);if(id)runSheet(id);}}panStart=null;}}
   viewer.addEventListener('pointerup',up);viewer.addEventListener('pointercancel',up);
+  viewer.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse')tkLive(ev);});
+  viewer.addEventListener('pointerleave',()=>tkLive(null));
   viewer.addEventListener('pointerleave',()=>{if(!editPainting)brushHide();});
   // mouse-wheel / trackpad zoom around the cursor
   viewer.addEventListener('wheel',ev=>{ev.preventDefault();const r=viewer.getBoundingClientRect();
@@ -7082,6 +7465,8 @@ function viewEstMeasure(app){
     const ns=Math.max(0.2,Math.min(16,scale*f));const ax=(cx-tx)/scale,ay=(cy-ty)/scale;
     scale=ns;tx=cx-ax*scale;ty=cy-ay*scale;apply();},{passive:false});
 
+  {let rzT=null,wasPro=PRO();const onRz=()=>{if(!viewer.isConnected){window.removeEventListener('resize',onRz);return;}clearTimeout(rzT);rzT=setTimeout(()=>{if(!viewer.isConnected)return;const p=PRO();fit();if(p!==wasPro){wasPro=p;refresh();}},120);};
+    if(window.__tkRz)window.removeEventListener('resize',window.__tkRz);window.__tkRz=onRz;window.addEventListener('resize',onRz);}
   requestAnimationFrame(()=>{if(!viewer.isConnected)return;   // flipped to another sheet before this frame ran
     fit();refresh();
     if(estCalOnOpen){estCalOnOpen=false;startCal();}
