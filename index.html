@@ -462,6 +462,93 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
 .cl-sub.due.soon,.cl-duehint.soon{color:var(--warn);font-weight:600}
 .cl-sub.due.over,.cl-duehint.over{color:var(--danger);font-weight:700}
 .cl-over{color:var(--danger);font-weight:700}
+.esttag{display:inline-block;vertical-align:2px;margin-left:8px;padding:2px 7px;border:1px solid var(--line);border-radius:6px;
+  font:600 10.5px var(--font-body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.ins-card{padding:16px 18px;margin-top:12px;overflow:visible}
+.ins-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ins-top .eyebrow{margin:0}
+.ins-tuned{text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted);font-family:var(--font-body)}
+.ins-top .linkbtn{text-transform:none;letter-spacing:0}
+.ins-links{display:flex;gap:14px}
+.ins-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:2px 0 16px;border-bottom:1px solid var(--line)}
+.ins-total{font:700 40px/1 var(--font-body);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--fg)}
+.ins-unit{display:block;margin-top:6px;font-size:12.5px;color:var(--muted)}
+.ins-days{font-size:13px;color:var(--muted);text-align:right}
+.ins-days b{color:var(--fg);font-variant-numeric:tabular-nums}
+.ib-row{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.ib-row:last-child{border-bottom:none}
+.ib-l{font-size:14.5px;font-weight:600;color:var(--fg);min-width:0}
+.ib-l small{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--muted);line-height:1.45}
+.ib-v{font:600 15px var(--font-body);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--fg)}
+.ib-adj .ib-l{font-weight:500;color:var(--muted)}
+.ib-adj .ib-v{color:var(--muted);font-weight:500}
+.ib-tot{border-top:1.5px solid var(--fg);margin-top:2px;padding-top:12px}
+.ib-tot .ib-l,.ib-tot .ib-v{font-size:16px;font-weight:700}
+.ib-set{padding:0;font-size:13px}
+.ins-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-weight:700;font-size:15px;color:var(--fg);padding-bottom:10px;border-bottom:1px solid var(--line)}
+.ins-hv{font-variant-numeric:tabular-nums;font-weight:600;color:var(--muted);font-size:14px}
+.ins-faint{font-weight:400;font-size:12.5px}
+.ins-empty{margin:12px 0 4px;font-size:13px}
+.ins-card .addrow{margin-top:12px}
+.eq-row{padding:12px 0;border-bottom:1px solid var(--line)}
+.eq-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.eq-name{font-weight:600;font-size:14.5px;min-width:0}
+.eq-tot{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.eq-bot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.eq-count{min-width:34px;text-align:center;font-variant-numeric:tabular-nums;padding:0 4px}
+.eq-mul{color:var(--faint);font-size:13px}
+.inp.eq-hr{width:68px;flex:none;padding:8px 9px;text-align:right;font-variant-numeric:tabular-nums;min-height:0}
+.eq-unit{font-size:12.5px;color:var(--muted)}
+.eq-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:1 1 200px;min-width:0}
+.eq-meta{font-size:12px;color:var(--faint);min-width:0}
+.eq-rm{font-size:12.5px;color:var(--muted);padding:4px 0}
+.stepper{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}
+.stepper button{width:34px;border:none;background:var(--surface-2);color:var(--fg);font:600 17px var(--font-body);line-height:1}
+.stepper input{width:44px;border:none;border-left:1px solid var(--line);border-right:1px solid var(--line);background:var(--surface);
+  color:var(--fg);text-align:center;font-size:15px;padding:7px 2px}
+.ins-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0 2px}
+.ins-lab{font-weight:600;font-size:14.5px;min-width:64px;flex:1 1 auto}
+.ins-lab small{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
+.ins-act{width:92px}
+.ins-help{font-size:12.5px;margin:8px 0 0}
+.ins-sub{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);font-weight:700;margin:18px 0 8px}
+.ins-seg{flex-wrap:wrap}
+.ins-seg button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;font-size:13px;min-width:70px}
+.ins-seg button small{font-size:11px;font-weight:500;color:var(--faint);font-variant-numeric:tabular-nums}
+.ins-chk{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14px;cursor:pointer}
+.ins-chk input{width:19px;height:19px;flex:none;accent-color:var(--accent)}
+.ins-chk span:nth-child(2){flex:1}
+.ins-f{font-size:12.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.ins-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.ins-pct{display:inline-flex;align-items:center;gap:6px}
+.ins-pct .inp.inp{width:72px;text-align:right;padding:8px;min-height:0}
+.al-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.al-row .inp:first-child{flex:1;min-width:0;padding:8px 10px;min-height:0}
+.al-x{width:32px;height:32px;color:var(--muted)}
+.al-x svg{width:16px;height:16px}
+.al-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.al-quick button{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--muted);
+  border-radius:999px;padding:5px 10px 5px 7px;font:500 12.5px var(--font-body)}
+.al-quick button svg{width:13px;height:13px}
+.eqp-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);
+  background:none;color:var(--fg);padding:12px 2px;font:500 14.5px var(--font-body)}
+.eqp-item>span:first-child{flex:1}
+.eqp-hr{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.eqp-n{min-width:22px;height:22px;border-radius:11px;background:var(--fg);color:var(--bg);font:700 12px/22px var(--font-body);text-align:center;padding:0 6px}
+.lib-row{display:flex;align-items:center;gap:8px;padding:6px 0}
+.lib-row .lib-name{flex:1;min-width:0;padding:8px 10px;min-height:0}
+.lib-auto{font-size:11.5px;color:var(--faint);width:52px;text-align:center}
+@media (max-width:420px){.ins-total{font-size:34px}.ins-card{padding:14px}.eq-meta{flex-basis:100%;text-align:left}}
+.estgate{max-width:340px;margin:8vh auto 0;text-align:center;padding:0 4px}
+.estgate-ic{width:58px;height:58px;margin:0 auto 18px;border-radius:16px;display:grid;place-items:center;
+  border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.estgate-ic svg{width:24px;height:24px}
+.estgate h2{font-size:19px;font-weight:700;color:var(--fg);margin:0 0 6px}
+.estgate p{color:var(--muted);font-size:14px;margin:0 0 20px}
+.estgate .inp{font-size:24px;letter-spacing:12px;text-align:center;padding-left:24px}
+.estgate .inp.bad{animation:egshake .32s}
+@keyframes egshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.estgate .estgate-err{color:var(--danger);min-height:18px;margin:8px 0 14px;font-size:13px}
 .estlink{background:none;border:none;color:var(--faint);font:600 12.5px var(--font-body);padding:8px 8px;flex:none}
 .estlink:active{color:var(--accent)}
 .elabel{position:absolute;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);
@@ -479,6 +566,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
 .estleg i{width:9px;height:9px;border-radius:50%;flex:none}
 .elabel i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:0}
 .estrun{display:flex;flex-direction:column;gap:8px;width:100%}
+.seg.estscope{margin:0}.seg.estscope button{min-height:36px;font-size:13.5px}
 .estkinds{display:flex;gap:6px}
 .lockchip{display:inline-flex;align-items:center;gap:4px;vertical-align:3px;margin-left:8px;
   border:1px solid var(--line);background:var(--surface-2);color:var(--muted);
@@ -724,6 +812,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 .kv{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:12.5px}
 .kv dt{color:#777}.kv dd{margin:0;color:#1a1a1a}
 .tkt{width:100%;border-collapse:collapse;font-size:14px}
+.tkt tr.dm td{color:var(--muted)}.tkt tr.dm td .estdot{opacity:.55}
 .tkt th{text-align:left;font:700 11px var(--font-body);text-transform:uppercase;letter-spacing:.06em;color:var(--faint);padding:0 6px 6px;border-bottom:1px solid var(--line)}
 .tkt td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 .tkt tbody tr:last-child td{border-bottom:none}
@@ -1006,7 +1095,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='20261216-2116';
+const BUILD='202612181751';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -1298,6 +1387,7 @@ function render(){
   if(route==='estmeasure'&&!S.estdraws.find(d=>d.id===S.estDrawId)){S.route=['jobs','estimates'];}
   if(route==='estimate'&&!S.estimates.find(x=>x.id===S.estId)){S.route=['jobs','estimates'];}
   const r=S.route[S.route.length-1];
+  if(EST_ROUTES.indexOf(r)>=0&&!estUnlocked()){viewEstLock(app);return;}
   if(r==='jobs')viewJobs(app);
   else if(r==='job')viewJob(app);
   else if(r==='drawing')viewDrawing(app);
@@ -2993,6 +3083,36 @@ function truckSyncFlags(){const pend=truckPendingJobs();if(!pend.length)return;
   truckResetList();}
 // ---- manual reset of the truck checklist (PIN-protected, with undo / redo) ----
 const TRUCK_PIN='2325';
+/* The Estimates tab holds pricing, so it sits behind a code. Once opened it stays open until the app is
+   closed (or Lock is tapped) — not on every visit. This keeps crew phones out of the numbers; it is a
+   door, not a safe: the records themselves sit in the same database as everything else. */
+const EST_CODE='7273';
+const EST_ROUTES=['estimates','estimate','estmeasure'];
+let estOkMem=false;
+function estUnlocked(){try{return sessionStorage.getItem('ductpro-est-ok')==='1'||estOkMem;}catch(e){return estOkMem;}}
+function estSetUnlocked(v){estOkMem=!!v;try{if(v)sessionStorage.setItem('ductpro-est-ok','1');else sessionStorage.removeItem('ductpro-est-ok');}catch(e){}}
+const LOCK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+function viewEstLock(app){
+  app.innerHTML=`
+    <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button>
+      <div class="ttl"><h1>Estimates</h1><div class="sub">Locked</div></div></div>
+    <div class="content"><div class="estgate">
+      <div class="estgate-ic">${LOCK_SVG}</div>
+      <h2>Enter the estimates code</h2>
+      <p>Pricing and takeoffs are kept to the office.</p>
+      <input class="inp mono" id="egCode" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Estimates code" placeholder="••••">
+      <p class="estgate-err" id="egErr" role="alert"></p>
+      <button type="button" class="btn primary block" id="egGo">Unlock</button>
+    </div></div>`;
+  const inp=app.querySelector('#egCode'),err=app.querySelector('#egErr');
+  app.querySelector('#back').onclick=()=>{S.route=['jobs'];persistNav();render();};
+  const go1=()=>{if(inp.value.trim()!==EST_CODE){err.textContent='That code isn’t right';inp.value='';inp.classList.remove('bad');void inp.offsetWidth;inp.classList.add('bad');try{inp.focus();}catch(e){}return;}
+    estSetUnlocked(true);render();};
+  app.querySelector('#egGo').onclick=go1;
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go1();}};
+  inp.oninput=()=>{err.textContent='';if(inp.value.trim().length===EST_CODE.length&&inp.value.trim()===EST_CODE)go1();};
+  setTimeout(()=>{try{inp.focus();}catch(e){}},80);
+}
 let truckUndoSnap=null, truckRedoSnap=null;   // session-memory snapshots for undo / redo of a manual reset
 const truckSnapFields=['checkedAt','checkedBy','checkedName','needsCheck','lastBy','lastName','lastAt'];
 function truckSnapshot(){return S.checklist.map(it=>{const o={id:it.id};truckSnapFields.forEach(k=>o[k]=it[k]??null);return o;});}
@@ -3256,7 +3376,7 @@ const estIsMain=r=>!!(r&&(r.role?r.role==='main':(!estIsFill(r)&&!r.tieStart)));
 const estGroupOf=r=>(r&&(r.groupId||r.id))||'';
 function estRunMain(rs,gid){return rs.find(x=>x.id===gid)||rs.find(x=>estGroupOf(x)===gid&&estIsMain(x))||rs.find(x=>estGroupOf(x)===gid)||null;}
 function estGroupLabel(rs,r){const m=estRunMain(rs,estGroupOf(r));return (m&&m.label)||(r&&r.label)||'';}
-function estAutoLabel(rs,kind){const n=rs.filter(x=>estIsMain(x)&&(x.kind||'mps')===kind).length+1;return (LABELCODE[kind]||String(kind).toUpperCase())+' '+n;}
+function estAutoLabel(rs,kind,demo){const n=rs.filter(x=>estIsMain(x)&&(x.kind||'mps')===kind&&!!x.demo===!!demo).length+1;return (demo?'Demo ':'')+(LABELCODE[kind]||String(kind).toUpperCase())+' '+n;}
 function estDefaultKind(){try{const k=localStorage.getItem('ductpro-est-kind');if(DUCT_KINDS[k])return k;}catch(e){}return 'mps';}
 // starting a run on top of an existing one normally ties it on as a branch; off = place freely (ducts stacked on each other)
 const hasHover=()=>{try{return window.matchMedia('(hover:hover)').matches;}catch(e){return false;}};   // a mouse or trackpad: Shift is worth mentioning
@@ -3264,7 +3384,94 @@ function estTieDefault(){try{return localStorage.getItem('ductpro-est-tie')!=='0
 function estStraightDefault(){try{return localStorage.getItem('ductpro-est-straight')==='1';}catch(e){}return false;}
 // estimating standards (shared): hours per lf/sf and one access door every N feet of run
 /* ---------- estimating model: cleaning / install / shop fab hours, each with its own multipliers ---------- */
-const EST_CATS=[['clean','Cleaning'],['install','Install'],['fab','Shop fab']];
+const EST_CATS=[['clean','Cleaning'],['install','Install'],['fab','Shop fab'],['demo','Demo']];
+// an estimate is a cleaning job or an install job; old estimates have no kind and are cleaning
+const estIsInstall=e=>!!(e&&e.kind==='install');
+// which runs a kind of labor counts: demo is the duct coming out, every other kind is the duct going in
+function estRunFilt(e,c){const F=estKindFilt(e),want=c==='demo';return r=>(!!(r&&r.demo))===want&&(!F||F(r));}
+// the kinds of labor that belong on an estimate of this type
+function estCatsFor(e){return estIsInstall(e)?EST_CATS.filter(([c])=>c!=='clean'):EST_CATS.filter(([c])=>c!=='demo');}
+/* ---------- install estimating: what a ductwork / HVAC install bid is built from ----------
+   Duct: the new runs at the install rates (lf and sf, duct type, width bands, branches) — the same
+   machinery as cleaning, on its own numbers. Demo: runs marked demo, at demo rates. Shop fab: the
+   new duct again, at fab rates. Equipment: a schedule, quantity × hours each, drawn from a library
+   kept in Standards; grilles and TU boxes are counted on the drawings and land in it by themselves.
+   Zones: each one is a thermostat, its control, balancing and start-up. Job conditions — working
+   height and site conditions — multiply the field labor (duct, demo, equipment, zones); shop fab is
+   done in the shop and allowances are what you say they are, so neither is touched. Contingency goes
+   on last, and the crew size turns hours into working days. */
+const EST_EQUIP=[
+  ['rtu5','Rooftop unit · up to 5 ton','Packaged units',12],
+  ['rtu15','Rooftop unit · 6–15 ton','Packaged units',20],
+  ['rtu30','Rooftop unit · 16–30 ton','Packaged units',32],
+  ['rtu31','Rooftop unit · over 30 ton','Packaged units',48],
+  ['ahu','Air handler','Air handling',24],
+  ['split','Split system · indoor + outdoor','Air handling',16],
+  ['furn','Furnace','Air handling',8],
+  ['cond','Condensing unit / heat pump','Air handling',6],
+  ['erv','ERV / HRV','Air handling',10],
+  ['mini','Ductless indoor head','Air handling',5],
+  ['tu','VAV / TU box','Terminal units',3],
+  ['fcu','Fan coil unit','Terminal units',6],
+  ['dheat','Duct heater / reheat coil','Terminal units',3],
+  ['efin','Exhaust fan · inline','Fans',4],
+  ['efroof','Exhaust fan · roof or wall','Fans',6],
+  ['uh','Unit heater','Fans',4],
+  ['grille','Grille / register / diffuser','Air distribution',0.5],
+  ['louv','Louver','Air distribution',3],
+  ['fsd','Fire / smoke damper','Dampers',2],
+  ['mvd','Manual volume damper','Dampers',0.5],
+  ['zd','Motorized zone damper','Dampers',1.5],
+  ['tstat','Thermostat / sensor','Controls',1],
+  ['curb','Roof curb / penetration','Roof work',4]];
+const EST_EQUIP_AUTO=['grille','tu'];   // counted on the drawings, never typed in
+const EST_HEIGHTS=[['Up to 10 ft',1],['10–14 ft',1.1],['14–20 ft',1.25],['Over 20 ft',1.4]];
+const EST_CONDS=[['occupied','Occupied building',1.1],['congested','Congested ceiling / tight access',1.15],['night','Night or weekend work',1.1]];
+const EST_ALLOW=['Start-up & commissioning','Test & balance coordination','Crane / rigging','Duct insulation / wrap','Punch list & clean-up','Permits & inspections'];
+function estInstStd(s){const v=(s&&s.inst)||{},num=(x,f)=>(typeof x==='number'&&isFinite(x)&&x>=0)?x:f;
+  const eq=Array.isArray(v.equip)&&v.equip.length
+    ?v.equip.filter(q=>q&&q.id).map(q=>({id:String(q.id),name:String(q.name||'Item'),group:String(q.group||'Other'),hr:num(q.hr,0)}))
+    :EST_EQUIP.map(([id,name,group,hr])=>({id,name,group,hr}));
+  EST_EQUIP_AUTO.forEach(id=>{if(!eq.some(q=>q.id===id)){const d=EST_EQUIP.find(x=>x[0]===id);eq.push({id,name:d[1],group:d[2],hr:d[3]});}});
+  const hf=Array.isArray(v.heightF)?v.heightF:[],cf=(v.condF&&typeof v.condF==='object')?v.condF:{},condF={};
+  EST_CONDS.forEach(([k,,f])=>{condF[k]=num(cf[k],f)||f;});
+  return {equip:eq,zoneHr:num(v.zoneHr,4),heightF:EST_HEIGHTS.map(([,f],i)=>num(hf[i],f)||f),condF,
+    contingency:num(v.contingency,5),crew:num(v.crew,2)||2,dayHr:num(v.dayHr,8)||8};}
+// the install standards an estimate prices with: the ones captured when it was locked, else today's
+function estInstStdFor(e,live){return estInstStd((!live&&estLocked(e)&&e.lock.inst)?{inst:e.lock.inst}:estSettings());}
+// everything on an install estimate that isn't measured duct
+function estInstParts(e,live){const T=estInstStdFor(e,live),x=(e&&e.inst)||{},lib={};T.equip.forEach(q=>lib[q.id]=q);
+  const F=estKindFilt(e),hrOf=(v,f)=>(typeof v==='number'&&isFinite(v)&&v>=0)?v:f;
+  const hi=Math.max(0,Math.min(EST_HEIGHTS.length-1,(+x.height)|0));let cf=T.heightF[hi];
+  EST_CONDS.forEach(([k])=>{if(x.cond&&x.cond[k])cf*=T.condF[k];});
+  const ah=x.autoHr||{},eqRows=[];
+  const ng=estGrilleCount(e.id,F),nt=estTusOn(F)?estTuCount(e.id):0;
+  [['grille',ng],['tu',nt]].forEach(([id,n])=>{if(!n)return;const L=lib[id];
+    eqRows.push({key:'auto:'+id,id,name:L.name,group:L.group,qty:n,hr:hrOf(ah[id],L.hr),std:L.hr,auto:true});});
+  (Array.isArray(x.equip)?x.equip:[]).forEach((q,i)=>{if(!q)return;const L=q.id?lib[q.id]:null;
+    eqRows.push({key:'eq:'+i,i,id:q.id||null,name:String(q.name||(L?L.name:'Item')),group:L?L.group:'Custom',qty:Math.max(0,+q.qty||0),hr:hrOf(q.hr,L?L.hr:0),std:L?L.hr:null,custom:!L});});
+  const equip=eqRows.reduce((t,r)=>t+r.qty*r.hr,0),nEq=eqRows.reduce((t,r)=>t+r.qty,0);
+  const zones=Math.max(0,Math.round(+x.zones||0)),zoneHr=hrOf(x.zoneHr,T.zoneHr),zoneHrs=zones*zoneHr;
+  const allowRows=(Array.isArray(x.allow)?x.allow:[]).map((a,i)=>({i,name:String((a&&a.name)||''),hr:Math.max(0,+(a&&a.hr)||0)}));
+  const allow=allowRows.reduce((t,a)=>t+a.hr,0);
+  const pct=hrOf(x.contingency,T.contingency),crew=(+x.crew>0)?+x.crew:T.crew;
+  return {T,x,hi,cf,eqRows,equip,nEq,zones,zoneHr,zoneHrs,allowRows,allow,pct,crew};}
+// the whole install estimate, line by line
+function estInstall(e){const P=estInstParts(e),lfOnly=!!e.lfOnly;
+  const pick=h=>{if(!h)return null;if(lfOnly)return h.lf;return h.one!=null?h.one:(h.lf!=null?h.lf:h.sf);};
+  const Hd=estCatHours(e,'install'),Hm=estCatHours(e,'demo'),Hf=estCatHours(e,'fab');
+  const duct=pick(Hd),demo=pick(Hm),fab=pick(Hf);
+  const fieldBase=(duct||0)+(demo||0)+P.equip+P.zoneHrs,field=fieldBase*P.cf,condAdd=field-fieldBase;
+  const sub=field+(fab||0)+P.allow,cont=sub*P.pct/100,total=sub+cont,days=P.crew>0?total/(P.crew*P.T.dayHr):null;
+  return Object.assign(P,{Hd,Hm,Hf,duct,demo,fab,fieldBase,field,condAdd,sub,cont,total,days});}
+/* What fine-tuning takes off a checked job's actual hours before fitting the duct rates, and what it
+   divides the rest by. Cleaning: grille and TU time. Install: equipment, zones and allowances, then the
+   job conditions, so the duct rates describe duct alone at normal height in an empty building. */
+function estFixedFor(e,c,s){
+  if(c==='clean')return {xtra:estGrilleCount(e.id)*(+s.hrPerGrille||0)+estTuCount(e.id)*(+s.hrPerTu||0),div:1};
+  if(!estIsInstall(e)||c==='fab')return {xtra:0,div:1};
+  const P=estInstParts(e,true);
+  return c==='install'?{xtra:(P.equip+P.zoneHrs)*P.cf+P.allow,div:P.cf}:{xtra:0,div:P.cf};}
 const EST_KINDS=[['mps','MPS'],['lps','LPS'],['ret','Return'],['exh','Exhaust']];
 const EST_BANDS=[6,10,14,20,28,40,Infinity];   // duct width bands, inches: ≤6, 6–10, 10–14, 14–20, 20–28, 28–40, >40
 const estBandOf=w=>{for(let i=0;i<EST_BANDS.length;i++)if((w||0)<=EST_BANDS[i])return i;return EST_BANDS.length-1;};
@@ -3276,7 +3483,8 @@ const EST_SHOW=[['cleanLf','Cleaning hrs by lf',true],['cleanSf','Cleaning hrs b
 function estSettings(){const d={hrPerLf:0,hrPerSf:0,lfPerDoor:0,hrPerBranch:0,hrPerGrille:0,hrPerTu:0,fMps:0,fLps:0,fRet:0,fExh:0,wideIn:0,wideF:0,narrowIn:0,narrowF:0,cats:{},show:{}};const v=S.estsetArr&&S.estsetArr[0];
   if(v){['hrPerLf','hrPerSf','lfPerDoor','hrPerBranch','hrPerGrille','hrPerTu','fMps','fLps','fRet','fExh','wideIn','wideF','narrowIn','narrowF'].forEach(k=>{if(typeof v[k]==='number')d[k]=v[k];});
     if(v.cats&&typeof v.cats==='object')d.cats=v.cats;if(v.show&&typeof v.show==='object')d.show=v.show;
-    if(v.tuned&&typeof v.tuned==='object')d.tuned=v.tuned;if(typeof v.tunedSig==='string')d.tunedSig=v.tunedSig;}
+    if(v.tuned&&typeof v.tuned==='object')d.tuned=v.tuned;if(typeof v.tunedSig==='string')d.tunedSig=v.tunedSig;
+    if(v.inst&&typeof v.inst==='object')d.inst=v.inst;}
   d.autoTune=!(v&&v.autoTune===false);d.bandShape=!(v&&v.bandShape===false);d.oneNumber=!(v&&v.oneNumber===false);d.tuned=d.tuned||{};   // on unless it has been turned off: one job is enough to shape the bands
   EST_SHOW.forEach(([k,,def])=>{if(typeof d.show[k]!=='boolean')d.show[k]=def;});return d;}
 // per-estimate measuring options: linear-feet-only (single-line drawings, no sq ft).
@@ -3317,6 +3525,7 @@ function estLockSnap(){const s=estSettings(),o={at:Date.now(),s:{},cats:{}};
     o.cats[c]={hrPerLf:num(m.hrPerLf,0),hrPerSf:num(m.hrPerSf,0),hrPerBranch:num(m.hrPerBranch,0),
       type:ty,bands:(m.bands||[]).map(x=>num(x,1)),mix:num(m.mix,null),mixN:num(m.mixN,0),
       tunedJobs:num(m.tunedJobs,0)};});
+  o.inst=estInstStd(s);
   return o;}
 const estLocked=e=>!!(e&&e.lock&&e.lock.cats);
 function estLockS(e){const s=estSettings();if(!estLocked(e))return s;
@@ -3329,7 +3538,7 @@ function estCatFor(e,c){const m=estCatLocked(e,c)||estCat(estSettings(),c),a=est
     hrPerBranch:+a.hrPerBranch>0?+a.hrPerBranch:m.hrPerBranch,type:{},
     bands:m.bands.map((x,i)=>Array.isArray(a.bands)&&+a.bands[i]>0?+a.bands[i]:x),tunedJobs:m.tunedJobs,mix:m.mix,mixN:m.mixN,adjusted:true,locked:!!m.locked};
   EST_KINDS.forEach(([k])=>o.type[k]=a.type&&+a.type[k]>0?+a.type[k]:m.type[k]);return o;}
-function estCatHours(e,c){const s=estLockS(e),m=estCatFor(e,c),F=estKindFilt(e);let L=0,fL=0,A=0,fA=0;
+function estCatHours(e,c){const s=estLockS(e),m=estCatFor(e,c),F=estRunFilt(e,c);let L=0,fL=0,A=0,fA=0;
   estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(mem0=>{const mem=F?mem0.filter(F):mem0;if(!mem.length)return;
     estGroupParts(d,mem).forEach(p=>{const f=estPieceFactor(s,c,m,p.kind,p.win);L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;});}));
   const branches=estBranchCount(e.id,F),br=(e.branchMode==='none')?0:branches*m.hrPerBranch,kL=L>0?fL/L:1,kA=A>0?fA/A:1,uA=A;
@@ -3337,7 +3546,7 @@ function estCatHours(e,c){const s=estLockS(e),m=estCatFor(e,c),F=estKindFilt(e);
   // counted whenever MPS or LPS is on, and left out of a return/exhaust-only reading. Either way it is
   // counted once, which is what stops the subtotals adding up to more than the whole job.
   const grilles=estGrilleCount(e.id,F),tusAll=estTuCount(e.id),tus=estTusOn(F)?tusAll:0,
-    xtra=grilles*s.hrPerGrille+tus*s.hrPerTu;
+    xtra=c==='clean'?grilles*s.hrPerGrille+tus*s.hrPerTu:0;   // install prices grilles and TUs as equipment
   const lf=m.hrPerLf>0?L*kL*m.hrPerLf+br+xtra:null,sf=m.hrPerSf>0?uA*kA*m.hrPerSf+br+xtra:null;
   return {lf,sf,br,kL,kA,branches,grilles,tus,tusAll,tusHeld:!tus&&tusAll>0,xtra,L,uA,m,one:estBlend(lf,sf,m),wRatio:estWRatio(L*kL*m.hrPerLf,uA*kA*m.hrPerSf)};}
 /* The two bases are two readings of the same job, so what gets bid is one number between them. The weight
@@ -3357,11 +3566,11 @@ function estCatUsed(s,c){const m=estCat(s,c);return m.hrPerLf>0||m.hrPerSf>0;}
    hours-per-sf rate and the per-branch time: least squares on the log of estimated ÷ actual, each multiplier pulled
    gently toward your own numbers so a few jobs mostly correct the overall rate and the finer multipliers move as
    jobs accumulate. Returns current vs suggested values and the error before / after, or null with no data. */
-function estJobRows(e,c,s){const rows=[];
-  estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(mem=>estGroupParts(d,mem).forEach(p=>{const rule=c==='clean'?estRuleFactor(s,p.win):1;rows.push({k:EST_KINDS.findIndex(x=>x[0]===(p.kind||'mps')),b:estBandOf(p.win),lf:p.lf*rule,sf:p.sf*rule});})));
+function estJobRows(e,c,s){const rows=[],want=c==='demo',D=r=>(!!(r&&r.demo))===want;
+  estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(mem0=>{const mem=mem0.filter(D);if(!mem.length)return;estGroupParts(d,mem).forEach(p=>{const rule=c==='clean'?estRuleFactor(s,p.win):1;rows.push({k:EST_KINDS.findIndex(x=>x[0]===(p.kind||'mps')),b:estBandOf(p.win),lf:p.lf*rule,sf:p.sf*rule});});}));
   rows.forEach(q=>{if(q.k<0)q.k=0;});
-  return {rows,n:e.branchMode==='none'?0:estBranchCount(e.id),
-    xtra:estGrilleCount(e.id)*(+s.hrPerGrille||0)+estTuCount(e.id)*(+s.hrPerTu||0)};}
+  const fx=estFixedFor(e,c,s);
+  return {rows,n:e.branchMode==='none'?0:estBranchCount(e.id,D),xtra:fx.xtra,div:fx.div};}
 // a job's pieces summed per duct type × width band (all the fit needs, and far fewer terms)
 function estAggRows(rows){const M={};rows.forEach(q=>{const key=q.k+'_'+q.b,o=M[key]||(M[key]={k:q.k,b:q.b,lf:0,sf:0});o.lf+=q.lf;o.sf+=q.sf;});return Object.values(M).filter(q=>q.lf>0||q.sf>0);}
 function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estCatBase(s,c),inUse=estCat(s,c);src=src||(e=>estJobRows(e,c,s));   /* src: a job's pieces (tests pass their own) */
@@ -3369,7 +3578,7 @@ function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estCatBase(s,c),
      account for comes off a job's actual hours before fitting; what is left is duct, and the duct rates
      describe duct alone instead of quietly swallowing grille time from the calibration jobs. */
   const jobs=S.estimates.filter(e=>e.tuneUse&&e.actual&&+e.actual[c]>0).map(e=>{const r=src(e);
-    const act=+e.actual[c]-(+r.xtra||0);
+    const act=(+e.actual[c]-(+r.xtra||0))/(r.div>0?r.div:1);
     return {e,act,rows:estAggRows(r.rows),n:r.n||0};}).filter(j=>j.rows.length&&j.act>0);
   if(!jobs.length)return null;
   const nK=EST_KINDS.length,nB=EST_BANDS.length,lg=Math.log;
@@ -3433,9 +3642,9 @@ function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estCatBase(s,c),
     start:hasRate(m)?miss(th0,jobs):null,before:hasRate(inUse)?miss(thUse,jobs):null,after:miss(th,jobs),
     perJob:jobs.map(j=>({id:j.e.id,name:j.e.name,act:j.act,fit:pred(th,j,prim).p,est:pred(th0,j,0).p,estSf:pred(th0,j,1).p,fitLf:pred(th,j,0).p}))};}
 // automatic fine-tuning: refit whenever the checked jobs, their actual hours or your numbers change, and store the result
-function estTuneSig(s){const parts=S.estimates.filter(e=>e.tuneUse&&e.actual).map(e=>{let n=0,L=0;estDrawsOf(e.id).forEach(d=>estRunsOf(d.id).forEach(r=>{n++;L+=estRunLenFt(r,d);}));
-    return e.id+':'+JSON.stringify(e.actual)+':'+(e.branchMode||'')+':'+n+':'+L.toFixed(1);}).sort();
-  const str=parts.join('|')+'#'+EST_CATS.map(([c])=>JSON.stringify(estCatBase(s,c))).join('|')+'#'+[s.wideIn,s.wideF,s.narrowIn,s.narrowF,s.bandShape?1:0,s.hrPerGrille,s.hrPerTu].join(',');
+function estTuneSig(s){const parts=S.estimates.filter(e=>e.tuneUse&&e.actual).map(e=>{let n=0,L=0,nd=0;estDrawsOf(e.id).forEach(d=>estRunsOf(d.id).forEach(r=>{n++;if(r.demo)nd++;L+=estRunLenFt(r,d);}));
+    return e.id+':'+JSON.stringify(e.actual)+':'+(e.branchMode||'')+':'+n+':'+L.toFixed(1)+(estIsInstall(e)?':i'+nd+':'+JSON.stringify(e.inst||{}):'');}).sort();
+  const str=parts.join('|')+'#'+EST_CATS.map(([c])=>JSON.stringify(estCatBase(s,c))).join('|')+'#'+[s.wideIn,s.wideF,s.narrowIn,s.narrowF,s.bandShape?1:0,s.hrPerGrille,s.hrPerTu].join(',')+(s.inst?'#'+JSON.stringify(s.inst):'');
   let h=5381;for(let i=0;i<str.length;i++)h=((h*33)^str.charCodeAt(i))>>>0;return 'v1_'+h.toString(36)+'_'+parts.length;}
 let estTuning=false;
 async function estAutoRetune(force){const v0=S.estsetArr&&S.estsetArr[0];
@@ -3551,8 +3760,9 @@ function estKindFilt(e){if(!e)return null;const on=estKindsOn(e.id);
 function estKindsUsed(e){const seen=new Set();estDrawsOf(e.id).forEach(d=>estRunsOf(d.id).forEach(r=>seen.add(r.kind||'mps')));
   return EST_KINDS.map(([k])=>k).filter(k=>seen.has(k));}
 function estRunsVis(e,d){const F=estKindFilt(e),rs=estRunsOf(d.id);return F?rs.filter(F):rs;}
-function estStandardsSheet(){
+function estStandardsSheet(tab0){
   const cur=estSettings();const body=document.createElement('div');const v=n=>n>0?n:'';
+  const T0=estInstStd(cur),lib=T0.equip.map(q=>Object.assign({},q));   // the equipment library, edited in place until Save
   const bandsHtml=(c,m)=>`<div class="cl-subhead" style="margin-top:4px">Width bands — blank = ×1</div>
     <div class="facgrid">${EST_BANDS.map((_,i)=>`<div class="field"><label>${estBandLabel(i)} ×</label><input class="inp" id="b_${c}_${i}" inputmode="decimal" value="${m.bands[i]!==1?m.bands[i]:''}" placeholder="1.00"></div>`).join('')}</div>`;
   const typeHtml=(c,m)=>`<div class="cl-subhead" style="margin-top:4px">Duct type — multiply hours (blank = ×1)</div>
@@ -3575,15 +3785,31 @@ function estStandardsSheet(){
     <div class="facrow" style="margin-bottom:2px"><span>Narrower than</span><input class="inp" id="s_narrowIn" inputmode="decimal" value="${v(cur.narrowIn)}" placeholder="e.g. 8"><span>″ ×</span><input class="inp" id="s_narrowF" inputmode="decimal" value="${v(cur.narrowF)}" placeholder="1.15"></div>
     ${bandsHtml('clean',mc)}
     <p class="cl-note" style="font-size:12.5px;margin-top:6px">Width is each piece's measured duct width.</p>`;
-  const catHtml=(c,label)=>{const m=estCatBase(cur,c);return `<p class="cl-note">${label} hours from the same measured duct.</p>${tunedNote(c)}
+  const catHtml=(c,label,note)=>{const m=estCatBase(cur,c);return `<p class="cl-note">${note||label+' hours from the same measured duct.'}</p>${tunedNote(c)}
     <div class="field" style="margin-top:14px"><label>Hours per linear foot</label><input class="inp" id="r_${c}_hl" inputmode="decimal" value="${v(m.hrPerLf)}" placeholder="e.g. 0.15"></div>
     <div class="field"><label>Hours per square foot</label><input class="inp" id="r_${c}_hs" inputmode="decimal" value="${v(m.hrPerSf)}" placeholder="e.g. 0.04"></div>
     <div class="field"><label>Extra hours per branch</label><input class="inp" id="r_${c}_hb" inputmode="decimal" value="${v(m.hrPerBranch)}" placeholder="e.g. 0.5"></div>
     ${typeHtml(c,m)}${bandsHtml(c,m)}`;};
   const showHtml=`<p class="cl-note">Choose what each estimate shows. Hidden figures are still worked out.</p>
     <div style="margin-top:10px">${EST_SHOW.map(([k,l])=>`<label class="cl-row" style="display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)"><input type="checkbox" id="sh_${k}"${cur.show[k]?' checked':''} style="width:20px;height:20px"><span>${l}</span></label>`).join('')}</div>`;
-  body.innerHTML=`<div class="seg" id="stdTabs" style="margin-bottom:12px;flex-wrap:wrap">${[['clean','Cleaning'],['install','Install'],['fab','Shop fab'],['tune','Fine-tune'],['show','Display']].map(([k,l],i)=>`<button type="button" data-tab="${k}"${i?'':' class="on"'}>${l}</button>`).join('')}</div>
-    <div data-pane="clean">${cleanHtml}</div><div data-pane="install" hidden>${catHtml('install','Install')}</div><div data-pane="fab" hidden>${catHtml('fab','Shop fab')}</div>
+  const fx=x=>(+x).toFixed(2);
+  const instHtml=catHtml('install','Install','Install hours for the new duct on install estimates — duct type, width bands and branches work as they do for cleaning.')+`
+    <div class="cl-subhead" style="margin-top:22px">Zones</div>
+    <div class="field" style="margin-top:8px"><label>Hours per zone</label><input class="inp" id="iZone" inputmode="decimal" value="${T0.zoneHr}" placeholder="4"></div>
+    <p class="cl-note" style="margin-top:-4px;font-size:12.5px">Thermostat, zone control, balancing and start-up for each zone.</p>
+    <div class="cl-subhead">Working height — × field labor</div>
+    <div class="facgrid">${EST_HEIGHTS.map(([l],i)=>`<div class="field"><label>${l} ×</label><input class="inp" id="iH${i}" inputmode="decimal" value="${fx(T0.heightF[i])}"></div>`).join('')}</div>
+    <div class="cl-subhead">Site conditions — × field labor</div>
+    <div class="facgrid">${EST_CONDS.map(([k,l])=>`<div class="field"><label>${l} ×</label><input class="inp" id="iC_${k}" inputmode="decimal" value="${fx(T0.condF[k])}"></div>`).join('')}</div>
+    <div class="cl-subhead">Starting point for each install estimate</div>
+    <div class="facgrid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="field"><label>Contingency %</label><input class="inp" id="iCont" inputmode="decimal" value="${T0.contingency}"></div>
+      <div class="field"><label>Crew size</label><input class="inp" id="iCrew" inputmode="numeric" value="${T0.crew}"></div>
+      <div class="field"><label>Hours per day</label><input class="inp" id="iDay" inputmode="decimal" value="${T0.dayHr}"></div></div>`;
+  body.innerHTML=`<div class="seg" id="stdTabs" style="margin-bottom:12px;flex-wrap:wrap">${[['clean','Cleaning'],['install','Install'],['demo','Demo'],['fab','Shop fab'],['equip','Equipment'],['tune','Fine-tune'],['show','Display']].map(([k,l],i)=>`<button type="button" data-tab="${k}"${i?'':' class="on"'}>${l}</button>`).join('')}</div>
+    <div data-pane="clean">${cleanHtml}</div><div data-pane="install" hidden>${instHtml}</div>
+    <div data-pane="demo" hidden>${catHtml('demo','Demo','Hours to take out the runs you mark as demo on install estimates — usually a fraction of install.')}</div>
+    <div data-pane="fab" hidden>${catHtml('fab','Shop fab')}</div><div data-pane="equip" hidden></div>
     <div data-pane="tune" hidden></div><div data-pane="show" hidden>${showHtml}</div>`;
   // Each box holds YOUR number. When tuning has changed one, the number estimates are actually
   // priced with is shown underneath, so the standards read as what is really being used.
@@ -3602,10 +3828,29 @@ function estStandardsSheet(){
         const sp=document.createElement('span');sp.className='inuse';
         sp.innerHTML='in use <b>'+pre+(+b).toFixed(dp)+'</b>';el.parentNode.appendChild(sp);});});
   }
+  function paintLib(){const pane=body.querySelector('[data-pane="equip"]'),groups=[];
+    lib.forEach((q,i)=>{let g=groups.find(x=>x.name===q.group);if(!g){g={name:q.group,rows:[]};groups.push(g);}g.rows.push(i);});
+    pane.innerHTML=`<p class="cl-note">Hours each to set and connect. Install estimates pick from this list; grilles and TU boxes are counted on the drawings. The starting hours are typical commercial figures — set them to your crew’s.</p>
+      ${groups.map(g=>`<div class="cl-subhead">${esc(g.name)}</div>`+g.rows.map(i=>{const q=lib[i],auto=EST_EQUIP_AUTO.indexOf(q.id)>=0;
+        return `<div class="lib-row" data-i="${i}"><input class="inp lib-name" value="${esc(q.name)}" aria-label="Item"><input class="inp eq-hr" data-lh inputmode="decimal" value="${fq(q.hr)}" aria-label="Hours each"><span class="eq-unit">h</span>${auto?'<span class="lib-auto">counted</span>':`<button type="button" class="ib" data-lx aria-label="Remove ${esc(q.name)}">${I.trash}</button>`}</div>`;}).join('')).join('')}
+      <div class="cl-subhead">Add to the library</div>
+      <div class="al-row" style="margin-top:6px"><input class="inp" id="libName" placeholder="Item"><input class="inp eq-hr" id="libHr" inputmode="decimal" placeholder="0"><span class="eq-unit">h</span><button type="button" class="btn" id="libAdd" style="min-height:44px;padding:10px 14px">Add</button></div>`;
+    pane.querySelectorAll('.lib-row').forEach(rw=>{const i=+rw.dataset.i;
+      rw.querySelector('.lib-name').onchange=ev=>{const v=ev.target.value.trim();if(v)lib[i].name=v;else ev.target.value=lib[i].name;};
+      rw.querySelector('[data-lh]').onchange=ev=>{const x=parseFloat(ev.target.value);if(x>=0)lib[i].hr=x;else ev.target.value=fq(lib[i].hr);};
+      {const x=rw.querySelector('[data-lx]');if(x)x.onclick=()=>{lib.splice(i,1);paintLib();};}});
+    pane.querySelector('#libAdd').onclick=()=>{const nm=pane.querySelector('#libName').value.trim(),hr=parseFloat(pane.querySelector('#libHr').value);
+      if(!nm){toast('Name the item');return;}lib.push({id:'u_'+uid(),name:nm,group:'Your items',hr:hr>=0?hr:0});paintLib();};}
+  paintLib();
+  const numOr=(id,f)=>{const el=body.querySelector(id),x=el?parseFloat(el.value):NaN;return isNaN(x)||x<0?f:x;};
+  const readInst=()=>{const condF={};EST_CONDS.forEach(([k])=>{condF[k]=numOr('#iC_'+k,T0.condF[k])||T0.condF[k];});
+    return {equip:lib.map(q=>({id:q.id,name:q.name,group:q.group,hr:q.hr})),zoneHr:numOr('#iZone',T0.zoneHr),
+      heightF:EST_HEIGHTS.map((_,i)=>numOr('#iH'+i,T0.heightF[i])||T0.heightF[i]),condF,
+      contingency:Math.min(100,numOr('#iCont',T0.contingency)),crew:Math.max(1,Math.round(numOr('#iCrew',T0.crew))||1),dayHr:numOr('#iDay',T0.dayHr)||8};};
   const tabs=[...body.querySelectorAll('#stdTabs [data-tab]')];
   const showTab=k=>{tabs.forEach(b=>b.classList.toggle('on',b.dataset.tab===k));body.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==k);if(k==='tune')renderTune();else markInUse();};
   tabs.forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-  markInUse();   // the first tab is already showing
+  if(typeof tab0==='string'&&tabs.some(b=>b.dataset.tab===tab0))showTab(tab0);else markInUse();   // the first tab is already showing
   const num=id=>{const el=body.querySelector(id);const x=el?parseFloat(el.value):NaN;return isNaN(x)||x<0?0:x;};
   const readCat=c=>{const m={hrPerLf:num(c==='clean'?'#sHl':`#r_${c}_hl`),hrPerSf:num(c==='clean'?'#sHs':`#r_${c}_hs`),hrPerBranch:num(c==='clean'?'#sHb':`#r_${c}_hb`),type:{},bands:EST_BANDS.map((_,i)=>num(`#b_${c}_${i}`)||1)};
     EST_KINDS.forEach(([k])=>{m.type[k]=num(c==='clean'?`#s_f${k[0].toUpperCase()+k.slice(1)}`:`#t_${c}_${k}`)||1;});return m;};
@@ -3616,7 +3861,7 @@ function estStandardsSheet(){
     EST_CATS.forEach(([c])=>estSetCat(doc,c,readCat(c)));EST_SHOW.forEach(([k])=>{const el=body.querySelector('#sh_'+k);doc.show[k]=!!(el&&el.checked);});
     const at=body.querySelector('#autoTune');doc.autoTune=at?at.checked:cur.autoTune;
     const bs=body.querySelector('#bandShape');doc.bandShape=bs?bs.checked:cur.bandShape;
-    const on1=body.querySelector('#oneNum');doc.oneNumber=on1?on1.checked:cur.oneNumber;doc.tuned=(S.estsetArr&&S.estsetArr[0]&&S.estsetArr[0].tuned)||{};doc.tunedSig='';return doc;};
+    const on1=body.querySelector('#oneNum');doc.oneNumber=on1?on1.checked:cur.oneNumber;doc.inst=readInst();doc.tuned=(S.estsetArr&&S.estsetArr[0]&&S.estsetArr[0].tuned)||{};doc.tunedSig='';return doc;};
   const save=async(msg)=>{const doc=build();S.estsetArr=[doc];await pPut('estsettings',doc).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});render();markInUse();if(msg)toast(msg);};
   // fine-tune: from the jobs marked "use to fine-tune" with actual hours
   function renderTune(){const pane=body.querySelector('[data-pane="tune"]');const n=S.estimates.filter(e=>e.tuneUse&&e.actual).length,auto=estSettings().autoTune;
@@ -5054,16 +5299,17 @@ function viewEstimates(app){
   const q=(S.estQuery||'').trim().toLowerCase(),shown=q?ests.filter(e=>[e.name,e.number].some(x=>String(x||'').toLowerCase().includes(q))):ests;
   let rows='';
   shown.forEach(e=>{const ds=estDrawsOf(e.id),nd=ds.length;let L=0;ds.forEach(d=>estRunsOf(d.id).forEach(r=>L+=estRunLenFt(r,d)));
-    let hrs=null;try{const h=estCatHours(e,'clean');hrs=h.lf!=null?h.lf:h.sf;}catch(x){}
+    let hrs=null;try{if(estIsInstall(e)){const R=estInstall(e);hrs=R.total>0?R.total:null;}else{const h=estCatHours(e,'clean');hrs=h.lf!=null?h.lf:h.sf;}}catch(x){}
     const act=e.actual&&Object.values(e.actual).some(v=>+v>0);
     rows+=`<button class="row" data-est="${e.id}"><span class="thumb">${I.ruler}</span>
-      <span class="grow"><h3>${esc(e.name)}</h3><span class="meta"><span class="mono">${esc(e.number||'—')}</span> · ${nd} drawing${nd!==1?'s':''}${L>0?' · '+Math.round(L).toLocaleString()+' lf':''}${hrs!=null&&L>0?' · '+(Math.round(hrs*10)/10)+' hrs':''}</span>
+      <span class="grow"><h3>${esc(e.name)}<span class="esttag">${estIsInstall(e)?'Install':'Cleaning'}</span></h3><span class="meta"><span class="mono">${esc(e.number||'—')}</span> · ${nd} drawing${nd!==1?'s':''}${L>0?' · '+Math.round(L).toLocaleString()+' lf':''}${hrs!=null&&(L>0||estIsInstall(e))?' · '+(Math.round(hrs*10)/10)+' hrs':''}</span>
         ${act?`<span class="meta" style="color:var(--good)">Actual hours logged${e.tuneUse?' · used for fine-tuning':''}</span>`:''}</span>
       <span class="chev">${I.chev}</span></button>`;});
   app.innerHTML=`
     <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button>
       <div class="ttl"><h1>Estimates</h1><div class="sub">Measure takeoffs</div></div>
-      <button class="estlink" id="estStd">Standards</button></div>
+      <button class="estlink" id="estStd">Standards</button>
+      <button class="iconbtn" id="estLockNow" aria-label="Lock estimates" title="Lock estimates">${LOCK_SVG}</button></div>
     <div class="content">
       <div class="eyebrow">Estimates</div>
       ${ests.length>=6?`<div class="jobsearch"><input class="inp" id="estQ" type="search" placeholder="Search estimates" value="${esc(S.estQuery||'')}" autocomplete="off"></div>`:''}
@@ -5078,22 +5324,32 @@ function viewEstimates(app){
   app.querySelector('#newEst').onclick=()=>estForm();
   {const eq=app.querySelector('#estQ');if(eq)eq.oninput=()=>{S.estQuery=eq.value;const pos=eq.selectionStart;render();const n=document.getElementById('estQ');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(x){}}};}
   app.querySelector('#estStd').onclick=estStandardsSheet;
+  app.querySelector('#estLockNow').onclick=()=>{estSetUnlocked(false);S.route=['jobs'];persistNav();render();toast('Estimates locked');};
   app.querySelectorAll('[data-est]').forEach(b=>b.onclick=()=>go('estimate',{estId:b.dataset.est,estDrawId:null}));
 }
+const EST_KIND_NOTE={clean:'Cleaning hours from the measured duct, branches, grilles and TU boxes — with access doors.',
+  install:'Install hours from new duct, demo, shop fab, equipment, zones and job conditions.'};
 function estForm(existing){
-  const e=existing||{};const body=document.createElement('div');
-  body.innerHTML=`<div class="field"><label>Estimate number <span class="req">*</span></label>
+  const e=existing||{};const body=document.createElement('div');let kind=estIsInstall(e)?'install':'clean';
+  body.innerHTML=`<div class="field"><label>Type of job</label>
+      <div class="seg" id="e_kind"><button type="button" data-k="clean">Duct cleaning</button><button type="button" data-k="install">Install</button></div>
+      <p class="cl-note" id="e_kindNote" style="margin-top:8px"></p></div>
+    <div class="field"><label>Estimate number <span class="req">*</span></label>
       <input class="inp mono" id="e_num" placeholder="e.g. EST-104" value="${esc(e.number||'')}"></div>
     <div class="field"><label>Job name <span class="req">*</span></label>
       <input class="inp" id="e_name" placeholder="e.g. Lincoln HS Gym" value="${esc(e.name||'')}"></div>`;
   const foot=document.createElement('button');foot.className='btn primary block';foot.textContent=existing?'Save':'Create estimate';
   const ctl=sheetShell({title:existing?'Edit estimate':'New estimate',bodyNode:body,footNode:foot,full:true});
-  const num=body.querySelector('#e_num');setTimeout(()=>num.focus(),250);
+  const num=body.querySelector('#e_num');if(!existing)setTimeout(()=>num.focus(),250);
+  const nDemo=existing?estDrawsOf(e.id).reduce((t,d)=>t+estRunsOf(d.id).filter(r=>r.demo).length,0):0;
+  const paintKind=()=>{body.querySelectorAll('#e_kind [data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
+    body.querySelector('#e_kindNote').textContent=EST_KIND_NOTE[kind]+(kind==='clean'&&nDemo?` Its ${nDemo} demo run${nDemo>1?'s':''} will be left out — they come back if you switch to Install.`:'');};
+  body.querySelectorAll('#e_kind [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;paintKind();});paintKind();
   foot.onclick=async()=>{const n=num.value.trim(),nm=body.querySelector('#e_name').value.trim();
     if(!n){toast('Enter an estimate number');num.focus();return;}
     if(!nm){toast('Enter a job name');return;}
-    if(existing){Object.assign(e,{number:n,name:nm});await pPut('estimates',e);ctl.close();render();toast('Saved');}
-    else{const est={id:uid(),number:n,name:nm,createdAt:now()};S.estimates.push(est);await pPut('estimates',est);
+    if(existing){Object.assign(e,{number:n,name:nm,kind});await pPut('estimates',e);ctl.close();render();toast('Saved');}
+    else{const est={id:uid(),number:n,name:nm,kind,createdAt:now()};S.estimates.push(est);await pPut('estimates',est);
       ctl.close();go('estimate',{estId:est.id,estDrawId:null});toast('Estimate created');}};
 }
 /* ---------- one estimate: drawings + grand total ---------- */
@@ -5101,10 +5357,11 @@ function viewEstimate(app){
   const e=estFind(S.estId);if(!e){S.route=['jobs','estimates'];return render();}
   // estimates are locked by default: the first time one is opened with rates to capture, it keeps them
   {const s0=estSettings();   // wait for any pending fine-tune to settle, so the lock keeps what you were shown
-   if(e.lock===undefined&&estCatUsed(s0,'clean')&&(!s0.autoTune||s0.tunedSig===estTuneSig(s0))){
+   if(e.lock===undefined&&estCatUsed(s0,estIsInstall(e)?'install':'clean')&&(!s0.autoTune||s0.tunedSig===estTuneSig(s0))){
      e.lock=estLockSnap();pPut('estimates',e).catch(()=>{});}}
-  const draws=estDrawsOf(e.id);
-  let totL=0,totA=0,totG=0;draws.forEach(d=>{const rv=estRunsVis(e,d);rv.forEach(r=>{totL+=estRunLenFt(r,d);});totA+=estDrawAreaFt(d,rv);totG+=estGrilleList(d).length;});
+  const draws=estDrawsOf(e.id),inst=estIsInstall(e);
+  let totL=0,totA=0,totG=0,demL=0;draws.forEach(d=>{const rv=estRunsVis(e,d),rn=inst?rv.filter(r=>!r.demo):rv;
+    rn.forEach(r=>{totL+=estRunLenFt(r,d);});if(inst)rv.forEach(r=>{if(r.demo)demL+=estRunLenFt(r,d);});totA+=estDrawAreaFt(d,rn);totG+=estGrilleList(d).length;});
   let list='';
   draws.forEach(d=>{const rs=estRunsVis(e,d);let l=0;rs.forEach(r=>l+=estRunLenFt(r,d));const ng=estGrilleList(d).length,nt=estTuList(d).length;
     list+=`<button class="row" data-d="${d.id}"><span class="thumb">${d.img?`<img src="${esc(d.img)}" alt="">`:I.plan}</span>
@@ -5119,10 +5376,11 @@ function viewEstimate(app){
         const when=lk&&e.lock.at?new Date(e.lock.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
         return `<button type="button" class="lockchip${lk?' on':''}" id="estLock" title="${lk?'Locked'+(when?' '+esc(when):'')+' — these rates stay put. Tap to let it follow the standards again.':'Following the standards — tap to lock today\u2019s rates in.'}"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"10\" width=\"16\" height=\"11\" rx=\"2\"/>${lk?'<path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/>':'<path d=\"M8 10V7a4 4 0 0 1 7.5-2\"/>'}</svg> ${lk?'Locked':'Live'}</button>`;})()}</h2>
         <div class="stats"><div class="s"><b>${draws.length}</b><span>Drawings</span></div>
-          <div class="s"><b>${ft1(totL)}</b><span>Linear ft</span></div>
-          ${e.lfOnly?'':`<div class="s"><b>${Math.round(totA)}</b><span>Sq ft</span></div>`}
+          <div class="s"><b>${ft1(totL)}</b><span>${inst?'New lin ft':'Linear ft'}</span></div>
+          ${e.lfOnly?'':`<div class="s"><b>${Math.round(totA)}</b><span>${inst?'New sq ft':'Sq ft'}</span></div>`}
+          ${inst&&demL>0?`<div class="s"><b>${ft1(demL)}</b><span>Demo lin ft</span></div>`:''}
           ${totG?`<div class="s"><b>${totG}</b><span>Grilles</span></div>`:''}</div></div>
-      ${(()=>{const s=estLockS(e),sh=s.show,bmode=(e.branchMode==='none')?'none':'flat';const H={};EST_CATS.forEach(([c])=>H[c]=estCatHours(e,c));
+      ${inst?estInstallHtml(e):(()=>{const s=estLockS(e),sh=s.show,bmode=(e.branchMode==='none')?'none':'flat';const H={};EST_CATS.forEach(([c])=>H[c]=estCatHours(e,c));
         const branches=H.clean.branches,dv=estDerived(totL,totA,branches,bmode,H.clean.kL,H.clean.kA,H.clean.m,H.clean.xtra),facOn=estFactorsActive(s);
         const multi=sh.installLf||sh.installSf||sh.fabLf||sh.fabSf;
         const bBig=(!dv.hasBranchRate||bmode==='none'||!branches)?'—':('+'+ft1(dv.branchFlat)+'h');
@@ -5172,9 +5430,10 @@ function viewEstimate(app){
     </div>
     <div class="bottombar"><button class="btn primary block" id="addEst">${I.upload} Add drawing (PDF)</button></div>
     <input type="file" id="estInput" accept="application/pdf" class="sr">`;
-  app.querySelectorAll('.content .card').forEach(card=>{[...card.children].forEach((c,i)=>{if(i)c.style.borderTop='1px solid var(--line)';});});
+  app.querySelectorAll('.content .card:not(.ins-card)').forEach(card=>{[...card.children].forEach((c,i)=>{if(i)c.style.borderTop='1px solid var(--line)';});});
   app.querySelector('#back').onclick=back;
   app.querySelector('#estMenu').onclick=()=>estMenu(e);
+  if(inst)estInstallWire(app,e);
   app.querySelectorAll('#eKindSel [data-k]').forEach(b=>b.onclick=()=>{
     const used=estKindsUsed(e),unused=EST_KINDS.map(([x])=>x).filter(x=>used.indexOf(x)<0),k=b.dataset.k;
     let on=estKindsOn(e.id).filter(x=>used.indexOf(x)>=0);
@@ -5200,39 +5459,188 @@ function viewEstimate(app){
   app.querySelector('#addEst').onclick=()=>input.click();
   input.onchange=async()=>{const f=input.files[0];input.value='';if(f)await addEstPlanFlow(e,f);};
 }
+/* ---------- an install estimate: the bid, line by line, and the parts you set per job ---------- */
+const fh=x=>x==null?'—':(Math.round(x*10)/10).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1});
+const fq=x=>{x=+x||0;return Math.round(x*100)/100+'';};
+function estInstallHtml(e){
+  const R=estInstall(e),sfOff=!!e.lfOnly,tunedN=Math.max(0,...['install','demo','fab'].map(c=>{const h=R['H'+{install:'d',demo:'m',fab:'f'}[c]];return (h&&h.m.tunedJobs)||0;}));
+  const noRate=h=>h.lf==null&&h.sf==null;
+  const qty=(h,br)=>[ft1(h.L)+' lf',sfOff?'':Math.round(h.uA).toLocaleString()+' sq ft',br&&h.branches?h.branches+' branch'+(h.branches>1?'es':''):''].filter(Boolean).join(' · ');
+  const rateLink=w=>`<button type="button" class="linkbtn ib-set" data-std="${w}">Set ${w} rates</button>`;
+  const row=(label,detail,val,cls)=>`<div class="ib-row${cls?' '+cls:''}"><span class="ib-l">${label}${detail?`<small>${detail}</small>`:''}</span><span class="ib-v">${val}</span></div>`;
+  const both=h=>(!sfOff&&h.lf!=null&&h.sf!=null&&h.L>0)?`by lf ${fh(h.lf)} · by sf ${fh(h.sf)}`:'';
+  let rows='';
+  rows+=row('New duct',[qty(R.Hd,true),both(R.Hd)].filter(Boolean).join('<br>'),noRate(R.Hd)?(R.Hd.L>0?rateLink('install'):'—'):fh(R.duct));
+  if(R.Hm.L>0||(R.demo||0)>0)rows+=row('Demo',[qty(R.Hm,false),both(R.Hm)].filter(Boolean).join('<br>'),noRate(R.Hm)?rateLink('demo'):fh(R.demo));
+  if(!noRate(R.Hf)&&R.Hf.L>0)rows+=row('Shop fab',qty(R.Hf,false),fh(R.fab));
+  rows+=row('Equipment',R.nEq?R.nEq+' item'+(R.nEq!==1?'s':''):'None added',fh(R.equip));
+  if(R.zones)rows+=row('Zones',R.zones+' × '+fq(R.zoneHr)+' h',fh(R.zoneHrs));
+  if(R.allow>0)rows+=row('Allowances',R.allowRows.filter(a=>a.hr>0).length+' line'+(R.allowRows.filter(a=>a.hr>0).length!==1?'s':''),fh(R.allow));
+  if(Math.abs(R.cf-1)>1e-6)rows+=row('Job conditions','×'+R.cf.toFixed(2)+' on field labor','+'+fh(R.condAdd),'ib-adj');
+  if(R.pct>0)rows+=row('Contingency',fq(R.pct)+'%','+'+fh(R.cont),'ib-adj');
+  const days=R.days!=null&&R.total>0?`${R.crew}-person crew · <b>${R.days<10?(Math.round(R.days*10)/10):Math.round(R.days)}</b> working day${Math.abs(R.days-1)<0.05?'':'s'} at ${fq(R.T.dayHr)} h`:'';
+  const head=`<div class="ins-top"><span class="eyebrow">Install estimate${tunedN?` <span class="ins-tuned">· tuned from ${tunedN} job${tunedN>1?'s':''}</span>`:''}${estHasAdj(e)?` <button type="button" class="linkbtn" id="estAdjChip">· adjusted for this job</button>`:''}</span>
+      <span class="ins-links"><button type="button" class="linkbtn" id="estTk">Takeoff</button><button type="button" class="linkbtn" id="estEditStd">Standards</button></span></div>`;
+  const kinds=(()=>{const used=estKindsUsed(e);if(used.length<2)return '';const on=estKindsOn(e.id);
+    return `<div class="estkinds" id="eKindSel" style="margin:4px 0 14px">${used.map(k=>`<button type="button" data-k="${k}" class="${on.indexOf(k)>=0?'on':''}" style="--kc:${DUCT_KINDS[k].color}">${esc(DUCT_KINDS[k].short)}</button>`).join('')}</div>`;})();
+  const summary=`<div class="card ins-card ins-sum">${head}${kinds}
+      <div class="ins-hero"><div><b class="ins-total">${fh(R.total)}</b><span class="ins-unit">labor hours</span></div>${days?`<div class="ins-days">${days}</div>`:''}</div>
+      <div class="ins-bd">${rows}${row('Total labor','',fh(R.total)+' h','ib-tot')}</div></div>`;
+  // equipment schedule
+  const eqRows=R.eqRows.map(q=>`<div class="eq-row" data-key="${q.key}">
+      <div class="eq-top"><span class="eq-name">${esc(q.name)}</span><span class="eq-tot">${fh(q.qty*q.hr)} h</span></div>
+      <div class="eq-bot">${q.auto?`<span class="eq-count"><b>${q.qty}</b></span>`:`<span class="stepper"><button type="button" data-dq="-1" aria-label="One fewer">−</button><input class="mono" data-q inputmode="numeric" value="${q.qty}" aria-label="Quantity"><button type="button" data-dq="1" aria-label="One more">+</button></span>`}
+        <span class="eq-mul">×</span><input class="inp eq-hr" data-h inputmode="decimal" value="${fq(q.hr)}" aria-label="Hours each"><span class="eq-unit">h each</span>
+        <span class="eq-foot"><span class="eq-meta">${q.auto?'Counted on the drawings':esc(q.group)}${q.std!=null&&Math.abs(q.hr-q.std)>1e-9?` · standard ${fq(q.std)} h`:''}</span>
+        ${q.auto?'':`<button type="button" class="linkbtn eq-rm" data-rm>Remove</button>`}</span></div></div>`).join('');
+  const equipment=`<div class="card ins-card"><div class="ins-h"><span>Equipment</span><span class="ins-hv">${fh(R.equip)} h</span></div>
+      ${eqRows||'<p class="cl-note ins-empty">Add the units, fans, dampers and terminals this job sets. Grilles and TU boxes you count on the drawings show up here on their own.</p>'}
+      <button type="button" class="addrow" id="insAddEq">${I.plus} Add equipment</button></div>`;
+  // zones, height, conditions, crew, contingency
+  const T=R.T,x=R.x;
+  const conds=`<div class="card ins-card"><div class="ins-h"><span>Zones &amp; job conditions</span>${Math.abs(R.cf-1)>1e-6?`<span class="ins-hv">×${R.cf.toFixed(2)}</span>`:''}</div>
+      <div class="ins-line"><span class="ins-lab">Zones</span><span class="stepper" id="insZones"><button type="button" data-dz="-1" aria-label="One fewer zone">−</button><input class="mono" inputmode="numeric" value="${R.zones}" aria-label="Zones"><button type="button" data-dz="1" aria-label="One more zone">+</button></span>
+        <span class="eq-mul">×</span><input class="inp eq-hr" id="insZoneHr" inputmode="decimal" value="${fq(R.zoneHr)}" aria-label="Hours per zone"><span class="eq-unit">h per zone</span></div>
+      <p class="cl-note ins-help">A zone is one thermostat and what it controls — zone damper or VAV — wired, balanced and started up.</p>
+      <div class="ins-sub">Working height</div>
+      <div class="seg ins-seg" id="insHeight">${EST_HEIGHTS.map(([l],i)=>`<button type="button" data-h="${i}"${i===R.hi?' class="on"':''}>${l}<small>×${T.heightF[i].toFixed(2)}</small></button>`).join('')}</div>
+      <div class="ins-sub">Site conditions</div>
+      ${EST_CONDS.map(([k,l])=>`<label class="ins-chk"><input type="checkbox" data-c="${k}"${x.cond&&x.cond[k]?' checked':''}><span>${l}</span><span class="ins-f">×${T.condF[k].toFixed(2)}</span></label>`).join('')}
+      <p class="cl-note ins-help">Height and conditions multiply the field labor — duct, demo, equipment and zones. Shop fab and allowances are left as they are.</p>
+      <div class="ins-two">
+        <div><div class="ins-sub" style="margin-top:0">Crew</div><span class="stepper" id="insCrew"><button type="button" data-dc="-1" aria-label="Smaller crew">−</button><input class="mono" inputmode="numeric" value="${R.crew}" aria-label="Crew size"><button type="button" data-dc="1" aria-label="Bigger crew">+</button></span></div>
+        <div><div class="ins-sub" style="margin-top:0">Contingency</div><span class="ins-pct"><input class="inp" id="insPct" inputmode="decimal" value="${fq(R.pct)}" aria-label="Contingency percent"><span>%</span></span></div></div></div>`;
+  // allowances
+  const have=new Set(R.allowRows.map(a=>a.name));
+  const allow=`<div class="card ins-card"><div class="ins-h"><span>Allowances</span><span class="ins-hv">${fh(R.allow)} h</span></div>
+      ${R.allowRows.map(a=>`<div class="al-row" data-i="${a.i}"><input class="inp" data-an value="${esc(a.name)}" placeholder="Description" aria-label="Allowance"><input class="inp eq-hr" data-ah inputmode="decimal" value="${a.hr?fq(a.hr):''}" placeholder="0" aria-label="Hours"><span class="eq-unit">h</span><button type="button" class="ib al-x" data-ax aria-label="Remove">${I.x}</button></div>`).join('')}
+      <div class="al-quick">${EST_ALLOW.filter(n=>!have.has(n)).map(n=>`<button type="button" data-aq="${esc(n)}">${I.plus}${esc(n)}</button>`).join('')}</div>
+      <button type="button" class="addrow" id="insAddAl">${I.plus} Add allowance</button></div>`;
+  // actual hours after the job
+  const a=e.actual||{},inst0=(R.duct||0)+R.equip+R.zoneHrs,cmpOf={install:inst0*R.cf+R.allow,demo:(R.demo||0)*R.cf,fab:R.fab||0};
+  const acts=[['install','Install','duct, equipment and zones'],['demo','Demo',''],['fab','Shop fab','']].filter(([c])=>c==='install'||(c==='demo'&&(R.Hm.L>0||+a.demo>0))||(c==='fab'&&(!noRate(R.Hf)||+a.fab>0)));
+  const cmp=c=>{const act=+a[c],est=cmpOf[c];if(!(act>0)||!(est>0))return '';return `<small>Estimated ${fh(est)} h (${est>=act?'+':''}${((est/act-1)*100).toFixed(0)}%)</small>`;};
+  const actual=`<div class="card ins-card" id="estActual"><div class="ins-h"><span>Actual hours</span><span class="ins-hv ins-faint">after the job</span></div>
+      ${acts.map(([c,l,sub])=>`<div class="ins-line"><label class="ins-lab" for="act_${c}">${l}${sub?`<small>${sub}</small>`:''}${cmp(c)}</label><input class="inp eq-hr ins-act" id="act_${c}" inputmode="decimal" value="${+a[c]>0?+a[c]:''}" placeholder="hours"></div>`).join('')}
+      <label class="ins-chk" style="margin-top:6px"><input type="checkbox" id="actTune"${e.tuneUse?' checked':''}><span>Use this job to fine-tune the install rates</span></label></div>`;
+  return summary+equipment+conds+allow+actual;}
+function estInstallWire(app,e){
+  const X=()=>(e.inst=e.inst||{});
+  const save=()=>{pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();};
+  const num=(v,f)=>{const x=parseFloat(String(v).replace(/[^\d.]/g,''));return isNaN(x)?f:x;};
+  app.querySelectorAll('.ib-set').forEach(b=>b.onclick=()=>estStandardsSheet(b.dataset.std==='demo'?'demo':'install'));
+  // equipment
+  app.querySelectorAll('.eq-row').forEach(rw=>{const key=rw.dataset.key,auto=key.indexOf('auto:')===0,i=auto?-1:+key.split(':')[1];
+    const item=()=>{const x=X();x.equip=Array.isArray(x.equip)?x.equip:[];return x.equip[i];};
+    rw.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{const it=item();if(!it)return;it.qty=Math.max(0,(+it.qty||0)+(+b.dataset.dq));save();});
+    {const q=rw.querySelector('[data-q]');if(q)q.onchange=()=>{const it=item();if(!it)return;it.qty=Math.max(0,Math.round(num(q.value,0)));save();};}
+    rw.querySelector('[data-h]').onchange=ev=>{const v=num(ev.target.value,null);
+      if(auto){const x=X(),id=key.slice(5);x.autoHr=Object.assign({},x.autoHr||{});if(v==null)delete x.autoHr[id];else x.autoHr[id]=v;}
+      else{const it=item();if(!it)return;if(v==null)delete it.hr;else it.hr=v;}save();};
+    {const rm=rw.querySelector('[data-rm]');if(rm)rm.onclick=()=>{const x=X();if(!Array.isArray(x.equip))return;x.equip.splice(i,1);save();};}});
+  app.querySelector('#insAddEq').onclick=()=>estEquipPicker(e);
+  // zones, height, conditions, crew, contingency
+  {const z=app.querySelector('#insZones');z.querySelectorAll('[data-dz]').forEach(b=>b.onclick=()=>{const x=X();x.zones=Math.max(0,(+x.zones||0)+(+b.dataset.dz));save();});
+    z.querySelector('input').onchange=ev=>{X().zones=Math.max(0,Math.round(num(ev.target.value,0)));save();};}
+  app.querySelector('#insZoneHr').onchange=ev=>{const v=num(ev.target.value,null),x=X();if(v==null)delete x.zoneHr;else x.zoneHr=v;save();};
+  app.querySelectorAll('#insHeight [data-h]').forEach(b=>b.onclick=()=>{X().height=+b.dataset.h;save();});
+  app.querySelectorAll('.ins-chk [data-c]').forEach(c=>c.onchange=()=>{const x=X();x.cond=Object.assign({},x.cond||{});if(c.checked)x.cond[c.dataset.c]=true;else delete x.cond[c.dataset.c];save();});
+  {const c=app.querySelector('#insCrew');c.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>{const x=X(),cur=+x.crew>0?+x.crew:estInstStdFor(e).crew;x.crew=Math.max(1,cur+(+b.dataset.dc));save();});
+    c.querySelector('input').onchange=ev=>{X().crew=Math.max(1,Math.round(num(ev.target.value,1)));save();};}
+  app.querySelector('#insPct').onchange=ev=>{const v=num(ev.target.value,null),x=X();if(v==null)delete x.contingency;else x.contingency=Math.min(100,v);save();};
+  // allowances
+  const AL=()=>{const x=X();x.allow=Array.isArray(x.allow)?x.allow:[];return x.allow;};
+  app.querySelectorAll('.al-row').forEach(rw=>{const i=+rw.dataset.i;
+    rw.querySelector('[data-an]').onchange=ev=>{const a=AL()[i];if(!a)return;a.name=ev.target.value.trim();save();};
+    rw.querySelector('[data-ah]').onchange=ev=>{const a=AL()[i];if(!a)return;a.hr=Math.max(0,num(ev.target.value,0));save();};
+    rw.querySelector('[data-ax]').onclick=()=>{AL().splice(i,1);save();};});
+  app.querySelectorAll('[data-aq]').forEach(b=>b.onclick=()=>{AL().push({name:b.dataset.aq,hr:0});save();
+    requestAnimationFrame(()=>{const r=[...document.querySelectorAll('.al-row [data-ah]')].pop();if(r)try{r.focus();}catch(x){}});});
+  app.querySelector('#insAddAl').onclick=()=>{AL().push({name:'',hr:0});save();
+    requestAnimationFrame(()=>{const r=[...document.querySelectorAll('.al-row [data-an]')].pop();if(r)try{r.focus();}catch(x){}});};
+}
+// pick equipment from the library; tapping an item already on the job adds one more
+function estEquipPicker(e){
+  const T=estInstStdFor(e),body=document.createElement('div');let q='';
+  const groups=[];T.equip.forEach(it=>{if(EST_EQUIP_AUTO.indexOf(it.id)>=0)return;let g=groups.find(x=>x.name===it.group);if(!g){g={name:it.group,items:[]};groups.push(g);}g.items.push(it);});
+  const onJob=id=>{const x=e.inst||{};return (Array.isArray(x.equip)?x.equip:[]).filter(r=>r&&r.id===id).reduce((t,r)=>t+(+r.qty||0),0);};
+  const paint=()=>{const ql=q.toLowerCase();
+    const list=groups.map(g=>{const its=g.items.filter(it=>!ql||it.name.toLowerCase().includes(ql)||g.name.toLowerCase().includes(ql));if(!its.length)return '';
+      return `<div class="cl-subhead">${esc(g.name)}</div>`+its.map(it=>{const n=onJob(it.id);return `<button type="button" class="eqp-item" data-id="${esc(it.id)}"><span>${esc(it.name)}</span><span class="eqp-hr">${fq(it.hr)} h</span>${n?`<span class="eqp-n">${n}</span>`:''}</button>`;}).join('');}).join('');
+    body.querySelector('#eqpList').innerHTML=list||`<p class="cl-note" style="padding:10px 2px">Nothing in the library matches “${esc(q)}”. Add it as a custom item below.</p>`;
+    body.querySelectorAll('.eqp-item').forEach(b=>b.onclick=()=>{const x=e.inst=e.inst||{};x.equip=Array.isArray(x.equip)?x.equip:[];
+      const ex=x.equip.find(r=>r&&r.id===b.dataset.id&&!(typeof r.hr==='number'));
+      if(ex)ex.qty=(+ex.qty||0)+1;else x.equip.push({id:b.dataset.id,qty:1});
+      pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();paint();});};
+  body.innerHTML=`<input class="inp" id="eqpQ" type="search" placeholder="Search equipment" autocomplete="off" style="margin-bottom:4px">
+    <div id="eqpList"></div>
+    <div class="cl-subhead">Custom item</div>
+    <div class="al-row" style="margin-top:8px"><input class="inp" id="eqpName" placeholder="e.g. Kitchen hood connection"><input class="inp eq-hr" id="eqpHr" inputmode="decimal" placeholder="0"><span class="eq-unit">h</span>
+      <button type="button" class="btn" id="eqpAdd" style="min-height:44px;padding:10px 14px">Add</button></div>
+    <p class="cl-note" style="margin-top:10px">Hours each come from Standards → Equipment. Change them there for every job, or on the estimate for this one.</p>`;
+  const foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Done';
+  const ctl=sheetShell({title:'Add equipment',bodyNode:body,footNode:foot,full:true});foot.onclick=()=>ctl.close();
+  body.querySelector('#eqpQ').oninput=ev=>{q=ev.target.value.trim();paint();};
+  body.querySelector('#eqpAdd').onclick=()=>{const nm=body.querySelector('#eqpName').value.trim(),hr=parseFloat(body.querySelector('#eqpHr').value);
+    if(!nm){toast('Name the item');return;}const x=e.inst=e.inst||{};x.equip=Array.isArray(x.equip)?x.equip:[];
+    x.equip.push({name:nm,qty:1,hr:hr>=0?hr:0});pPut('estimates',e).catch(()=>toast('Not saved — check connection'));
+    body.querySelector('#eqpName').value='';body.querySelector('#eqpHr').value='';render();toast('Added '+nm);};
+  paint();
+}
 /* ---------- takeoff summary: one row per run (with its branches and fills), totals by duct type, hours ---------- */
-function estTakeoff(e){const rows=[],byKind={},bySize={};let totL=0,totA=0;const kl=k=>(EST_KINDS.find(x=>x[0]===k)||['','Other'])[1];
+function estTakeoff(e){const rows=[],byKind={},bySize={};let totL=0,totA=0,demL=0,demA=0;const kl=k=>(EST_KINDS.find(x=>x[0]===k)||['','Other'])[1],inst=estIsInstall(e);
   const F=estKindFilt(e);
   estDrawsOf(e.id).forEach(d=>{const rs=estRunsVis(e,d),groups=[];rs.forEach(r=>{const g=estGroupOf(r);if(groups.indexOf(g)<0)groups.push(g);});
-    groups.forEach(g=>{const mem=rs.filter(r=>estGroupOf(r)===g),main=estRunMain(rs,g)||mem[0];let L=0,lo=Infinity,hi=0;
+    groups.forEach(g=>{const mem=rs.filter(r=>estGroupOf(r)===g),main=estRunMain(rs,g)||mem[0],dm=inst&&!!main.demo,dk=dm?'|d':'';let L=0,lo=Infinity,hi=0;
       mem.forEach(r=>L+=estRunLenFt(r,d));
       const gp=estGroupParts(d,mem);   // pieces scaled so their sq ft sums to this run's union area
       gp.forEach(p=>{if(p.win>0&&p.lf>0.5){lo=Math.min(lo,p.win);hi=Math.max(hi,p.win);}
-        if(p.win>0&&(p.lf>0||p.sf>0)){const k=(p.kind||'mps')+'|'+p.win,o=bySize[k]||(bySize[k]={type:kl(p.kind||'mps'),k:p.kind||'mps',win:p.win,lf:0,sf:0});o.lf+=p.lf;o.sf+=p.sf;}});
+        if(p.win>0&&(p.lf>0||p.sf>0)){const k=(p.kind||'mps')+'|'+p.win+dk,o=bySize[k]||(bySize[k]={type:kl(p.kind||'mps'),k:p.kind||'mps',win:p.win,lf:0,sf:0,demo:dm});o.lf+=p.lf;o.sf+=p.sf;}});
       const A=gp.reduce((s,p)=>s+p.sf,0),k=main.kind||'mps',br=mem.filter(r=>r.role==='branch'||(!r.role&&r.tieStart&&r.widthMode!=='fill')).length;
-      rows.push({id:main.id,drawId:d.id,kind:k,parts:mem.length,sheet:d.name||'',label:main.label||kl(k),type:kl(k),lf:L,sf:A,size:hi>0?(lo===hi?lo+'″':lo+'–'+hi+'″'):'',branches:br});
-      totA+=A;   // drawing/estimate total = sum of each run's union area, so by-run / by-type / by-size all reconcile
-      const t=byKind[k]||(byKind[k]={type:kl(k),lf:0,sf:0});t.lf+=L;t.sf+=A;});
+      rows.push({id:main.id,drawId:d.id,kind:k,parts:mem.length,sheet:d.name||'',label:main.label||kl(k),type:kl(k),lf:L,sf:A,size:hi>0?(lo===hi?lo+'″':lo+'–'+hi+'″'):'',branches:br,demo:dm});
+      totA+=A;if(dm){demL+=L;demA+=A;}   // drawing/estimate total = sum of each run's union area, so by-run / by-type / by-size all reconcile
+      const t=byKind[k+dk]||(byKind[k+dk]={type:kl(k),k,lf:0,sf:0,demo:dm});t.lf+=L;t.sf+=A;});
     rs.forEach(r=>totL+=estRunLenFt(r,d));});
-  const s=estLockS(e),hrs=[];EST_CATS.forEach(([c,l])=>{const h=estCatHours(e,c);if(h.lf!=null||h.sf!=null)hrs.push({cat:l,lf:h.lf,sf:h.sf,one:h.one,tuned:h.m.tunedJobs||0});});
+  const s=estLockS(e),hrs=[];estCatsFor(e).forEach(([c,l])=>{const h=estCatHours(e,c);if(h.lf!=null||h.sf!=null)hrs.push({cat:l,lf:h.lf,sf:h.sf,one:h.one,tuned:h.m.tunedJobs||0});});
   const ko=k=>EST_KINDS.findIndex(x=>x[0]===k);
-  return {rows,sizes:Object.values(bySize).sort((a,b)=>ko(a.k)-ko(b.k)||b.win-a.win),kinds:EST_KINDS.map(([k])=>byKind[k]).filter(Boolean),totL,totA,doors:estDoorCount(e.id,s.lfPerDoor,F),branches:estBranchCount(e.id,F),hrs,actual:e.actual||{},filtered:!!F,grilles:estGrilleCount(e.id,F),tus:estTusOn(F)?estTuCount(e.id):0,tusAll:estTuCount(e.id),tusHeld:!estTusOn(F)&&estTuCount(e.id)>0};}
+  return {inst,ins:inst?estInstall(e):null,demL,demA,newL:totL-demL,newA:totA-demA,rows,sizes:Object.values(bySize).sort((a,b)=>(a.demo-b.demo)||ko(a.k)-ko(b.k)||b.win-a.win),kinds:EST_KINDS.map(([k])=>byKind[k]).concat(EST_KINDS.map(([k])=>byKind[k+'|d'])).filter(Boolean),totL,totA,doors:inst?0:estDoorCount(e.id,s.lfPerDoor,F),branches:estBranchCount(e.id,F),hrs,actual:e.actual||{},filtered:!!F,grilles:estGrilleCount(e.id,F),tus:estTusOn(F)?estTuCount(e.id):0,tusAll:estTuCount(e.id),tusHeld:!estTusOn(F)&&estTuCount(e.id)>0};}
 function estTakeoffText(e){const t=estTakeoff(e),f1=x=>x==null?'—':(Math.round(x*10)/10).toLocaleString(),f0=x=>Math.round(x).toLocaleString();
-  const out=[`${e.number||''} · ${e.name||''}`.trim(),'',`Total: ${f1(t.totL)} lf · ${f0(t.totA)} sq ft · ${t.branches} branches${t.doors?` · ${t.doors} access doors`:''}${t.grilles?` · ${t.grilles} grilles`:''}${t.tusAll?` · ${t.tusAll} TU boxes${t.tusHeld?' (with supply)':''}`:''}`];
-  if(t.kinds.length){out.push('','By duct type:');t.kinds.forEach(k=>out.push(`  ${k.type}: ${f1(k.lf)} lf · ${f0(k.sf)} sq ft`));}
-  if(t.sizes.length){out.push('','By size (width):');t.sizes.forEach(z=>out.push(`  ${z.type} ${z.win}″: ${f1(z.lf)} lf · ${f0(z.sf)} sq ft`));}
+  const out=[`${e.number||''} · ${e.name||''}`.trim()+(t.inst?' · Install':''),'',t.inst?`New duct: ${f1(t.newL)} lf · ${f0(t.newA)} sq ft${t.demL?` · Demo: ${f1(t.demL)} lf · ${f0(t.demA)} sq ft`:''}`:`Total: ${f1(t.totL)} lf · ${f0(t.totA)} sq ft · ${t.branches} branches${t.doors?` · ${t.doors} access doors`:''}${t.grilles?` · ${t.grilles} grilles`:''}${t.tusAll?` · ${t.tusAll} TU boxes${t.tusHeld?' (with supply)':''}`:''}`];
+  if(t.kinds.length){out.push('','By duct type:');t.kinds.forEach(k=>out.push(`  ${k.demo?'Demo · ':''}${k.type}: ${f1(k.lf)} lf · ${f0(k.sf)} sq ft`));}
+  if(t.sizes.length){out.push('','By size (width):');t.sizes.forEach(z=>out.push(`  ${z.demo?'Demo · ':''}${z.type} ${z.win}″: ${f1(z.lf)} lf · ${f0(z.sf)} sq ft`));}
   if(t.hrs.length){out.push('','Hours:');t.hrs.forEach(h=>out.push(`  ${h.cat}: ${h.lf!=null?f1(h.lf)+' by lf':''}${h.lf!=null&&h.sf!=null?' · ':''}${h.sf!=null?f1(h.sf)+' by sf':''}${h.tuned?` (tuned from ${h.tuned} job${h.tuned>1?'s':''})`:''}`));}
-  if(t.rows.length){out.push('','Runs:');t.rows.forEach(r=>out.push(`  ${r.label} (${r.type}${r.size?', '+r.size:''})${r.sheet?' — '+r.sheet:''}: ${f1(r.lf)} lf · ${f0(r.sf)} sq ft${r.branches?` · ${r.branches} branch${r.branches>1?'es':''}`:''}`));}
+  if(t.ins){const P=t.ins;out.push('','Install labor:');
+    out.push(`  New duct: ${f1(P.duct||0)} h`,`  Demo: ${f1(P.demo||0)} h`);
+    P.eqRows.filter(r=>r.qty>0).forEach(r=>out.push(`  ${r.name} × ${r.qty} @ ${fq(r.hr)} h: ${f1(r.qty*r.hr)} h`));
+    if(P.zones)out.push(`  Zones × ${P.zones} @ ${fq(P.zoneHr)} h: ${f1(P.zoneHrs)} h`);
+    if(P.cf!==1)out.push(`  Job conditions × ${P.cf.toFixed(2)}: +${f1(P.condAdd)} h`);
+    if(P.fab)out.push(`  Shop fab: ${f1(P.fab)} h`);
+    P.allowRows.filter(a=>a.hr>0).forEach(a=>out.push(`  ${a.name||'Allowance'}: ${f1(a.hr)} h`));
+    if(P.pct)out.push(`  Contingency ${fq(P.pct)}%: +${f1(P.cont)} h`);
+    out.push(`  Total: ${f1(P.total)} h${P.days!=null?` · ${f1(P.days)} days with ${P.crew}`:''}`);}
+  if(t.rows.length){out.push('','Runs:');t.rows.forEach(r=>out.push(`  ${r.label}${r.demo&&!/^Demo /.test(r.label)?' [demo]':''} (${r.type}${r.size?', '+r.size:''})${r.sheet?' — '+r.sheet:''}: ${f1(r.lf)} lf · ${f0(r.sf)} sq ft${r.branches?` · ${r.branches} branch${r.branches>1?'es':''}`:''}`));}
   return out.join('\n');}
 function estTakeoffCsv(e){const t=estTakeoff(e),q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;},n=x=>x==null?'':(Math.round(x*100)/100);
-  const L=[['Estimate',e.number||'','Job',e.name||''].map(q).join(','),'',['Sheet','Run','Duct type','Size (in)','Linear ft','Sq ft','Branches'].join(',')];
-  t.rows.forEach(r=>L.push([r.sheet,r.label,r.type,r.size.replace('″',''),n(r.lf),n(r.sf),r.branches].map(q).join(',')));
-  L.push('',['','Total','','',n(t.totL),n(t.totA),t.branches].map(q).join(','));t.kinds.forEach(k=>L.push(['','',k.type,'',n(k.lf),n(k.sf),''].map(q).join(',')));
-  if(t.sizes.length){L.push('',['By size','Duct type','Width (in)','','Linear ft','Sq ft'].join(','));t.sizes.forEach(z=>L.push(['',z.type,z.win,'',n(z.lf),n(z.sf)].map(q).join(',')));}
+  const sc=x=>t.inst?[x?'Demo':'New']:[];   // install takeoffs carry a scope column
+  const L=[['Estimate',e.number||'','Job',e.name||''].concat(t.inst?['Type','Install']:[]).map(q).join(','),'',['Sheet','Run'].concat(t.inst?['Scope']:[],['Duct type','Size (in)','Linear ft','Sq ft','Branches']).join(',')];
+  t.rows.forEach(r=>L.push([r.sheet,r.label].concat(sc(r.demo),[r.type,r.size.replace('″',''),n(r.lf),n(r.sf),r.branches]).map(q).join(',')));
+  if(t.inst){L.push('',['','New duct','','','',n(t.newL),n(t.newA),''].map(q).join(','));if(t.demL)L.push(['','Demo','','','',n(t.demL),n(t.demA),''].map(q).join(','));}
+  else L.push('',['','Total','','',n(t.totL),n(t.totA),t.branches].map(q).join(','));
+  t.kinds.forEach(k=>L.push(['',''].concat(sc(k.demo),[k.type,'',n(k.lf),n(k.sf),'']).map(q).join(',')));
+  if(t.sizes.length){L.push('',['By size'].concat(t.inst?['Scope']:[],['Duct type','Width (in)','','Linear ft','Sq ft']).join(','));t.sizes.forEach(z=>L.push([''].concat(sc(z.demo),[z.type,z.win,'',n(z.lf),n(z.sf)]).map(q).join(',')));}
   if(t.doors)L.push('',['','Access doors','','',t.doors].map(q).join(','));
   if(t.grilles)L.push(['','Grilles','','',t.grilles].map(q).join(','));
   if(t.tusAll)L.push(['','TU boxes'+(t.tusHeld?' (with supply)':''),'','',t.tusAll].map(q).join(','));
   if(t.hrs.length){L.push('',['Hours','By lf','By sf','Actual'].join(','));t.hrs.forEach(h=>{const c=EST_CATS.find(x=>x[1]===h.cat)[0];L.push([h.cat,n(h.lf),n(h.sf),t.actual[c]||''].map(q).join(','));});}
+  if(t.ins){const P=t.ins;L.push('',['Install labor','Qty','Hours each','Hours'].join(','));
+    L.push(['New duct','','',n(P.duct||0)].map(q).join(','),['Demo','','',n(P.demo||0)].map(q).join(','));
+    P.eqRows.filter(r=>r.qty>0).forEach(r=>L.push([r.name,r.qty,n(r.hr),n(r.qty*r.hr)].map(q).join(',')));
+    if(P.zones)L.push(['Zones',P.zones,n(P.zoneHr),n(P.zoneHrs)].map(q).join(','));
+    if(P.cf!==1)L.push(['Job conditions ×'+P.cf.toFixed(2),'','',n(P.condAdd)].map(q).join(','));
+    L.push(['Shop fab','','',n(P.fab||0)].map(q).join(','));
+    P.allowRows.filter(a=>a.hr>0).forEach(a=>L.push([a.name||'Allowance','','',n(a.hr)].map(q).join(',')));
+    if(P.pct)L.push(['Contingency '+fq(P.pct)+'%','','',n(P.cont)].map(q).join(','));
+    L.push(['Total labor','','',n(P.total)].map(q).join(','));if(P.days!=null)L.push(['Working days (crew of '+P.crew+')','','',n(P.days)].map(q).join(','));}
   return L.join('\r\n');}
 function estTakeoffFile(e){const blob=new Blob(['﻿'+estTakeoffCsv(e)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download=((e.number||'estimate')+' '+(e.name||'')).trim().replace(/[\\/:*?"<>|]+/g,'-')+' takeoff.csv';document.body.appendChild(a);a.click();
@@ -5254,18 +5662,18 @@ function estTakeoffSheet(e){
       const many=sheets.length>1,cols=sfOff?3:4;
       tbl=t.rows.length?`<table class="tkt"><thead><tr><th>Run</th><th>Size</th><th class="n">Lin ft</th>${sfH}</tr></thead><tbody>${
         sheets.map(g=>(many?`<tr class="grp"><td colspan="${cols}">${esc(g.name||'Drawing')} · ${g.rows.length} run${g.rows.length!==1?'s':''} · ${f1(g.lf)} lf</td></tr>`:'')+
-          g.rows.map(r=>`<tr data-r="${r.id}" data-d="${r.drawId}"><td><i class="estdot" style="background:${(DUCT_KINDS[r.kind]||{}).color||'var(--muted)'}"></i>${esc(r.label)}<span class="sub">${esc(r.type)}${r.branches?' · '+r.branches+' branch'+(r.branches>1?'es':''):''}</span></td><td>${esc(r.size||'—')}</td><td class="n">${f1(r.lf)}</td>${sfC(r.sf)}</tr>`).join('')).join('')
-        }</tbody><tfoot><tr><td>Total</td><td></td><td class="n">${f1(t.totL)}</td>${sfC(t.totA)}</tr></tfoot></table>
+          g.rows.map(r=>`<tr data-r="${r.id}" data-d="${r.drawId}"${r.demo?' class="dm"':''}><td><i class="estdot" style="background:${(DUCT_KINDS[r.kind]||{}).color||'var(--muted)'}"></i>${esc(r.label)}<span class="sub">${r.demo?'Demo · ':''}${esc(r.type)}${r.branches?' · '+r.branches+' branch'+(r.branches>1?'es':''):''}</span></td><td>${esc(r.size||'—')}</td><td class="n">${f1(r.lf)}</td>${sfC(r.sf)}</tr>`).join('')).join('')
+        }</tbody><tfoot>${t.inst&&t.demL?`<tr><td>New duct</td><td></td><td class="n">${f1(t.newL)}</td>${sfC(t.newA)}</tr><tr><td>Demo</td><td></td><td class="n">${f1(t.demL)}</td>${sfC(t.demA)}</tr>`:`<tr><td>Total</td><td></td><td class="n">${f1(t.totL)}</td>${sfC(t.totA)}</tr>`}</tfoot></table>
         <p class="cl-note" style="margin-top:10px">Tap a run to open it on its drawing.</p>`
         :'<p class="cl-note">Nothing measured yet — set a scale on a drawing and measure a run.</p>';
     }else if(tab==='type'){
       tbl=t.kinds.length?`<table class="tkt"><thead><tr><th>Duct type</th><th class="n">Lin ft</th>${sfH}<th class="n">Share</th></tr></thead><tbody>${
-        t.kinds.map(k=>`<tr><td><i class="estdot" style="background:${(Object.values(DUCT_KINDS).find(x=>x.label===k.type)||{}).color||'var(--muted)'}"></i>${esc(k.type)}</td><td class="n">${f1(k.lf)}</td>${sfC(k.sf)}<td class="n">${t.totL>0?Math.round(k.lf/t.totL*100)+'%':'—'}</td></tr>`).join('')
-        }</tbody><tfoot><tr><td>Total</td><td class="n">${f1(t.totL)}</td>${sfC(t.totA)}<td></td></tr></tfoot></table>`
+        t.kinds.map(k=>{const base=t.inst?(k.demo?t.demL:t.newL):t.totL;return `<tr${k.demo?' class="dm"':''}><td><i class="estdot" style="background:${(DUCT_KINDS[k.k]||{}).color||'var(--muted)'}"></i>${k.demo?'Demo · ':''}${esc(k.type)}</td><td class="n">${f1(k.lf)}</td>${sfC(k.sf)}<td class="n">${base>0?Math.round(k.lf/base*100)+'%':'—'}</td></tr>`;}).join('')
+        }</tbody><tfoot>${t.inst&&t.demL?`<tr><td>New duct</td><td class="n">${f1(t.newL)}</td>${sfC(t.newA)}<td></td></tr><tr><td>Demo</td><td class="n">${f1(t.demL)}</td>${sfC(t.demA)}<td></td></tr>`:`<tr><td>Total</td><td class="n">${f1(t.totL)}</td>${sfC(t.totA)}<td></td></tr>`}</tfoot></table>`
         :'<p class="cl-note">Nothing measured yet.</p>';
     }else if(tab==='size'){
       tbl=t.sizes.length?`<table class="tkt"><thead><tr><th>Width</th><th>Duct type</th><th class="n">Lin ft</th>${sfH}</tr></thead><tbody>${
-        t.sizes.map(z=>`<tr><td><b>${z.win}″</b></td><td>${esc(z.type)}</td><td class="n">${f1(z.lf)}</td>${sfC(z.sf)}</tr>`).join('')
+        t.sizes.map(z=>`<tr${z.demo?' class="dm"':''}><td><b>${z.win}″</b></td><td>${z.demo?'Demo · ':''}${esc(z.type)}</td><td class="n">${f1(z.lf)}</td>${sfC(z.sf)}</tr>`).join('')
         }</tbody></table><p class="cl-note" style="margin-top:10px">Widths are read off the drawing, rounded to the nearest half inch.</p>`
         :'<p class="cl-note">No widths read yet — these come from auto-measured runs.</p>';
     }else{
@@ -5276,11 +5684,24 @@ function estTakeoffSheet(e){
           return `<tr><td>${esc(h.cat)}${h.tuned?`<span class="sub">tuned from ${h.tuned} job${h.tuned>1?'s':''}</span>`:''}</td>${oneOn?`<td class="n"><b>${f1(h.one)}</b></td>`:''}<td class="n">${f1(h.lf)}</td>${sfOff?'':`<td class="n">${f1(h.sf)}</td>`}<td class="n">${act>0?f1(act):'—'}</td></tr>`;}).join('')
         }</tbody></table>`
         :'<p class="cl-note">No labor rates yet — set hours per lf or sq ft in Standards.</p>';
-      tbl+=`<div class="cl-stat" style="margin-top:12px"><div class="cl-statrow">${I.ruler}<span><b>${t.branches}</b> branch${t.branches!==1?'es':''}${s.lfPerDoor>0?` · <b>${t.doors}</b> access door${t.doors!==1?'s':''} at every ${ft1(s.lfPerDoor)} ft`:''}${t.grilles?` · <b>${t.grilles}</b> grille${t.grilles!==1?'s':''}${s.hrPerGrille>0?' ('+ft1(t.grilles*s.hrPerGrille)+'h)':''}`:''}${t.tusAll?` · <b>${t.tusAll}</b> TU box${t.tusAll!==1?'es':''}${t.tusHeld?' (with supply)':(s.hrPerTu>0?' ('+ft1(t.tusAll*s.hrPerTu)+'h)':'')}`:''}</span></div></div>`;
+      if(t.ins){const P=t.ins,ln=(l,v,sub)=>`<tr><td>${l}${sub?`<span class="sub">${sub}</span>`:''}</td><td class="n">${v}</td></tr>`;
+        tbl+=`<div class="cl-subhead" style="margin-top:18px">Install labor</div><table class="tkt" style="margin-top:6px"><tbody>
+          ${ln('New duct',f1(P.duct||0))}${P.demo?ln('Demo',f1(P.demo)):''}
+          ${P.eqRows.filter(r=>r.qty>0).map(r=>ln(esc(r.name),f1(r.qty*r.hr),`${r.qty} × ${fq(r.hr)} h${r.auto?' · counted on drawings':''}`)).join('')}
+          ${P.zones?ln('Zones',f1(P.zoneHrs),`${P.zones} × ${fq(P.zoneHr)} h`):''}
+          ${P.cf!==1?ln('Job conditions','+'+f1(P.condAdd),'× '+P.cf.toFixed(2)+' on field labor'):''}
+          ${P.fab?ln('Shop fab',f1(P.fab)):''}
+          ${P.allowRows.filter(a=>a.hr>0).map(a=>ln(esc(a.name||'Allowance'),f1(a.hr),'allowance')).join('')}
+          ${P.pct?ln('Contingency','+'+f1(P.cont),fq(P.pct)+'%'):''}
+          </tbody><tfoot><tr><td>Total labor${P.days!=null?`<span class="sub">${f1(P.days)} working days · crew of ${P.crew}</span>`:''}</td><td class="n">${f1(P.total)}</td></tr></tfoot></table>`;}
+      else tbl+=`<div class="cl-stat" style="margin-top:12px"><div class="cl-statrow">${I.ruler}<span><b>${t.branches}</b> branch${t.branches!==1?'es':''}${s.lfPerDoor>0?` · <b>${t.doors}</b> access door${t.doors!==1?'s':''} at every ${ft1(s.lfPerDoor)} ft`:''}${t.grilles?` · <b>${t.grilles}</b> grille${t.grilles!==1?'s':''}${s.hrPerGrille>0?' ('+ft1(t.grilles*s.hrPerGrille)+'h)':''}`:''}${t.tusAll?` · <b>${t.tusAll}</b> TU box${t.tusAll!==1?'es':''}${t.tusHeld?' (with supply)':(s.hrPerTu>0?' ('+ft1(t.tusAll*s.hrPerTu)+'h)':'')}`:''}</span></div></div>`;
     }
-    body.innerHTML=`<div class="tkstat">
+    body.innerHTML=`<div class="tkstat">${t.inst?`
+        <div class="s"><b>${f1(t.newL)}</b><span>New lin ft</span></div>
+        ${sfOff?'':`<div class="s"><b>${f0(t.newA)}</b><span>New sq ft</span></div>`}
+        <div class="s"><b>${f1(t.demL)}</b><span>Demo lin ft</span></div>`:`
         <div class="s"><b>${f1(t.totL)}</b><span>Linear ft</span></div>
-        ${sfOff?'':`<div class="s"><b>${f0(t.totA)}</b><span>Sq ft</span></div>`}
+        ${sfOff?'':`<div class="s"><b>${f0(t.totA)}</b><span>Sq ft</span></div>`}`}
         <div class="s"><b>${t.rows.length}</b><span>Runs</span></div>
         <div class="s"><b>${t.branches}</b><span>Branches</span></div></div>
       ${t.filtered?`<p class="cl-note" style="margin:10px 0 0">Counting <b>${estKindsOn(e.id).filter(k=>estKindsUsed(e).indexOf(k)>=0).map(k=>esc(DUCT_KINDS[k].label)).join(', ')}</b> only.</p>`:''}
@@ -5403,32 +5824,46 @@ async function estExportDrawings(e,btn){
     const hex=h=>{h=String(h||'').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return isNaN(n)?rgb(.1,.1,.1):rgb(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255);};
     const lfOnly=!!e.lfOnly;
     // ---- cover page: estimate, and the scope by duct type (own page, so it's never rotated or over the plan) ----
-    const kindTot={};EST_KINDS.forEach(([k])=>kindTot[k]={lf:0,sf:0});let anySf=false;
-    draws.forEach(d=>estGroupsOf(d).forEach(mem=>estGroupParts(d,mem).forEach(p=>{const k=p.kind||'mps';if(!kindTot[k])kindTot[k]={lf:0,sf:0};kindTot[k].lf+=p.lf;kindTot[k].sf+=p.sf;if(p.sf>0)anySf=true;})));
-    const showSf=anySf&&!lfOnly;
-    {const W=612,H=792,M=54,cov=out.addPage([W,H]);let y=H-M,INK=rgb(0.1,0.12,0.14),MUT=rgb(0.45,0.5,0.55);
+    const inst=estIsInstall(e);   // install bids split new duct from demo, and list the equipment
+    const kindTot={},demTot={};EST_KINDS.forEach(([k])=>{kindTot[k]={lf:0,sf:0};demTot[k]={lf:0,sf:0};});let anySf=false;
+    draws.forEach(d=>estGroupsOf(d).forEach(mem=>{const main=estRunMain(mem,estGroupOf(mem[0]))||mem[0],T=inst&&main.demo?demTot:kindTot;
+      estGroupParts(d,mem).forEach(p=>{const k=p.kind||'mps';if(!T[k])T[k]={lf:0,sf:0};T[k].lf+=p.lf;T[k].sf+=p.sf;if(p.sf>0)anySf=true;});}));
+    const showSf=anySf&&!lfOnly,anyDemo=inst&&Object.values(demTot).some(t=>t.lf>0||t.sf>0);
+    {const W=612,H=792,M=54;let cov=out.addPage([W,H]);let y=H-M,INK=rgb(0.1,0.12,0.14),MUT=rgb(0.45,0.5,0.55);
+     const room=need=>{if(y-need<M){cov=out.addPage([W,H]);y=H-M;}};   // a long equipment list carries on to a second page
      if(logo){const lw=120,lh=lw*(logo.height/logo.width);cov.drawImage(logo,{x:M,y:y-lh+8,width:lw,height:lh});}else cov.drawText('Arctic',{x:M,y:y-4,size:22,font:helvB,color:INK});
      cov.drawText('Bid exhibit',{x:W-M-helv.widthOfTextAtSize('Bid exhibit',12),y:y-2,size:12,font:helv,color:MUT});y-=40;
      cov.drawText((e.name||'Estimate'),{x:M,y,size:22,font:helvB,color:INK});y-=20;
      cov.drawText([e.number,draws.length+' drawing'+(draws.length!==1?'s':''),new Date().toLocaleDateString()].filter(Boolean).join('   ·   '),{x:M,y,size:10.5,font:helv,color:MUT});y-=16;
      cov.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:2,color:rgb(0.12,0.5,0.85)});y-=30;
-     cov.drawText('SCOPE BY DUCT TYPE',{x:M,y,size:11,font:helvB,color:INK});y-=22;
-     let totL=0,totS=0;EST_KINDS.forEach(([k,lab])=>{const t=kindTot[k];if(!t||(t.lf<=0&&t.sf<=0))return;totL+=t.lf;totS+=t.sf;
-       cov.drawCircle({x:M+7,y:y+3,size:7,color:hex(DUCT_KINDS[k].color)});
-       cov.drawText(DUCT_KINDS[k].label,{x:M+22,y,size:12,font:helvB,color:INK});
-       const v=ft1(t.lf)+' lf'+(showSf&&t.sf>0?'   ·   '+(t.sf<100?ft1(t.sf):Math.round(t.sf))+' sq ft':'');
-       cov.drawText(v,{x:W-M-helv.widthOfTextAtSize(v,12),y,size:12,font:helv,color:INK});y-=24;});
-     y-=4;cov.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:0.8,color:rgb(0.82,0.85,0.88)});y-=22;
-     cov.drawText('Total',{x:M+22,y,size:12,font:helvB,color:INK});
-     const tv=ft1(totL)+' lf'+(showSf&&totS>0?'   ·   '+(totS<100?ft1(totS):Math.round(totS))+' sq ft':'');
-     cov.drawText(tv,{x:W-M-helvB.widthOfTextAtSize(tv,12),y,size:12,font:helvB,color:INK});y-=34;
+     const scope=(title,TT,dash)=>{cov.drawText(title,{x:M,y,size:11,font:helvB,color:INK});y-=22;
+       let totL=0,totS=0;EST_KINDS.forEach(([k,lab])=>{const t=TT[k];if(!t||(t.lf<=0&&t.sf<=0))return;totL+=t.lf;totS+=t.sf;room(24);
+         if(dash)cov.drawCircle({x:M+7,y:y+3,size:6,borderColor:hex(DUCT_KINDS[k].color),borderWidth:1.6,borderDashArray:[2,1.6]});
+         else cov.drawCircle({x:M+7,y:y+3,size:7,color:hex(DUCT_KINDS[k].color)});
+         cov.drawText(DUCT_KINDS[k].label,{x:M+22,y,size:12,font:helvB,color:INK});
+         const v=ft1(t.lf)+' lf'+(showSf&&t.sf>0?'   ·   '+(t.sf<100?ft1(t.sf):Math.round(t.sf))+' sq ft':'');
+         cov.drawText(v,{x:W-M-helv.widthOfTextAtSize(v,12),y,size:12,font:helv,color:INK});y-=24;});
+       y-=4;cov.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:0.8,color:rgb(0.82,0.85,0.88)});y-=22;
+       cov.drawText('Total',{x:M+22,y,size:12,font:helvB,color:INK});
+       const tv=ft1(totL)+' lf'+(showSf&&totS>0?'   ·   '+(totS<100?ft1(totS):Math.round(totS))+' sq ft':'');
+       cov.drawText(tv,{x:W-M-helvB.widthOfTextAtSize(tv,12),y,size:12,font:helvB,color:INK});y-=34;};
+     scope(inst?'NEW DUCTWORK':'SCOPE BY DUCT TYPE',kindTot,false);
+     if(anyDemo){room(80);scope('DEMOLITION — EXISTING DUCT TO REMOVE',demTot,true);}
      // counted, not drawn: grilles and TU boxes are listed here and left off the sheets
      const cnt=(lab,col,n)=>{if(!n)return;cov.drawCircle({x:M+7,y:y+3,size:7,color:hex(col)});
        cov.drawText(lab,{x:M+22,y,size:12,font:helvB,color:INK});
        const v=n+' count';cov.drawText(v,{x:W-M-helv.widthOfTextAtSize(v,12),y,size:12,font:helv,color:INK});y-=28;};
-     cnt('Grilles / registers','#e11d48',draws.reduce((n,d)=>n+estGrilleList(d).length,0));
-     cnt('TU boxes','#0369a1',draws.reduce((n,d)=>n+estTuList(d).length,0));
-     cov.drawText(lfOnly?'The coloured lines on the following pages show the duct in this bid.':'The coloured areas on the following pages show the duct in this bid.',{x:M,y,size:10.5,font:helv,color:MUT});}
+     if(inst){const P=estInstParts(e),eq=P.eqRows.filter(r=>r.qty>0);   // quantities only: hours stay in the office
+       if(eq.length||P.zones){room(60);cov.drawText('EQUIPMENT & DEVICES',{x:M,y,size:11,font:helvB,color:INK});y-=22;
+         eq.forEach(r=>{room(22);const nm=String(r.name).replace(/[^\x20-\x7e\u00a0-\u00ff·–—’]/g,'');cov.drawText(nm,{x:M+22,y,size:11.5,font:helv,color:INK});
+           const v=String(r.qty);cov.drawText(v,{x:W-M-helvB.widthOfTextAtSize(v,11.5),y,size:11.5,font:helvB,color:INK});y-=21;});
+         if(P.zones){room(22);cov.drawText('Zones',{x:M+22,y,size:11.5,font:helv,color:INK});const v=String(P.zones);cov.drawText(v,{x:W-M-helvB.widthOfTextAtSize(v,11.5),y,size:11.5,font:helvB,color:INK});y-=21;}
+         y-=16;}}
+     else{cnt('Grilles / registers','#e11d48',draws.reduce((n,d)=>n+estGrilleList(d).length,0));
+     cnt('TU boxes','#0369a1',draws.reduce((n,d)=>n+estTuList(d).length,0));}
+     room(30);
+     if(anyDemo){cov.drawText('Solid areas are new duct. Lighter areas with a dashed edge are existing duct to be removed.',{x:M,y,size:10.5,font:helv,color:MUT});y-=16;}
+     else cov.drawText(lfOnly?'The coloured lines on the following pages show the duct in this bid.':'The coloured areas on the following pages show the duct in this bid.',{x:M,y,size:10.5,font:helv,color:MUT});}
     for(const d of draws){const rs=estRunsOf(d.id);if(!rs.length)continue;
       let pg;let bytes=null;try{bytes=await loadDrawingPdfBytes(d);}catch(_){}
       if(bytes){const src=await PDFDocument.load(bytes);const pi=Math.min(d.pageIndex||0,src.getPageCount()-1);[pg]=await out.copyPages(src,[pi]);out.addPage(pg);}
@@ -5452,21 +5887,25 @@ async function estExportDrawings(e,btn){
       // drawn on top of another one used to vanish. Wind every shape the same way.
       const ringArea=f=>{let a=0;for(let i=0,n=f.length;i<n;i+=2){const j=(i+2)%n;a+=f[i]*f[j+1]-f[j]*f[i+1];}return a/2;};
       const flipRing=f=>{const o=[];for(let i=f.length-2;i>=0;i-=2)o.push(f[i],f[i+1]);return o;};
-      rs.forEach(r=>{const col=estKindOf(r).color;
+      const demoOf={};if(inst)estGroupsOf(d).forEach(mem=>{const m=estRunMain(mem,estGroupOf(mem[0]))||mem[0];if(m.demo)mem.forEach(x=>demoOf[x.id]=1);});
+      rs.forEach(r=>{const dm=!!demoOf[r.id],col=estKindOf(r).color,ck=col+(dm?'|d':'');
         const add=rings=>{rings=rings.filter(f=>f&&f.length>=6);if(!rings.length)return;
           let big=rings[0];for(const f of rings)if(Math.abs(ringArea(f))>Math.abs(ringArea(big)))big=f;
           const flip=ringArea(big)<0;   // turn a run's rings together, so its own holes stay holes
-          rings.forEach(f=>areaByCol[col]=(areaByCol[col]||'')+poly(flip?flipRing(f):f));};
+          rings.forEach(f=>areaByCol[ck]=(areaByCol[ck]||'')+poly(flip?flipRing(f):f));};
         if(r.widthMode==='fill'){add([r.fillPoly]);return;}
         if(estAreaEdited(r)){add(estAreaRings(r));return;}
         if(estHasEdges(r)){const L=r.edgeL,R=r.edgeR,f=[];for(let i=0;i<L.length;i+=2)f.push(L[i],L[i+1]);for(let i=R.length-2;i>=0;i-=2)f.push(R[i],R[i+1]);add([f]);return;}
         const sw=(estSegW(r)||r.widthFrac||r.widthMode==='manual')?estEffFrac(r,d):0;
-        if(sw>0&&!lfOnly)strokes.push({col,d:line(r.pts),w:sw*1000*WS});      // a measured band with no outline: a thick colour stroke
-        else marks.push({col,d:line(r.pts)});                              // no width (LF-only): the colour line marking
+        if(sw>0&&!lfOnly)strokes.push({col,dm,d:line(r.pts),w:sw*1000*WS});      // a measured band with no outline: a thick colour stroke
+        else marks.push({col,dm,d:line(r.pts)});                              // no width (LF-only): the colour line marking
       });
-      for(const col in areaByCol)pg.drawSvgPath(areaByCol[col],{x:0,y:ph,scale:S,color:hex(col),opacity:0.3});
-      strokes.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:s.w,borderOpacity:0.3,borderLineCap:LineCapStyle.Butt}));
-      marks.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:2.6*WS,borderOpacity:0.95,borderLineCap:LineCapStyle.Round}));
+      for(const ck in areaByCol){const dm=/\|d$/.test(ck),col=ck.replace(/\|d$/,'');
+        if(dm)pg.drawSvgPath(areaByCol[ck],{x:0,y:ph,scale:S,color:hex(col),opacity:0.13,borderColor:hex(col),borderWidth:1.4*WS,borderOpacity:0.85,borderDashArray:[7*WS,5*WS]});
+        else pg.drawSvgPath(areaByCol[ck],{x:0,y:ph,scale:S,color:hex(col),opacity:0.3});}
+      strokes.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:s.w,borderOpacity:s.dm?0.13:0.3,borderLineCap:LineCapStyle.Butt}));
+      strokes.filter(s=>s.dm).forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:1.6*WS,borderOpacity:0.85,borderDashArray:[7*WS,5*WS]}));
+      marks.forEach(s=>pg.drawSvgPath(s.d,{x:0,y:ph,scale:S,borderColor:hex(s.col),borderWidth:2.6*WS,borderOpacity:s.dm?0.7:0.95,borderLineCap:s.dm?LineCapStyle.Butt:LineCapStyle.Round,borderDashArray:s.dm?[8*WS,6*WS]:undefined}));
       /* Grilles and TU boxes are counted, not drawn: their shapes sat on top of the plan's own grille
          symbols and buried the sheet. The counts still carry on the cover and in the takeoff. */
     }
@@ -5601,6 +6040,10 @@ function viewEstMeasure(app){
   const estS=()=>estLockS(estFind(d&&d.estId));   // the drawing's estimate may be locked to older standards
   const d=estDrawFind(S.estDrawId);if(!d){S.route=['jobs','estimates','estimate'];return render();}
   const e=estFind(d.estId)||{};
+  const inst=estIsInstall(e);   // install estimates take new duct and demo off the same sheets
+  let demoMode=false;try{demoMode=inst&&localStorage.getItem('ductpro-est-demo')==='1';}catch(err){}
+  const setDemo=v=>{demoMode=!!v;try{localStorage.setItem('ductpro-est-demo',demoMode?'1':'0');}catch(err){}};
+  const scopeSeg=(id,on)=>inst?`<div class="seg estscope" id="${id}"><button type="button" data-sc="new"${on?'':' class="on"'}>New duct</button><button type="button" data-sc="demo"${on?' class="on"':''}>Demo</button></div>`:'';
   const asp=(d.h||900)/(d.w||1200), VB=1000*asp;
   app.innerHTML=`
     <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button>
@@ -5676,8 +6119,8 @@ function viewEstMeasure(app){
     if(segw&&segw.some(w=>Math.abs(w-segw[0])>segw[0]*0.03)){let o='';for(let i=0;i+3<r.pts.length;i+=2){const [x1,y1]=toPx(r.pts[i],r.pts[i+1]),[x2,y2]=toPx(r.pts[i+2],r.pts[i+3]);
         o+=`<path class="eband" d="M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${(segw[i/2]*1000).toFixed(2)}" stroke-linecap="butt" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}return o;}
     return `<path class="eband" d="${ptsPath(r.pts)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="butt" stroke-linejoin="round" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
-  function lineSvg(arr,col,id,temp,tieStart){
-    let s=`<path d="${ptsPath(arr)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${temp?' stroke-dasharray="6 4"':` data-run="${id}" style="cursor:pointer;pointer-events:auto"`}/>`;
+  function lineSvg(arr,col,id,temp,tieStart,demo){
+    let s=`<path d="${ptsPath(arr)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${temp?' stroke-dasharray="6 4"':`${demo?' stroke-dasharray="9 6"':''} data-run="${id}" style="cursor:pointer;pointer-events:auto"`}/>`;
     return s;}
   function renderInk(){
     let h='';const rs=estRunsOf(d.id).filter(r=>!hideK.has(r.kind||'mps'));
@@ -5688,13 +6131,14 @@ function viewEstMeasure(app){
       if(r.widthMode==='fill'){if(!r.fillPoly||r.fillPoly.length<6||editHides(r.id))return;let dd='';for(let i=0;i<r.fillPoly.length;i+=2){const [x,y]=toPx(r.fillPoly[i],r.fillPoly[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}dd+='Z';
         a+=`<path class="efill" d="${dd}" fill="${col}" stroke="none" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
       else a+=bandSvg(r,col);});
-      if(a)h+=`<g class="erun" opacity="0.3">${a}</g>`;});
+      if(a)h+=`<g class="erun${areaG[g].some(r=>r.demo)?' edemo':''}" opacity="${areaG[g].some(r=>r.demo)?'0.14':'0.3'}">${a}</g>`;});
     // strokes (centerlines for fills, bands+lines for drawn runs) at full opacity on top
     rs.forEach(r=>{const col=estKindOf(r).color;
       if(r.widthMode==='fill'){
-        if(r.center&&r.center.length)r.center.forEach(cp=>{h+=`<path d="${ptsPath(cp.pts)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;});
-        else if(!estGroupTraced(r)&&r.autoCenter&&r.autoCenter.length>=4)h+=`<path d="${ptsPath(r.autoCenter)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
-      else h+=lineSvg(r.pts,col,r.id,false,r.tieStart);});
+        const da=r.demo?' stroke-dasharray="9 6"':'';
+        if(r.center&&r.center.length)r.center.forEach(cp=>{h+=`<path d="${ptsPath(cp.pts)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${da} data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;});
+        else if(!estGroupTraced(r)&&r.autoCenter&&r.autoCenter.length>=4)h+=`<path d="${ptsPath(r.autoCenter)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${da} data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
+      else h+=lineSvg(r.pts,col,r.id,false,r.tieStart,r.demo);});
     if(hlRun){const hr=S.estruns.find(x=>x.id===hlRun);
       if(hr){const w=(dotR()*3).toFixed(2);let dd='';
         if(hr.pts&&hr.pts.length>=4)dd=ptsPath(hr.pts);
@@ -5706,7 +6150,7 @@ function viewEstMeasure(app){
       h+=`<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="var(--warn)" stroke-width="3" stroke-dasharray="8 5" vector-effect="non-scaling-stroke"/>`;
       h+=`<circle class="esc" cx="${ax}" cy="${ay}" r="${dotR().toFixed(2)}" fill="#fff" stroke="var(--warn)" stroke-width="2.4" vector-effect="non-scaling-stroke"/><circle class="esc" cx="${bx}" cy="${by}" r="${dotR().toFixed(2)}" fill="#fff" stroke="var(--warn)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;}
     const tcol=mode==='cal'?'var(--warn)':DUCT_KINDS[estKind].color;
-    if(temp.length>=2)h+=lineSvg(temp,tcol,'tmp',true);
+    if(temp.length>=2)h+=lineSvg(temp,tcol,'tmp',true);   // (being placed: always dashed)
     for(let i=0;i<temp.length;i+=2){const [x,y]=toPx(temp[i],temp[i+1]);h+=`<circle class="esc" cx="${x}" cy="${y}" r="${dotR().toFixed(2)}" fill="${tcol}" vector-effect="non-scaling-stroke"/>`;}
     if(mode==='fill'&&fillStep==='trace'&&fillTemp.length){const fc=fillTarget&&fillTarget.mode==='new'?DUCT_KINDS[fillTarget.kind].color:estKindOf(estRunMain(estRunsOf(d.id),fillGroupId)||{}).color;
       if(fillTemp.length>=2)h+=lineSvg(fillTemp,fc,'ftmp',true);
@@ -5742,7 +6186,10 @@ function viewEstMeasure(app){
     sub.textContent=d.cal?('Scale set · '+estRunsOf(d.id).length+' run'+(estRunsOf(d.id).length!==1?'s':'')):'No scale yet — set one first';
     const shown=estRunsOf(d.id).filter(r=>!hideK.has(r.kind||'mps'));
     let L=0;shown.forEach(r=>{L+=estRunLenFt(r,d);});const A=estDrawAreaFt(d,shown);
-    if(estRunsOf(d.id).length){totBtn.hidden=false;totBtn.innerHTML=`${I.ruler}<b>${ft1(L)}</b> lf · <b>${Math.round(A)}</b> sq ft${hideK.size?' · '+hideK.size+' type off':''}`;}
+    if(estRunsOf(d.id).length){totBtn.hidden=false;
+      if(inst&&shown.some(r=>r.demo)){const nw=shown.filter(r=>!r.demo),dm=shown.filter(r=>r.demo);let Ln=0,Ld=0;nw.forEach(r=>{Ln+=estRunLenFt(r,d);});dm.forEach(r=>{Ld+=estRunLenFt(r,d);});
+        totBtn.innerHTML=`${I.ruler}<b>${ft1(Ln)}</b> lf new · <b>${ft1(Ld)}</b> lf demo${hideK.size?' · '+hideK.size+' type off':''}`;}
+      else totBtn.innerHTML=`${I.ruler}<b>${ft1(L)}</b> lf · <b>${Math.round(A)}</b> sq ft${hideK.size?' · '+hideK.size+' type off':''}`;}
     else totBtn.hidden=true;
     const used=[...new Set(estRunsOf(d.id).map(r=>r.kind||'mps').concat(estGrilleList(d).map(g=>g.k)))];
     const legend=app.querySelector('#evLegend');
@@ -5768,7 +6215,7 @@ function viewEstMeasure(app){
         <div class="drawbar"><button class="btn block" id="eFill"${d.cal?'':' disabled style="opacity:.5"'}>${I.fill} Fill</button>
         <button class="btn block" id="eGrille">${I.grid||I.plus} Grilles${ng?' <span class="ct">'+ng+'</span>':''}</button>
         <button class="btn block" id="eTu">${I.check} TU${nt?' <span class="ct">'+nt+'</span>':''}</button>
-        <button class="btn block" id="eDoors"${d.cal&&estS().lfPerDoor>0?'':' disabled style="opacity:.5"'}>${I.door||I.plan} Doors${d.cal&&estS().lfPerDoor>0?' <span class="ct">'+estDoorsOf(d,estS().lfPerDoor).length+'</span>':''}</button></div>`;
+        <button class="btn block" id="eDoors"${inst?' hidden':''}${d.cal&&estS().lfPerDoor>0?'':' disabled style="opacity:.5"'}>${I.door||I.plan} Doors${d.cal&&estS().lfPerDoor>0?' <span class="ct">'+estDoorsOf(d,estS().lfPerDoor).length+'</span>':''}</button></div>`;
       vbar.querySelector('#eCal').onclick=scaleSheet;
       vbar.querySelector('#eRun').onclick=()=>{if(!d.cal){toast('Set the scale first');return;}startRun();};
       vbar.querySelector('#eFill').onclick=()=>{if(!d.cal){toast('Set the scale first');return;}startFill();};
@@ -5866,14 +6313,15 @@ function viewEstMeasure(app){
       const nv=temp.length/2;
       const curRun=runGroup?estRunMain(estRunsOf(d.id),runGroup):null;
       const lead=curRun?`Adding to <b>${esc(curRun.label||'this run')}</b>`:'Tap along the duct';
-      hint.innerHTML=`${I.pen}<span>${lead} · <b>Add run</b> keeps the same run, <b>Finish</b> ends it${tieSnap?'':' · <b>placing freely</b>'}${nv?' · '+nv+' pt'+(nv!==1?'s':''):''}${nv>=2&&d.cal?' · <b>'+ft1(estLenFt(temp,d))+' lf</b> so far':''}${straight?' · <b>straight</b>':''}${matchMedia('(pointer:fine)').matches?' <span style="opacity:.7">(Enter · Esc · ⌫ · Shift = straight)</span>':''}</span>`;
-      vbar.innerHTML=`<div class="estrun"><div class="estkinds">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-k="${k}" class="${k===estKind?'on':''}" style="--kc:${DUCT_KINDS[k].color}">${DUCT_KINDS[k].short}</button>`).join('')}</div>
+      hint.innerHTML=`${I.pen}<span>${demoMode&&inst&&!curRun?'<b>Demo</b> · ':''}${lead} · <b>Add run</b> keeps the same run, <b>Finish</b> ends it${tieSnap?'':' · <b>placing freely</b>'}${nv?' · '+nv+' pt'+(nv!==1?'s':''):''}${nv>=2&&d.cal?' · <b>'+ft1(estLenFt(temp,d))+' lf</b> so far':''}${straight?' · <b>straight</b>':''}${matchMedia('(pointer:fine)').matches?' <span style="opacity:.7">(Enter · Esc · ⌫ · Shift = straight)</span>':''}</span>`;
+      vbar.innerHTML=`<div class="estrun">${curRun?'':scopeSeg('eScope',demoMode)}<div class="estkinds">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-k="${k}" class="${k===estKind?'on':''}" style="--kc:${DUCT_KINDS[k].color}">${DUCT_KINDS[k].short}</button>`).join('')}</div>
         <div class="drawbar"><button class="dt" id="eUndo" aria-label="Remove last tap"${temp.length?'':' disabled style="opacity:.4"'}>${I.undo}</button>
         <button class="dt${straight?' on':''}" id="eStraight" aria-pressed="${straight?'true':'false'}" aria-label="Snap each tap to straight" title="${straight?'Every tap snaps horizontal, vertical or 45° — tap to place freely':'Tapping freely — tap to snap every point horizontal, vertical or 45° (or hold Shift)'}">${I.rule45}</button>
         <button class="dt${tieSnap?' on':''}" id="eTie" aria-pressed="${tieSnap?'true':'false'}" aria-label="Tie onto an existing run" title="${tieSnap?'Starting on an existing run ties onto it — tap to place over it instead':'Placing freely over existing runs — tap to tie onto them again'}">${I.tie}</button>
         <button class="btn block" id="eFinish">${I.check} Finish</button>
         <button class="btn primary done" id="eDone"${temp.length>=4?'':' disabled style="opacity:.5"'}>${I.plus} Add run</button></div></div>`;
       vbar.querySelectorAll('.estkinds [data-k]').forEach(b=>b.onclick=()=>{estKind=b.dataset.k;try{localStorage.setItem('ductpro-est-kind',estKind);}catch(e){}renderBar();renderInk();});
+      vbar.querySelectorAll('#eScope [data-sc]').forEach(b=>b.onclick=()=>{setDemo(b.dataset.sc==='demo');renderBar();});
       vbar.querySelector('#eUndo').onclick=()=>{undoTap();refresh();};
       vbar.querySelector('#eStraight').onclick=()=>{straight=!straight;try{localStorage.setItem('ductpro-est-straight',straight?'1':'0');}catch(e){}
         renderBar();toast(straight?'Straight — every point snaps horizontal, vertical or 45°':'Placing freely again');};
@@ -5951,17 +6399,19 @@ function viewEstMeasure(app){
   function fillChooser(){
     const rs=estRunsOf(d.id);const mains=rs.filter(estIsMain);let fk=estKind;
     const body=document.createElement('div');
+    let fd=demoMode;
     body.innerHTML=`<p class="cl-note">What do you want this fill to measure?</p>
-      <div class="cl-subhead" style="margin-top:12px">Start a new run</div>
+      <div class="cl-subhead" style="margin-top:12px">Start a new run</div>${inst?`<div style="margin-top:8px">${scopeSeg('fcScope',fd)}</div>`:''}
       <div class="estkinds" id="fcKind">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-k="${k}" class="${k===fk?'on':''}" style="--kc:${DUCT_KINDS[k].color}">${DUCT_KINDS[k].short}</button>`).join('')}</div>
       <button type="button" class="btn primary block" id="fcNew" style="margin-top:10px">${I.fill} Fill a new run</button>
       ${mains.length?`<div class="cl-subhead" style="margin-top:18px">Add fill to an existing run</div>
         <div class="stack" id="fcList" style="margin-top:4px">${mains.map(m=>`<div class="row fcrow"><span class="thumb" style="background:${estKindOf(m).color}22;color:${estKindOf(m).color}">${I.fill}</span><span class="grow"><h3>${esc(m.label||'Run')}</h3><span class="meta">${estKindOf(m).label}</span></span>
-          <button type="button" class="btn fcbtn" data-g="${estGroupOf(m)}" data-role="fill">Continue run</button><button type="button" class="btn fcbtn" data-g="${estGroupOf(m)}" data-role="branch">${I.plus} Add tap</button></div>`).join('')}</div>
+          ${m.demo?'<span class="esttag">Demo</span>':''}<button type="button" class="btn fcbtn" data-g="${estGroupOf(m)}" data-role="fill">Continue run</button><button type="button" class="btn fcbtn" data-g="${estGroupOf(m)}" data-role="branch">${I.plus} Add tap</button></div>`).join('')}</div>
         <p class="cl-note" style="font-size:12.5px;margin-top:6px">“Add tap” counts toward branch load; “Continue run” adds more of the same main.</p>`:''}`;
     const ctl=sheetShell({title:'Fill — what are you measuring?',bodyNode:body});
     body.querySelectorAll('#fcKind [data-k]').forEach(b=>b.onclick=()=>{fk=b.dataset.k;body.querySelectorAll('#fcKind [data-k]').forEach(x=>x.classList.toggle('on',x.dataset.k===fk));});
-    body.querySelector('#fcNew').onclick=()=>{estKind=fk;try{localStorage.setItem('ductpro-est-kind',fk);}catch(e){}fillTarget={mode:'new',kind:fk,group:null};fillStep='pour';fillGroupId=null;fillLeadId=null;fillTemp=[];ctl.close();mode='fill';refresh();estImage(d).catch(()=>{});};
+    body.querySelectorAll('#fcScope [data-sc]').forEach(b=>b.onclick=()=>{fd=b.dataset.sc==='demo';body.querySelectorAll('#fcScope [data-sc]').forEach(x=>x.classList.toggle('on',x===b));});
+    body.querySelector('#fcNew').onclick=()=>{estKind=fk;try{localStorage.setItem('ductpro-est-kind',fk);}catch(e){}if(inst)setDemo(fd);fillTarget={mode:'new',kind:fk,group:null,demo:inst&&fd};fillStep='pour';fillGroupId=null;fillLeadId=null;fillTemp=[];ctl.close();mode='fill';refresh();estImage(d).catch(()=>{});};
     body.querySelectorAll('#fcList [data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,m=estRunMain(rs,g);fillTarget={mode:'add',group:g,kind:m?m.kind:'mps',role:b.dataset.role==='fill'?'fill':'branch'};fillStep='pour';fillGroupId=null;fillLeadId=null;fillTemp=[];ctl.close();mode='fill';refresh();estImage(d).catch(()=>{});});
     ctl.scrim.addEventListener('click',e=>{if(e.target===ctl.scrim&&!fillTarget){mode='view';refresh();}});
   }
@@ -5980,11 +6430,12 @@ function viewEstMeasure(app){
       {const dup=estFillOverlap(d,res.fillPoly);if(dup){toast('Already filled — part of '+(estGroupLabel(estRunsOf(d.id),dup)||'a run'));renderBar();return;}}
       const rs=estRunsOf(d.id);const id=uid();let groupId,role,kind,label='';
       if(!fillGroupId){
-        if(fillTarget.mode==='new'){kind=fillTarget.kind;groupId=id;role='main';label=estAutoLabel(rs,kind);}
+        if(fillTarget.mode==='new'){kind=fillTarget.kind;groupId=id;role='main';label=estAutoLabel(rs,kind,fillTarget.demo);}
         else{const m=estRunMain(rs,fillTarget.group);kind=m?m.kind:(fillTarget.kind||'mps');groupId=fillTarget.group;role=fillTarget.role||'branch';}
         fillGroupId=groupId;fillLeadId=id;
       }else{const m=estRunMain(rs,fillGroupId);kind=m?m.kind:(fillTarget.kind||'mps');groupId=fillGroupId;role='fill';}
-      const run={id,estId:d.estId,drawId:d.id,kind,widthMode:'fill',fillFrac:res.fillFrac,fillPoly:res.fillPoly,center:[],autoCenter:res.autoCenter||[],pts:[+nx.toFixed(5),+ny.toFixed(5)],groupId,role,label,createdAt:now()};
+      const fm=role==='main'?null:estRunMain(rs,groupId),fDemo=inst&&(fm?!!fm.demo:!!fillTarget.demo);
+      const run={id,estId:d.estId,drawId:d.id,kind,demo:fDemo,widthMode:'fill',fillFrac:res.fillFrac,fillPoly:res.fillPoly,center:[],autoCenter:res.autoCenter||[],pts:[+nx.toFixed(5),+ny.toFixed(5)],groupId,role,label,createdAt:now()};
       S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));refresh();
       {const a=estAreaFt(run,d),lf=estRunLenFt(run,d),wi=estFillWidthFt(run,d)*12;toast((role==='main'?label+' · ':'')+(a<100?ft1(a):Math.round(a))+' sq ft · '+ft1(lf)+' lf'+(wi>0?' · '+(Math.round(wi*2)/2)+'" wide':''));}
     }catch(e){console.warn(e);toast('Fill failed — try again');renderBar();}}
@@ -6304,7 +6755,7 @@ function viewEstMeasure(app){
   }
   async function addRun(exit){
     if(temp.length<4){if(exit){mode='view';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];tempTie=false;tempTieRun=null;runGroup=null;refresh();}else toast('Tap at least two points');return;}
-    const buf=temp,raw=[].concat(...tempRaw),myTie=tempTie,myTieRun=tempTieRun,myKind=estKind;
+    const buf=temp,raw=[].concat(...tempRaw),myTie=tempTie,myTieRun=tempTieRun,myKind=estKind,myDemoTap=demoMode;
     // which run this piece belongs to is decided now, at the tap — Finish right after must not split it off
     const id=uid();let groupId,role,label='';
     if(myTie&&myTieRun){groupId=myTieRun;role='branch';}        // tapped onto an existing run -> branch of it
@@ -6315,13 +6766,14 @@ function viewEstMeasure(app){
     if(exit)mode='view';refresh();
     await snapChain;                                  // let this run's own snaps finish (they edit buf)
     if(buf.length<4)return;
-    const pts=buf.slice();if(role==='main')label=estAutoLabel(estRunsOf(d.id),myKind);
+    const gm=role==='main'?null:estRunMain(estRunsOf(d.id),groupId),myDemo=inst&&(gm?!!gm.demo:myDemoTap);
+    const pts=buf.slice();if(role==='main')label=estAutoLabel(estRunsOf(d.id),myKind,myDemo);
     const o=estOptsFor(d);
-    const run={id,estId:d.estId,drawId:d.id,pts,kind:myKind,widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
+    const run={id,estId:d.estId,drawId:d.id,pts,kind:myKind,demo:myDemo,widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
     if(exit){runGroup=null;}   // Add run stays on the same run; Finish ends it
     S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
     refresh();
-    if(o.lfOnly){toast((role==='branch'?'Branch':run.label)+' · '+ft1(estLenFt(run.pts,d))+' lf added');return;}   // linear feet only: the line is exactly your taps, no width/sf
+    if(o.lfOnly){toast((role==='branch'?'Branch':run.label)+' · '+ft1(estLenFt(run.pts,d))+' lf'+(run.demo?' demo':'')+' added');return;}   // linear feet only: the line is exactly your taps, no width/sf
     hint.innerHTML=`${I.info}<span>Reading width…</span>`;
     const two=!o.noSnap&&!run.tieStart&&(raw.length?raw.length:pts.length)===4;if(two)hint.innerHTML=`${I.info}<span>Finding the duct path…</span>`;
     try{const m=await estMeasureRun(d,pts,!o.noSnap,raw.length===pts.length?null:raw,{route:two,onNoRoute:()=>toast('Couldn’t follow the duct between the two taps — add a tap at each turn')});
@@ -6359,6 +6811,7 @@ function viewEstMeasure(app){
           :(cur.widthMode==='line'?` · linear <b>${ft1(estLenFt(cur.pts,d))} ft</b> · <span style="color:var(--muted)">line only</span>`:` · linear <b>${ft1(estLenFt(cur.pts,d))} ft</b> · width <b>${cur.widthMode==='manual'?ftIn(estWidthFt(cur,d)):(estRunSizes(cur,d)||ftIn(estWidthFt(cur,d)))}</b> · <b>${Math.round(estAreaFt(cur,d))} sq ft</b>`)}</span></div>
         <div class="cl-statrow"><span>${isFill?((cur.center&&cur.center.length)?'Your traced line is used as this run’s linear footage.':(estGroupTraced(cur)?'This run’s linear footage comes from its traced line.':'Area and centreline length are measured from the drawing’s lines (length = area ÷ width).')):(cur.widthMode==='line'?'Linear feet only — the line follows your taps.':'Width read '+(cur.widthMode==='auto'?'automatically from the drawing':'by hand')+'.')}</span></div></div>
         ${isFill&&cur.center&&cur.center.length?`<button type="button" class="btn" id="rClearTrace" style="width:100%;margin-top:10px">Use measured length instead of the traced line</button>`:''}
+        ${inst?`<div class="cl-subhead">Scope — whole run</div><div style="margin-top:6px">${scopeSeg('rScope',!!gmain.demo)}</div>`:''}
         <div class="cl-subhead">Duct type</div>
         <div class="estkinds" id="rKind">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-k="${k}" class="${(cur.kind||'mps')===k?'on':''}" style="--kc:${DUCT_KINDS[k].color}">${DUCT_KINDS[k].short}</button>`).join('')}</div>
         <div class="field" style="margin-top:12px"><label>Run name</label><input class="inp" id="rLabel" value="${esc(glabel)}" placeholder="e.g. LPS 1"></div>
@@ -6373,6 +6826,11 @@ function viewEstMeasure(app){
           else{if(only)h+=`<button type="button" class="btn danger" id="rDelOne" style="width:100%;margin-top:10px">Delete run</button>`;else h+=`<button type="button" class="btn danger" id="rDelAll" style="width:100%;margin-top:10px">Delete whole run · ${esc(glabel)} (${members.length} parts)</button>`;}
           return h;})()}</div>`;
       body.querySelectorAll('#rKind [data-k]').forEach(b=>b.onclick=()=>{const c=S.estruns.find(x=>x.id===id);if(!c)return;c.kind=b.dataset.k;pPut('estruns',c).catch(()=>{});draw();refresh();});
+      body.querySelectorAll('#rScope [data-sc]').forEach(b=>b.onclick=()=>{const dm=b.dataset.sc==='demo';if(!!gmain.demo===dm)return;
+        const all=estRunsOf(d.id),m=estRunMain(all,gid)||gmain,auto=m.label&&/^(Demo )?[A-Z]+ \d+$/.test(m.label);
+        members.forEach(x=>{x.demo=dm;});
+        if(auto)m.label=estAutoLabel(all.filter(x=>estGroupOf(x)!==gid),m.kind||'mps',dm);   // renumber only the names it made itself
+        members.forEach(x=>pPut('estruns',x).catch(()=>{}));draw();refresh();toast(dm?'Marked as demo':'Marked as new duct');});
       body.querySelector('#rLabel').onchange=ev=>{const rsL=estRunsOf(d.id);const cc=S.estruns.find(x=>x.id===id);const m=estRunMain(rsL,estGroupOf(cc))||cc;if(!m)return;m.label=ev.target.value.trim();pPut('estruns',m).catch(()=>{});refresh();};
       {const ef=body.querySelector('#rEditFill');if(ef)ef.onclick=()=>{ctl.close();startFillEdit(id);};}
       {const ea=body.querySelector('#rEditArea');if(ea)ea.onclick=()=>{ctl.close();startFillEdit(id);};}
@@ -6417,7 +6875,7 @@ function viewEstMeasure(app){
       let gl=0;mem.forEach(m=>gl+=estRunLenFt(m,d));const ga=estUnionAreaFt(d,mem);
       const sz=(()=>{try{return estRunSizes(main,d);}catch(e){return '';}})(),kc=estKindOf(main).color||'var(--accent)';
       let h=`<button type="button" class="row" data-r="${main.id}"><span style="width:10px;height:10px;border-radius:50%;background:${kc};flex:none;margin-right:2px"></span><span class="grow"><h3 style="font-size:15px">${esc(glabel)}${sz?` <span style="font-weight:500;color:var(--muted);font-size:13px">${sz}</span>`:''}</h3>
-        <span class="meta">${estKindOf(main).label} · ${ft1(gl)} lf · ${Math.round(ga)} sq ft${mem.length>1?(' · '+mem.length+' parts'):''}</span></span><span class="chev">${I.chev}</span></button>`;
+        <span class="meta">${main.demo?'<b>Demo</b> · ':''}${estKindOf(main).label} · ${ft1(gl)} lf · ${Math.round(ga)} sq ft${mem.length>1?(' · '+mem.length+' parts'):''}</span></span><span class="chev">${I.chev}</span></button>`;
       mem.filter(m=>m.id!==main.id).forEach(m=>{h+=`<button type="button" class="row" data-r="${m.id}" style="padding-left:28px"><span class="grow"><h3 style="font-size:13px;font-weight:600">${m.widthMode==='fill'?('Fill'+(m.centerBranches?' · '+m.centerBranches+' br':'')):'Branch'}</h3>
         <span class="meta">${ft1(estRunLenFt(m,d))+' lf · '+Math.round(estAreaFt(m,d))+' sq ft'}</span></span><span class="chev">${I.chev}</span></button>`;});
       return h;}).join('');
