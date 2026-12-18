@@ -811,6 +811,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
 .actionlist button:active{background:var(--surface-2)}
 .actionlist button svg{width:24px;height:24px;color:var(--accent);flex:none}
 .actionlist button.danger{color:var(--danger)}
+.pv-done{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 10%,transparent);color:var(--good);border-radius:999px;padding:8px 12px;font-weight:600;font-size:13.5px;white-space:nowrap}
+.pv-done svg{width:15px;height:15px}
+.bottombar .btn.cmp{flex:none;padding:14px 12px;gap:6px;font-size:15px}.bottombar #newRepBtn{white-space:nowrap}
+.al-two{display:flex;flex-direction:column;min-width:0;text-align:left}.al-two small{font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px}
 .actionlist button.danger svg{color:var(--danger)}
 .actionlist .div{height:1px;background:var(--line);margin:4px 0}
 
@@ -853,6 +857,22 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 .photogrid .add{aspect-ratio:1;border:1.5px dashed var(--line);border-radius:11px;background:var(--surface-2);
   color:var(--accent);display:grid;place-content:center;justify-items:center;gap:4px;font-size:11.5px;font-weight:600}
 .photogrid .add svg{width:26px;height:26px}
+label.add{cursor:pointer;text-align:center}
+.photogrid .add.lib{color:var(--muted);border-style:solid}
+.photogrid .ph.pend{display:grid;place-items:center}
+.rp-spin{width:24px;height:24px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
+.rp-where{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin:-4px 0 14px;min-width:0}
+.rp-where svg{width:15px;height:15px;flex:none}.rp-where span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.addrow.copyprev{margin:0 0 18px;justify-content:flex-start;text-align:left;padding:11px 14px}
+.addrow.copyprev span{display:flex;flex-direction:column;min-width:0}
+.addrow.copyprev small{font-weight:500;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg.rtype button{padding:11px 4px;font-size:15px}
+.seg.rtype button.on{color:var(--accent)}
+.rp-done{margin-top:8px;width:100%;border:1px solid color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 10%,transparent);color:var(--good);border-radius:var(--radius-sm);padding:11px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px}
+.rp-done svg{width:17px;height:17px}
+.rp-quick{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 10px}
+.rp-quick button{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:999px;padding:8px 12px 8px 9px;font-size:13.5px;font-weight:500}
+.rp-quick button svg{width:14px;height:14px;color:var(--accent)}
 
 /* signature */
 .sigpad{width:100%;height:150px;background:var(--surface-2);border:1px solid var(--line);
@@ -1195,7 +1215,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612182245';
+const BUILD='202612182319';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -1391,7 +1411,7 @@ async function fileToPdfChunks(file){
 }
 
 /* ============================ sheets / modals ============================ */
-function openSheet(node,{full=false}={}){
+function openSheet(node,{full=false,guard=null}={}){
   const host=document.getElementById('sheets');
   const scrim=document.createElement('div');scrim.className='scrim';
   const sheet=document.createElement('div');sheet.className='sheet'+(full?' full':'');
@@ -1399,11 +1419,13 @@ function openSheet(node,{full=false}={}){
   requestAnimationFrame(()=>scrim.classList.add('open'));
   // stop catching taps the moment it starts closing, so a quick tap on the plan isn't swallowed by the fade-out
   const close=()=>{scrim.style.pointerEvents='none';scrim.classList.remove('open');setTimeout(()=>scrim.remove(),280);};
-  scrim.__close=close;
-  scrim.addEventListener('click',e=>{if(e.target===scrim)close();});
-  return {close,scrim,sheet};
+  let asking=false;
+  const tryClose=async()=>{if(asking)return;if(guard){asking=true;let ok=false;try{ok=await guard();}finally{asking=false;}if(!ok)return;}close();};
+  scrim.__close=tryClose;
+  scrim.addEventListener('click',e=>{if(e.target===scrim)tryClose();});
+  return {close,tryClose,scrim,sheet};
 }
-function sheetShell({title,bodyNode,footNode,full=false,grab=true}){
+function sheetShell({title,bodyNode,footNode,full=false,grab=true,guard=null}){
   const wrap=document.createElement('div');wrap.style.display='flex';wrap.style.flexDirection='column';
   wrap.style.flex='1';wrap.style.minHeight='0';
   if(grab)wrap.innerHTML='<div class="grab"></div>';
@@ -1413,8 +1435,9 @@ function sheetShell({title,bodyNode,footNode,full=false,grab=true}){
   head.appendChild(x);wrap.appendChild(head);
   const body=document.createElement('div');body.className='sheet-body';body.appendChild(bodyNode);wrap.appendChild(body);
   if(footNode){const foot=document.createElement('div');foot.className='sheet-foot';foot.appendChild(footNode);wrap.appendChild(foot);}
-  const ctl=openSheet(wrap,{full});
-  x.addEventListener('click',ctl.close);
+  const ctl=openSheet(wrap,{full,guard});
+  x.addEventListener('click',()=>ctl.tryClose());
+  ctl.head=head;
   return ctl;
 }
 /* simple confirm dialog (native confirm is blocked) */
@@ -1427,7 +1450,7 @@ function confirmDialog({title,message,confirmText='Delete',danger=true}){
     const ok=document.createElement('button');ok.className='btn block '+(danger?'':'primary');ok.textContent=confirmText;
     if(danger){ok.style.background='var(--danger)';ok.style.borderColor='var(--danger)';ok.style.color='#fff';}
     foot.append(cancel,ok);
-    const ctl=sheetShell({title,bodyNode:body,footNode:foot});
+    const ctl=sheetShell({title,bodyNode:body,footNode:foot,guard:()=>{res(false);return true;}});   // X, tap outside or Back = cancel
     cancel.onclick=()=>{ctl.close();res(false);};
     ok.onclick=()=>{ctl.close();res(true);};
   });
@@ -1925,8 +1948,10 @@ function viewJob(app){
       </div>
     </div>
     <div class="bottombar">
-      ${draws.length||nr?`<button class="btn ghost" id="exportBtn">${I.share} Export</button>`:''}
-      <button class="btn primary block" id="addPlan">${I.upload} Add plan (PDF)</button>
+      ${draws.length||nr?`<button class="btn ghost${draws.length||nr?' cmp':''}" id="exportBtn">${I.share} Export</button>`:''}
+      ${draws.length||nr?`<button class="btn ghost cmp" id="addPlan" aria-label="Add plan (PDF)">${I.upload} Plan</button>
+      <button class="btn primary block" id="newRepBtn">${I.plus} New report</button>`
+      :`<button class="btn primary block" id="addPlan">${I.upload} Add plan (PDF)</button>`}
     </div>
     <input type="file" id="pdfInput" accept="application/pdf" class="sr">`;
   app.querySelectorAll('.content .card').forEach(card=>{[...card.children].forEach((c,i)=>{if(i)c.style.borderTop='1px solid var(--line)';});});
@@ -1937,11 +1962,24 @@ function viewJob(app){
   app.querySelector('#jobMenu').onclick=()=>jobMenu(j);
   const exp=app.querySelector('#exportBtn');if(exp)exp.onclick=()=>go('export');
   {const nb=app.querySelector('#noPlanRep');if(nb)nb.onclick=()=>newJobReport(j.id);}
+  {const nb=app.querySelector('#newRepBtn');if(nb)nb.onclick=()=>newReportPicker(j);}
   const input=app.querySelector('#pdfInput');
   app.querySelector('#addPlan').onclick=()=>input.click();
   input.onchange=async()=>{const f=input.files[0];input.value='';if(f)await addPlanFlow(j,f);};
 }
 
+// New report from the job screen: pick the plan (straight into placing the pin) or no plan
+function newReportPicker(j){
+  const draws=jobDrawings(j.id);
+  if(!draws.length)return newJobReport(j.id);
+  const body=document.createElement('div');body.className='actionlist';
+  draws.forEach(d=>{const n=drawReports(d.id).length;const a=document.createElement('button');
+    a.innerHTML=I.pin+'<span class="al-two"><span>'+esc(d.name)+'</span><small>'+n+' report'+(n!==1?'s':'')+' · then tap the plan to place it</small></span>';
+    a.onclick=()=>{ctl.close();S.autoPlace='report';go('drawing',{drawId:d.id});};body.appendChild(a);});
+  body.appendChild(mkDiv());
+  const np=mkAction(I.plus,'Not on a plan');np.onclick=()=>{ctl.close();newJobReport(j.id);};body.appendChild(np);
+  const ctl=sheetShell({title:'New report · where?',bodyNode:body});
+}
 function jobMenu(j){
   const body=document.createElement('div');body.className='actionlist';
   const edit=mkAction(I.edit,'Edit job details');
@@ -2836,7 +2874,7 @@ function viewDrawing(app){
   setBase();
   VW.renderPins();
   VW.renderMarkers();
-  renderBar();
+  if(S.autoPlace==='report'){S.autoPlace=null;setMode('place','report');}else renderBar();   // came from New report on the job screen
   hdUI();
   if(hdOn)setHd(true); // honor the remembered choice
   loadInk();
@@ -3145,6 +3183,32 @@ async function replacePlanPdf(d,file){
 }
 
 /* ============================ report editor ============================ */
+// The report being typed is kept on this phone (IndexedDB) as it changes, so it survives the page
+// being reloaded (iOS does that after the camera when memory is short), a dead battery or a stray tap.
+// One draft at a time: 'report' holds the fields, 'reportPh' the photos (written only when they change).
+const RD={done:false};
+function rdOpen(){return new Promise((res,rej)=>{try{const q=indexedDB.open('ductpro-drafts',1);q.onupgradeneeded=()=>q.result.createObjectStore('d');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);}catch(e){rej(e);}});}
+async function rdTx(mode,fn){const db=await rdOpen();try{return await new Promise((res,rej)=>{const t=db.transaction('d',mode),st=t.objectStore('d');let out;const q=fn(st);if(q)q.onsuccess=()=>out=q.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});}finally{db.close();}}
+const rdPut=(k,v)=>rdTx('readwrite',st=>st.put(v,k)).catch(e=>console.warn('draft save',e));
+const rdGet=k=>rdTx('readonly',st=>st.get(k)).catch(()=>null);
+const rdClear=()=>rdTx('readwrite',st=>{st.delete('report');st.delete('reportPh');}).catch(()=>{});
+// after a reload: put the tech straight back into the report they were typing
+async function rdResume(final){
+  if(RD.done)return;
+  const d=await rdGet('report');if(RD.done)return;
+  if(!d||!d.w){RD.done=true;return;}
+  const j=S.jobs.find(x=>x.id===d.w.jobId);
+  if(!j){if(final){RD.done=true;rdClear();}return;}   // the job is gone (or not loaded yet)
+  if(!d.isNew&&!S.reports.find(x=>x.id===d.w.id)){if(final){RD.done=true;rdClear();}return;}
+  if(document.querySelector('#sheets .scrim.open #r_type')){RD.done=true;return;}   // already editing
+  RD.done=true;
+  const ph=await rdGet('reportPh');
+  const w=d.w;
+  if(d.isNew&&jobReports(w.jobId).some(x=>x.num===w.num&&x.id!==w.id))w.num=jobReports(w.jobId).reduce((m,r)=>Math.max(m,r.num||0),0)+1;
+  const r=d.isNew?w:S.reports.find(x=>x.id===w.id);
+  reportEditor(r,d.isNew,{w,ph:ph&&ph.id===w.id?ph:null});
+  toast('Picked up your unsaved report #'+w.num);
+}
 function newReportDoc(jobId,drawId,nx,ny){
   const num=(jobReports(jobId).reduce((m,r)=>Math.max(m,r.num||0),0))+1;   // one number sequence for the whole job
   truckCheckForJob(jobId);   // starting the job's first report: the truck stock needs re-checking
@@ -3268,6 +3332,7 @@ function reportPreview(r,o){o=o||{};
     <div class="pv-head">
       <span class="pill ${r.status==='Completed'?'good':'warn'}"><span class="dot"></span>${esc(r.status)}</span>
       ${r.type?`<span class="pv-type">${esc(typeLabel(r))}</span>`:'<span class="pv-type" style="color:var(--muted);font-weight:500">No type set</span>'}
+      ${r.status!=='Completed'?`<button type="button" class="pv-done" id="pvDone">${I.check} Mark completed</button>`:''}
     </div>
     <dl class="kv pv-kv">
       ${r.revisit?`<dt>Recommended re-visit</dt><dd>${esc(r.revisit)}${revisitDueStr(r)?' · '+esc(revisitDueStr(r)):''}</dd>`:''}
@@ -3285,6 +3350,13 @@ function reportPreview(r,o){o=o||{};
   if(r.drawId&&(!onPlan||o.fromList))foot.appendChild(showB);foot.appendChild(editB);
   const ctl=sheetShell({title:`Report #${r.num}`,bodyNode:body,footNode:foot,full:true});
   editB.onclick=()=>{ctl.close();reportEditor(r);};
+  // finishing an open report on the next visit is one tap, no need to open the editor
+  {const dn=body.querySelector('#pvDone');if(dn)dn.onclick=async()=>{dn.disabled=true;
+    const prevS=r.status,prevU=r.updatedAt;r.status='Completed';r.updatedAt=now();
+    try{await pPut('reports',r);}catch(e){r.status=prevS;r.updatedAt=prevU;dn.disabled=false;toast('Save failed — check connection');return;}
+    const pill=body.querySelector('.pv-head .pill');if(pill){pill.className='pill good';pill.innerHTML='<span class="dot"></span>Completed';}
+    dn.remove();if(VW&&VW.renderPins)VW.renderPins();render();
+    toast((r.after&&r.after.length)?'Report #'+r.num+' completed':'Completed — no after pictures yet');};}
   showB.onclick=()=>{ctl.close();if(onPlan&&VW&&VW.focusReport){VW.focusReport(r);return;}S.focus={drawId:r.drawId,rep:r.id};go('drawing',{drawId:r.drawId});};
   if((r.before&&r.before.length)||(r.after&&r.after.length)){
     photosByReport(r.id).then(docs=>{
@@ -3296,33 +3368,39 @@ function reportPreview(r,o){o=o||{};
   }
 }
 
-function reportEditor(r,isNew){
+function reportEditor(r,isNew,resume){
   const d=S.drawings.find(x=>x.id===r.drawId), j=S.jobs.find(x=>x.id===r.jobId);
-  // working copy
-  const w=JSON.parse(JSON.stringify(r));
+  // working copy (or the draft this phone kept)
+  const w=JSON.parse(JSON.stringify(resume?resume.w:r));
+  if(!w.equipment||!w.equipment.length)w.equipment=[{item:'',notes:''}];
   const body=document.createElement('div');
   const prev=isNew?S.reports.filter(x=>x.jobId===r.jobId&&x.id!==r.id&&!x.draft&&(x.type||x.area||(x.equipment||[]).some(e=>e.item||e.notes))).sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0))[0]:null;
-  body.innerHTML=`${prev?`<button type="button" class="addrow" id="copyPrev" style="margin:0 0 16px">${I.copy} Copy details from report #${prev.num}${prev.drawId!==r.drawId?' ('+esc(prev.drawId?((S.drawings.find(x=>x.id===prev.drawId)||{}).name||'other plan'):'not on a plan')+')':''}</button>`:''}
+  const where=d?d.name:'Not on a plan';
+  body.innerHTML=`<div class="rp-where">${I.pin||''}<span>${esc((j&&j.name?j.name+' · ':'')+where)}</span></div>
+    ${prev&&!resume?`<button type="button" class="addrow copyprev" id="copyPrev">${I.copy}<span>Copy details from #${prev.num}${prev.drawId!==r.drawId?'<small>'+esc(prev.drawId?((S.drawings.find(x=>x.id===prev.drawId)||{}).name||'other plan'):'not on a plan')+'</small>':''}</span></button>`:''}
     <div class="field"><label>Type</label>
-      <select class="inp" id="r_type">
+      <div class="seg rtype" id="r_typeseg">${RTYPES.map(t=>`<button type="button" data-v="${t}" class="${t===w.type?'on':''}">${t}</button>`).join('')}</div>
+      <select class="inp" id="r_type" hidden>
         <option value="" ${!w.type?'selected':''}>Select type…</option>
         ${RTYPES.map(t=>`<option ${t===w.type?'selected':''}>${t}</option>`).join('')}</select>
       <input class="inp" id="r_typeother" placeholder="Enter type" value="${esc(w.typeOther||'')}" style="margin-top:10px" ${w.type==='Other'?'':'hidden'}></div>
     <div class="field"><label>Status</label>
       <div class="seg status" id="r_status">
-        <button data-v="Open" class="${w.status==='Open'?'on':''}">Open</button>
-        <button data-v="Completed" class="${w.status==='Completed'?'on':''}">Completed</button></div>
-      <div class="cl-note" id="r_noAfter" style="margin-top:6px;font-size:12.5px;color:var(--warn)" hidden>Completed with no after pictures yet — add some below if you can.</div></div>
+        <button type="button" data-v="Open" class="${w.status==='Open'?'on':''}">Open</button>
+        <button type="button" data-v="Completed" class="${w.status==='Completed'?'on':''}">Completed</button></div>
+      <div class="cl-note" id="r_noAfter" style="margin-top:6px;font-size:12.5px;color:var(--warn)" hidden>Completed with no after pictures yet — add some below if you can.</div>
+      <button type="button" class="rp-done" id="r_doneHint" hidden>${I.check||''} After pictures added — mark completed</button></div>
     <div class="field"><label>Recommended re-visit time frame</label>
       <select class="inp" id="r_revisit">${REVISIT.map(t=>`<option value="${t}" ${t===w.revisit?'selected':''}>${t||'— none —'}</option>`).join('')}</select></div>
 
     <div style="height:1px;background:var(--line);margin:4px 0 18px"></div>
     <div class="field"><label>Serviced equipment</label><div id="eqlist"></div>
-      <button class="addrow" id="addEq">${I.plus} Add item</button></div>
+      <div class="rp-quick" id="eqQuick"></div>
+      <button type="button" class="addrow" id="addEq">${I.plus} Add item</button></div>
 
     <div style="height:1px;background:var(--line);margin:4px 0 18px"></div>
     <div class="field"><label>Inspected area</label>
-      <textarea class="inp" id="r_area" placeholder="e.g. ASU 4 Return duct riser">${esc(w.area)}</textarea></div>
+      <textarea class="inp" id="r_area" placeholder="e.g. ASU 4 Return duct riser" autocapitalize="sentences">${esc(w.area)}</textarea></div>
 
     <div class="field"><label>Before pictures</label><div class="photogrid" id="beforeGrid"></div></div>
     <div class="field" style="margin-bottom:4px"><label>After pictures</label><div class="photogrid" id="afterGrid"></div></div>`;
@@ -3330,18 +3408,29 @@ function reportEditor(r,isNew){
   const foot=document.createElement('div');foot.style.display='flex';foot.style.gap='10px';foot.style.width='100%';
   const delBtn=document.createElement('button');delBtn.className='btn danger';delBtn.innerHTML=I.trash;delBtn.setAttribute('aria-label','Delete report');
   const saveBtn=document.createElement('button');saveBtn.className='btn primary block';saveBtn.textContent=isNew?'Save report':'Save changes';
-  if(!isNew)foot.appendChild(delBtn);foot.appendChild(saveBtn);
+  // reports with no plan pin: one tap saves and starts the next one
+  const nextBtn=document.createElement('button');nextBtn.className='btn ghost';nextBtn.textContent='Save + next';nextBtn.style.flex='none';
+  if(!isNew)foot.appendChild(delBtn);else if(!r.drawId)foot.appendChild(nextBtn);foot.appendChild(saveBtn);
 
-  const ctl=sheetShell({title:isNew?`New report · #${w.num}`:`Report #${w.num}`,bodyNode:body,footNode:foot,full:true});
+  // leaving with unsaved changes asks first (the draft stays on the phone until then)
+  let saved=false;
+  const guard=async()=>{if(saved||!dirty())return rdClear().then(()=>true);
+    const ok=await confirmDialog({title:'Discard changes?',message:(isNew?'New report #'+w.num:'Your changes to report #'+w.num)+' haven\'t been saved.',confirmText:'Discard'});
+    if(ok)await rdClear();return ok;};
+  const ctl=sheetShell({title:isNew?`New report · #${w.num}`:`Report #${w.num}`,bodyNode:body,footNode:foot,full:true,guard});
 
-  // type: reveal the manual field only for "Other"
+  // type: one tap; the manual field only for "Other"
   const typeSel=body.querySelector('#r_type'), typeOther=body.querySelector('#r_typeother');
-  typeSel.onchange=()=>{typeOther.hidden=typeSel.value!=='Other';if(!typeOther.hidden)typeOther.focus();};
+  const typeSeg=()=>body.querySelectorAll('#r_typeseg button').forEach(b=>b.classList.toggle('on',b.dataset.v===typeSel.value));
+  typeSel.onchange=()=>{typeOther.hidden=typeSel.value!=='Other';typeSeg();if(!typeOther.hidden)typeOther.focus();changed();};
+  body.querySelectorAll('#r_typeseg button').forEach(b=>b.onclick=()=>{typeSel.value=typeSel.value===b.dataset.v?'':b.dataset.v;typeSel.onchange();});
 
   // status segmented
-  body.querySelector('#r_status').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    body.querySelectorAll('#r_status button').forEach(x=>x.classList.remove('on'));b.classList.add('on');w.status=b.dataset.v;noAfter();});
-  const noAfter=()=>{const el=body.querySelector('#r_noAfter');if(el)el.hidden=!(w.status==='Completed'&&!(PH.after.length||(!isNew&&!PH._loaded&&(w.after||[]).length)));};   /* saved photos still loading count as there */
+  const setStatus=v=>{w.status=v;body.querySelectorAll('#r_status button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));noAfter();changed();};
+  body.querySelector('#r_status').querySelectorAll('button').forEach(b=>b.onclick=()=>setStatus(b.dataset.v));
+  body.querySelector('#r_doneHint').onclick=()=>setStatus('Completed');
+  const noAfter=()=>{const el=body.querySelector('#r_noAfter');if(el)el.hidden=!(w.status==='Completed'&&!(PH.after.length||(!isNew&&!PH._loaded&&(w.after||[]).length)));   /* saved photos still loading count as there */
+    const h=body.querySelector('#r_doneHint');if(h)h.hidden=!(w.status==='Open'&&PH.after.some(p=>p.data));};
 
   // equipment rows
   const eqlist=body.querySelector('#eqlist');
@@ -3349,24 +3438,37 @@ function reportEditor(r,isNew){
     const row=document.createElement('div');row.className='eqrow';row.style.flexDirection='column';row.style.gap='6px';
     const top=document.createElement('div');top.style.display='flex';top.style.gap='8px';top.style.width='100%';
     const it=document.createElement('input');it.className='inp';it.placeholder='Surveyed item (e.g. Return Duct)';it.value=eq.item;it.setAttribute('list','eqSuggest');it.autocomplete='off';
-    it.oninput=()=>w.equipment[i].item=it.value;
+    it.oninput=()=>{w.equipment[i].item=it.value;changed();};
     const del=document.createElement('button');del.className='del';del.innerHTML=I.trash;del.setAttribute('aria-label','Remove this item');
-    del.onclick=()=>{w.equipment.splice(i,1);if(!w.equipment.length)w.equipment.push({item:'',notes:''});renderEq();};
+    del.onclick=()=>{w.equipment.splice(i,1);if(!w.equipment.length)w.equipment.push({item:'',notes:''});renderEq();changed();};
     top.append(it,del);
-    const nt=document.createElement('textarea');nt.className='inp';nt.placeholder='Notes';nt.style.minHeight='60px';nt.value=eq.notes;
-    nt.oninput=()=>w.equipment[i].notes=nt.value;
+    const nt=document.createElement('textarea');nt.className='inp';nt.placeholder='Notes';nt.style.minHeight='60px';nt.value=eq.notes;nt.setAttribute('autocapitalize','sentences');
+    nt.oninput=()=>{w.equipment[i].notes=nt.value;changed();};
     row.append(top,nt);eqlist.appendChild(row);
-  });}
+  });if(RQ.quick)RQ.quick();}
+  const RQ={quick:null};
   renderEq();
   // typing an item suggests the ones already used on reports (most used first), then common ones
   {const dl=document.createElement('datalist');dl.id='eqSuggest';const cnt={};S.reports.forEach(x=>(x.equipment||[]).forEach(e=>{const k=String(e.item||'').trim();if(k)cnt[k]=(cnt[k]||0)+1;}));
     const items=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,40);['Supply duct','Return duct','Exhaust duct','Air handling unit','VAV box','Fan coil unit','Diffusers','Return grilles','Exhaust fan','Coil','Plenum'].forEach(k=>{if(!items.some(x=>x.toLowerCase()===k.toLowerCase()))items.push(k);});
-    dl.innerHTML=items.map(k=>`<option value="${esc(k)}"></option>`).join('');body.appendChild(dl);}
-  body.querySelector('#addEq').onclick=()=>{w.equipment.push({item:'',notes:''});renderEq();};
+    dl.innerHTML=items.map(k=>`<option value="${esc(k)}"></option>`).join('');body.appendChild(dl);
+    // the most used items as one-tap chips: fills the first empty row, else adds a row
+    const q=body.querySelector('#eqQuick');
+    const renderQuick=()=>{const used=new Set(w.equipment.map(e=>String(e.item||'').trim().toLowerCase()));
+      const top=items.filter(k=>!used.has(k.toLowerCase())).slice(0,6);
+      q.innerHTML=top.map(k=>`<button type="button" data-k="${esc(k)}">${I.plus}${esc(k)}</button>`).join('');q.hidden=!top.length;
+      q.querySelectorAll('button').forEach(b=>b.onclick=()=>{const e=w.equipment.find(x=>!String(x.item||'').trim());
+        if(e)e.item=b.dataset.k;else w.equipment.push({item:b.dataset.k,notes:''});renderEq();changed();});};
+    RQ.quick=renderQuick;}
+  body.querySelector('#addEq').onclick=()=>{w.equipment.push({item:'',notes:''});renderEq();changed();
+    const ins=eqlist.querySelectorAll('input');if(ins.length)ins[ins.length-1].focus();};
   // a new report next to similar ones: take the last report's type, re-visit, equipment and area (not status or photos)
   {const cp=body.querySelector('#copyPrev');if(cp)cp.onclick=()=>{typeSel.value=prev.type||'';typeOther.value=prev.typeOther||'';typeOther.hidden=typeSel.value!=='Other';
     body.querySelector('#r_revisit').value=prev.revisit||'';const eq=(prev.equipment||[]).filter(e=>e.item||e.notes).map(e=>({item:e.item||'',notes:e.notes||''}));w.equipment=eq.length?eq:[{item:'',notes:''}];renderEq();
-    body.querySelector('#r_area').value=prev.area||'';cp.remove();toast('Copied from report #'+prev.num+' — check and adjust');};}
+    body.querySelector('#r_area').value=prev.area||'';cp.remove();typeSeg();changed();toast('Copied from report #'+prev.num+' — check and adjust');};}
+  RQ.quick&&RQ.quick();
+  ['#r_typeother','#r_area'].forEach(k=>body.querySelector(k).addEventListener('input',changed));
+  body.querySelector('#r_revisit').addEventListener('change',changed);
 
   // photos — held as {id?, data} objects; stored as their own Firestore docs on save
   const PH={before:[],after:[]};
@@ -3375,34 +3477,31 @@ function reportEditor(r,isNew){
     const grid=body.querySelector(which==='before'?'#beforeGrid':'#afterGrid');
     grid.innerHTML='';
     PH[which].forEach((p,i)=>{
-      const ph=document.createElement('div');ph.className='ph';
-      ph.innerHTML=`<img src="${p.data}" alt=""><button class="rm" aria-label="Remove">${I.x}</button>`;
-      ph.querySelector('.rm').onclick=()=>{PH[which].splice(i,1);renderPhotos(which);noAfter();};
+      const ph=document.createElement('div');ph.className='ph'+(p.data?'':' pend');
+      ph.innerHTML=p.data?`<img src="${p.data}" alt=""><button type="button" class="rm" aria-label="Remove">${I.x}</button>`:'<i class="rp-spin"></i>';
+      if(p.data)ph.querySelector('.rm').onclick=()=>{PH[which].splice(i,1);renderPhotos(which);noAfter();phChanged();};
       grid.appendChild(ph);
     });
-    const add=document.createElement('button');add.className='add';add.innerHTML=I.camera+'<span>Add</span>';
-    add.onclick=()=>photoSource(which,()=>{renderPhotos(which);noAfter();});
-    grid.appendChild(add);
+    // labels wrapping the file inputs: one tap opens the camera (or the library) directly, also on iOS
+    const tile=(cls,icon,txt,cap)=>{const l=document.createElement('label');l.className='add '+cls;
+      const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.className='sr';
+      if(cap)inp.setAttribute('capture','environment');else inp.multiple=true;
+      l.innerHTML=icon+'<span>'+txt+'</span>';l.appendChild(inp);
+      inp.onchange=()=>{const files=[...inp.files];inp.value='';addFiles(which,files);};return l;};
+    grid.appendChild(tile('cam',I.camera,PH[which].length?'Take another':'Take photo',true));
+    grid.appendChild(tile('lib',I.image||I.camera,'Library',false));
   }
-  function photoSource(which,done){
-    const menu=document.createElement('div');menu.className='actionlist';
-    const take=mkAction(I.camera,'Take photo');
-    const lib=mkAction(I.image,'Choose from library');
-    menu.append(take,lib);
-    const m=sheetShell({title:(which==='before'?'Before':'After')+' picture',bodyNode:menu});
-    const inCap=document.createElement('input');inCap.type='file';inCap.accept='image/*';inCap.setAttribute('capture','environment');inCap.className='sr';
-    const inLib=document.createElement('input');inLib.type='file';inLib.accept='image/*';inLib.multiple=true;inLib.className='sr';
-    menu.append(inCap,inLib);
-    const handle=async(input)=>{const files=[...input.files];input.value='';if(!files.length)return;
-      m.close();const boot=document.getElementById('boot');boot.style.display='grid';
-      for(const f of files){try{PH[which].push({data:await fileToDownscaledDataURL(f)});}catch(e){console.error(e);}}
-      boot.style.display='none';done();};
-    take.onclick=()=>inCap.click();lib.onclick=()=>inLib.click();
-    inCap.onchange=()=>handle(inCap);inLib.onchange=()=>handle(inLib);
+  const busy=new Set();
+  function addFiles(which,files){
+    for(const f of files){const p={};PH[which].push(p);
+      const job=fileToDownscaledDataURL(f).then(u=>{p.data=u;},e=>{console.error(e);const i=PH[which].indexOf(p);if(i>=0)PH[which].splice(i,1);toast('Could not read that picture');})
+        .finally(()=>{busy.delete(job);renderPhotos(which);noAfter();phChanged();});
+      busy.add(job);}
+    renderPhotos(which);
   }
   renderPhotos('before');renderPhotos('after');noAfter();
   // load existing photos for this report (their own docs) and show them
-  if(!isNew&&((w.before&&w.before.length)||(w.after&&w.after.length))){
+  if(!isNew&&!(resume&&resume.ph)&&((w.before&&w.before.length)||(w.after&&w.after.length))){
     photosByReport(w.id).then(docs=>{
       const byId={};docs.forEach(p=>{byId[p.id]=p;origIds.add(p.id);});PH._loaded=true;
       ['before','after'].forEach(which=>{
@@ -3412,46 +3511,67 @@ function reportEditor(r,isNew){
     }).catch(e=>console.warn('photo load failed',e));
   }
 
+  // ---- what's on screen, as a report; dirty = differs from what was opened; autosave to this phone
+  function collect(){const o={type:typeSel.value,typeOther:typeSel.value==='Other'?typeOther.value:'',status:w.status,
+      revisit:body.querySelector('#r_revisit').value,area:body.querySelector('#r_area').value,
+      equipment:w.equipment.map(e=>({item:e.item||'',notes:e.notes||''}))};return o;}
+  const sig=o=>JSON.stringify([o.type,o.type==='Other'?String(o.typeOther||'').trim():'',o.status,o.revisit||'',String(o.area||'').trim(),(o.equipment||[]).filter(e=>String(e.item||'').trim()||String(e.notes||'').trim()).map(e=>[String(e.item).trim(),String(e.notes).trim()])]);
+  const base=sig(isNew?{type:'',status:'Open',revisit:REVISIT_DEFAULT,area:'',equipment:[]}:Object.assign({},r,{equipment:r.equipment||[]}));
+  let phDirty=!!(resume&&resume.ph);
+  const dirty=()=>phDirty||sig(collect())!==base;
+  let svT=0;
+  function changed(){if(saved)return;clearTimeout(svT);svT=setTimeout(()=>{if(saved)return;if(!dirty())return;rdPut('report',{w:Object.assign({},w,collect()),isNew,at:now()});},350);}
+  function phChanged(){if(saved)return;phDirty=true;if(busy.size)return;
+    rdPut('reportPh',{id:w.id,before:PH.before.filter(p=>p.data).map(p=>({id:p.id||null,data:p.data})),after:PH.after.filter(p=>p.data).map(p=>({id:p.id||null,data:p.data})),orig:[...origIds]});changed();}
+  if(resume&&resume.ph){PH._loaded=true;(resume.ph.orig||[]).forEach(id=>origIds.add(id));
+    ['before','after'].forEach(k=>{PH[k]=(resume.ph[k]||[]).map(p=>p.id?{id:p.id,data:p.data}:{data:p.data});renderPhotos(k);});noAfter();}
+  if(resume)rdPut('report',{w:Object.assign({},w,collect()),isNew,at:now()});
+
   // delete
-  delBtn.onclick=async()=>{ctl.close();
+  delBtn.onclick=async()=>{saved=true;rdClear();ctl.close();
     if(await confirmDialog({title:'Delete report?',message:'Report #'+w.num+' and its photos will be removed.',confirmText:'Delete'})){
       try{const ids=[...(r.before||[]),...(r.after||[])];for(const id of ids)await pDel('photos',id);}catch(e){console.warn(e);}
       await pDel('reports',r.id);S.reports=S.reports.filter(x=>x.id!==r.id);renumberReports(r.jobId);if(VW&&VW.renderPins)VW.renderPins();render();toast('Report deleted');
     }};
 
   // save: write each new photo as its own Firestore doc, keep order as id arrays on the report
-  saveBtn.onclick=async()=>{
+  const doSave=async(btn,after)=>{
+    if(busy.size){btn.disabled=true;btn.textContent='Adding pictures…';await Promise.allSettled([...busy]);btn.disabled=false;btn.textContent=btn===nextBtn?'Save + next':(isNew?'Save report':'Save changes');}
     w.type=typeSel.value;
     w.typeOther = w.type==='Other' ? typeOther.value.trim() : '';
     if(w.type==='Other' && !w.typeOther){toast('Enter the type');typeOther.focus();return;}
     w.revisit=body.querySelector('#r_revisit').value;
     w.area=body.querySelector('#r_area').value.trim();
-    w.equipment=w.equipment.filter(eq=>eq.item.trim()||eq.notes.trim());
+    if(isNew&&!w.type&&!w.area&&!w.equipment.some(eq=>eq.item.trim()||eq.notes.trim())&&!PH.before.length&&!PH.after.length){toast('Nothing to save yet — pick a type or add a picture');return;}
+    w.equipment=w.equipment.map(eq=>({item:eq.item.trim(),notes:eq.notes.trim()})).filter(eq=>eq.item||eq.notes);
     if(!w.equipment.length)w.equipment=[];
     w.updatedAt=now();delete w.draft;delete w.sig;delete w.sigName;delete w.sigRole;delete w.sigAt;delete w.name;delete w.assignee;
-    saveBtn.disabled=true;saveBtn.textContent='Saving…';
+    btn.disabled=true;btn.textContent='Saving…';
     const bootEl=document.getElementById('boot');bootEl.style.display='grid';
-    const fail=(m)=>{bootEl.style.display='none';saveBtn.disabled=false;saveBtn.textContent=isNew?'Save report':'Save changes';toast(m);};
+    const fail=(m)=>{bootEl.style.display='none';btn.disabled=false;btn.textContent=btn===nextBtn?'Save + next':isNew?'Save report':'Save changes';toast(m);};
     try{
       const keep=new Set();
       for(const which of ['before','after']){
-        for(const p of PH[which]){
+        for(const p of PH[which]){if(!p.data)continue;
           if(!p.id){p.id=uid();await pPut('photos',{id:p.id,reportId:w.id,jobId:w.jobId,which,data:p.data,createdAt:now()});}
           keep.add(p.id);
         }
       }
       // remove photos the tech deleted
       for(const id of origIds){if(!keep.has(id))await pDel('photos',id);}
-      w.before=PH.before.map(p=>p.id);
-      w.after=PH.after.map(p=>p.id);
+      w.before=PH.before.filter(p=>p.id).map(p=>p.id);
+      w.after=PH.after.filter(p=>p.id).map(p=>p.id);
     }catch(e){console.error(e);return fail('Photo save failed — check connection');}
     try{await pPut('reports',w);}
     catch(e){console.error(e);return fail('Save failed — check connection');}
     const exists=S.reports.find(x=>x.id===w.id);
     if(exists)Object.assign(exists,w);else S.reports.push(w);
-    bootEl.style.display='none';
-    ctl.close();if(VW&&VW.renderPins)VW.renderPins();render();toast(isNew?'Report saved':'Saved');
+    bootEl.style.display='none';saved=true;clearTimeout(svT);rdClear();
+    ctl.close();if(VW&&VW.renderPins)VW.renderPins();render();toast(isNew?'Report #'+w.num+' saved':'Saved');
+    if(after)setTimeout(after,300);
   };
+  saveBtn.onclick=()=>doSave(saveBtn);
+  nextBtn.onclick=()=>doSave(nextBtn,()=>newJobReport(r.jobId));
 }
 
 /* ============================ estimates (takeoff) ============================
@@ -7872,11 +7992,11 @@ async function makeExportPdf(PDFLib,{job,company,plans,looseReports,logoPng,cont
 
 /* ============================ theme ============================ */
 // a one-time card on the home screen listing what changed (dismissed per phone)
-const WHATSNEW={id:'2026-11-21',items:['Jobs show how many reports are done; search jobs; <b>Mark job finished</b> (job ⋯ menu)',
-  'New reports can <b>copy details from the last report</b>; equipment items suggest past ones',
-  'Reports list filters Open / Completed; <b>Show on plan</b> zooms to the pin; tap a photo to see it full size',
-  '<b>Works with no signal</b> — saves stay on the phone and sync later',
-  'Export: summary page first, dates on reports, share sheet on iPhone; job address has <b>Directions</b>']};
+const WHATSNEW={id:'2026-12-18',items:['<b>Reports are kept as you type</b> — if the phone reloads after the camera or you close by mistake, it opens right back where you were',
+  'Closing a report with unsaved changes asks first',
+  '<b>Take photo</b> opens the camera in one tap (Library picks several); type is one tap; your common items are one-tap chips',
+  '<b>New report</b> on the job screen: pick the plan and tap to place it, or Not on a plan; <b>Save + next</b> for reports with no plan',
+  'Open reports: <b>Mark completed</b> straight from the report, no editing needed']};
 function whatsNewHtml(){let seen='';try{seen=localStorage.getItem('ductpro-whatsnew')||'';}catch(e){return '';}if(seen===WHATSNEW.id)return '';
   return `<div class="card" id="wnCard" style="padding:12px 14px;margin-bottom:16px;border-color:var(--accent)"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><b style="font-size:14px">What’s new</b><button type="button" class="linkbtn" id="wnDone">Got it</button></div>
     <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.45;color:var(--muted)">${WHATSNEW.items.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;}
@@ -7987,13 +8107,14 @@ function checkForUpdate(){
   try{ await initStore(); }
   catch(e){ console.error(e); bootError('Could not reach Firebase. Check your internet connection and reload.'); return; }
   let shown=false;
-  const show=()=>{restoreUser();restoreNav();render();watchChecklist();initBackButton();document.getElementById('boot').style.display='none';shown=true;};
+  const show=()=>{restoreUser();restoreNav();render();watchChecklist();initBackButton();document.getElementById('boot').style.display='none';shown=true;setTimeout(()=>rdResume(false),400);};
   // 1) open with what this phone already has: no waiting on a weak signal
   try{const c=await loadStores('cache');
     if(c.jobs&&(c.jobs.length||(c.checklist&&c.checklist.length))){applyStores(c);show();}}catch(e){}
   // 2) then the latest from the server
   try{const f=await loadStores();applyStores(f);
     if(!shown)show();else{restoreUser();refreshAfterSync();}
+    setTimeout(()=>rdResume(true),900);
     migrateRevisit().catch(()=>{});try{migrateReportNumbers();}catch(e){}migratePlanNames().then(()=>render()).catch(()=>{});}
   catch(e){
     console.error(e);
