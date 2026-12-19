@@ -585,6 +585,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
 .ib-tot{border-top:1.5px solid var(--fg);margin-top:2px;padding-top:12px}
 .ib-tot .ib-l,.ib-tot .ib-v{font-size:16px;font-weight:700}
 .ib-set{padding:0;font-size:13px}
+.estask{border-color:var(--accent);padding:14px 16px;margin-bottom:16px}.estask-q{margin-top:10px}.estask-q p{margin:4px 0 8px;font-size:13.5px;color:var(--muted);line-height:1.45}
+.estask-b{display:flex;gap:8px;flex-wrap:wrap}.estask-b .btn{min-height:40px;padding:8px 14px;font-size:14px}
+.actsplit{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}.actsplit summary{cursor:pointer;font-size:13.5px;font-weight:600}.actsplit summary span{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:4px}
+.actsplit-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.actsplit-g label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}.actsplit-g .inp{width:70px;padding:8px;margin-left:auto}
 #repFilt button{white-space:nowrap;padding:10px 6px}.segn{font-weight:500;opacity:.65;font-variant-numeric:tabular-nums}
 .estfilt{display:flex;gap:6px;margin:0 0 10px}.estfilt button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
 .estfilt button span{font-weight:500;opacity:.7;margin-left:2px}.estfilt button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -602,7 +606,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
 .eststat .lk{color:var(--muted)}.eststat .lv{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}.eststat .ac{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,transparent)}
 #stdTabs{flex-wrap:wrap;row-gap:2px}#stdTabs button{flex:1 0 auto;white-space:nowrap;padding:9px 12px}
 .mat-hero{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 10px}.mat-hero b{font-size:26px;font-weight:700;letter-spacing:-.01em}.mat-hero span{font-size:12.5px;color:var(--muted)}
-#estMat{margin-top:14px}
+#estMat{margin-top:14px}.mat-rng{font-weight:500;color:var(--muted);font-size:12.5px;margin-left:4px}.mat-note{margin:10px 0 0;font-size:12.5px}.mat-hero span b{font-size:inherit;font-weight:700}
+.gatbl{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}.gatbl th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 6px}.gatbl td{padding:4px 6px;white-space:nowrap}.gatbl .inp{width:90px;padding:8px 10px;display:inline-block}.gatbl .faint{color:var(--faint);font-size:13px}
 .ins-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-weight:700;font-size:15px;color:var(--fg);padding-bottom:10px;border-bottom:1px solid var(--line)}
 .ins-hv{font-variant-numeric:tabular-nums;font-weight:600;color:var(--muted);font-size:14px}
 .ins-faint{font-weight:400;font-size:12.5px}
@@ -1233,7 +1238,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612190054';
+const BUILD='202612190139';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3685,12 +3690,22 @@ const EST_CLEAN_EQUIP=[
   ['sani','Antimicrobial treatment · per system','Treatment',1.5]];
 const EST_CLEAN_CONDS=[['occupied','Occupied building',1.1],['congested','Congested ceiling / tight access',1.15],['night','Night or weekend work',1.1],['heavy','Heavy debris · mold, fire or construction dust',1.3]];
 const EST_CLEAN_ALLOW=['Mobilization & set-up','Negative air & containment','Floor & furniture protection','Ceiling tile removal & reset','Before / after photo report','Travel'];
-/* Duct material (install jobs only — no labor, door or equipment pricing): a price per linear foot
-   for each duct width band, priced off the measured new duct (demo is never priced), then waste and
-   sales tax. Starting figures are typical galvanized duct with fittings and hangers — set your own. */
-const EST_MAT_START=[5,8,12,17,24,35,52];
-function estMatStd(v){const num=(x,f)=>(typeof x==='number'&&isFinite(x)&&x>=0)?x:f,m=(v&&v.mat&&typeof v.mat==='object')?v.mat:{},lf=Array.isArray(m.lf)?m.lf:[];
-  return {lf:EST_BANDS.map((_,i)=>num(lf[i],EST_MAT_START[i])),waste:Math.min(100,num(m.waste,10)),tax:Math.min(50,num(m.tax,0))};}
+/* Duct material (install jobs only — labor stays in hours, doors and equipment aren't priced). Sheet metal: every size of
+   new duct is a top and a bottom panel (the drawings show width, not depth, so sides are left out unless you give an
+   assumed depth), each panel as wide as the duct plus a seam allowance. The panels are cut as strips from 5′ × 10′ sheets
+   and nested — strips of one gauge share sheets — so the count is whole sheets with the offcuts; each sheet is priced
+   by its gauge. Demo is never priced. The starting gauges and prices are placeholders — set your own. */
+const EST_SHEET_W=60,EST_SHEET_L=120;   // a 5′ × 10′ sheet, inches
+const EST_GAUGE_START=[[26,12,48],[24,30,58],[22,54,74],[20,84,92],[18,0,120]];   // gauge, widest duct it's used on (in; 0 = anything wider), $ per sheet
+function estMatStd(v){const num=(x,f)=>(typeof x==='number'&&isFinite(x)&&x>=0)?x:f,m=(v&&v.mat&&typeof v.mat==='object')?v.mat:{},g=Array.isArray(m.gauges)?m.gauges:[],n=EST_GAUGE_START.length;
+  return {gauges:EST_GAUGE_START.map(([ga,mx,pr],i)=>{const o=g[i]||{};return {ga,max:i===n-1?0:num(o.max,mx),price:num(o.price,pr)};}),
+    seam:Math.min(12,num(m.seam,2)),depth:Math.min(120,num(m.depth,0)),extra:Math.min(100,num(m.extra,10)),tax:Math.min(50,num(m.tax,0))};}
+const estMatIsStart=M=>M.gauges.every((g,i)=>g.price===EST_GAUGE_START[i][2]);
+const estGaugeOf=(M,w)=>{for(let i=0;i<M.gauges.length;i++){const g=M.gauges[i];if(!g.max||w<=g.max)return i;}return M.gauges.length-1;};
+const estGaugeLabel=(M,i)=>{const g=M.gauges[i],lo=i?M.gauges[i-1].max:0;return g.max?(lo?`${lo}–${g.max}″`:`up to ${g.max}″`):`over ${lo}″`;};
+// sheets needed for strips cut across a sheet `bin` inches long: first-fit decreasing, offcuts reused
+function estNestStrips(widths,bin){const W=widths.slice().sort((a,b)=>b-a),free=[];
+  for(const w of W){let i=0;for(;i<free.length;i++)if(free[i]>=w-1e-9)break;if(i<free.length)free[i]-=w;else free.push(bin-w);}return free.length;}
 const EST_PROF={
   install:{key:'inst',equip:EST_EQUIP,auto:EST_EQUIP_AUTO,conds:EST_CONDS,allow:EST_ALLOW,unitHr:4,cont:5,crew:2,
     unit:'Zones',unit1:'zone',unitHelp:'A zone is one thermostat and what it controls — zone damper or VAV — wired, balanced and started up.',
@@ -3717,7 +3732,7 @@ function estInstStd(s){return estBuildStd(s,'install');}
    doors at 0 h), so nothing it was bid with moves. */
 function estInstStdFor(e,live){const pk=estProfKey(e),key=EST_PROF[pk].key;
   if(!live&&estLocked(e)){const T=estBuildStd(e.lock[key]?{[key]:e.lock[key]}:{},pk);
-    if(pk==='install'&&!(e.lock[key]&&e.lock[key].mat))T.mat=estBuildStd(estSettings(),pk).mat;   // locked before material prices existed: use today's
+    if(pk==='install'&&!(e.lock[key]&&e.lock[key].mat&&e.lock[key].mat.gauges))T.mat=estBuildStd(estSettings(),pk).mat;   // locked before sheet prices existed: use today's
     return T;}
   return estBuildStd(estSettings(),pk);}
 // everything on an estimate that isn't measured duct
@@ -3756,10 +3771,20 @@ function estCleanBuild(e){const P=estInstParts(e),H=estCatHours(e,'clean'),duct=
   const sub=field+P.allow,cont=sub*P.pct/100,total=sub+cont,days=P.crew>0&&total>0?total/(P.crew*P.T.dayHr):null;
   const any=P.equip>0||P.zoneHrs>0||P.allow>0||Math.abs(P.cf-1)>1e-9||P.pct>0||P.eqRows.some(r=>!r.auto);
   return Object.assign(P,{H,duct,fieldBase,field,condAdd,sub,cont,total,days,any});}
-function estMatFrom(e,sizes){if(!estIsInstall(e))return null;const M=estInstStdFor(e).mat;if(!M)return null;
-  const rows=(sizes||[]).filter(z=>!z.demo&&z.lf>0).map(z=>{const b=estBandOf(z.win),rate=M.lf[b]||0;return {type:z.type,k:z.k,win:z.win,band:b,lf:z.lf,rate,cost:z.lf*rate};});
-  const sub=rows.reduce((t,r)=>t+r.cost,0),lf=rows.reduce((t,r)=>t+r.lf,0),waste=sub*M.waste/100,tax=(sub+waste)*M.tax/100;
-  return {rows,lf,sub,waste,tax,total:sub+waste+tax,M};}
+function estMatFrom(e,sizes){if(!estIsInstall(e))return null;const M=estInstStdFor(e).mat;if(!M||!M.gauges)return null;
+  const G=M.gauges.map((g,i)=>({i,ga:g.ga,price:g.price,label:estGaugeLabel(M,i),lf:0,metal:0,w:[],A:[],B:[]}));
+  // one strip per panel per section: 5′ sections cut across the 10′ length, or 10′ sections cut across the 5′ width — whichever takes fewer sheets
+  const strips=(arr,pw,n,bin)=>{const k=Math.ceil(pw/bin),w=k>1?pw/k+M.seam:pw;for(let i=0;i<n*k;i++)arr.push(Math.min(w,bin));};
+  const rows=(sizes||[]).filter(z=>!z.demo&&z.lf>0).map(z=>{const g=G[estGaugeOf(M,z.win)],pw=z.win+M.seam,dp=M.depth>0?M.depth+M.seam:0;
+    const metal=2*z.win/12*z.lf+(M.depth>0?2*M.depth/12*z.lf:0);g.lf+=z.lf;g.metal+=metal;if(g.w.indexOf(z.win)<0)g.w.push(z.win);
+    const nA=Math.ceil(z.lf/(EST_SHEET_W/12)-1e-9),nB=Math.ceil(z.lf/(EST_SHEET_L/12)-1e-9);
+    strips(g.A,pw,2*nA,EST_SHEET_L);strips(g.B,pw,2*nB,EST_SHEET_W);if(dp){strips(g.A,dp,2*nA,EST_SHEET_L);strips(g.B,dp,2*nB,EST_SHEET_W);}
+    return {type:z.type,k:z.k,win:z.win,lf:z.lf,ga:g.ga,metal};});
+  const sheetSf=EST_SHEET_W*EST_SHEET_L/144;
+  const gauges=G.filter(g=>g.lf>0).map(g=>{const sheets=Math.min(estNestStrips(g.A,EST_SHEET_L),estNestStrips(g.B,EST_SHEET_W));
+    return {ga:g.ga,label:g.label,price:g.price,lf:g.lf,metal:g.metal,w:g.w.sort((a,b)=>a-b),sheets,used:sheets?g.metal/(sheets*sheetSf):0,cost:sheets*g.price};});
+  const sum=k=>gauges.reduce((t,g)=>t+g[k],0),sub=sum('cost'),extra=sub*M.extra/100,tax=(sub+extra)*M.tax/100;
+  return {rows,gauges,lf:sum('lf'),metal:sum('metal'),sheets:sum('sheets'),sub,extra,tax,total:sub+extra+tax,M,start:estMatIsStart(M)};}
 function estMaterials(e){return estIsInstall(e)?estTakeoff(e).mat:null;}
 const fmMoney=x=>'$'+Math.round(+x||0).toLocaleString();
 function estJobTotal(e){return estIsInstall(e)?estInstall(e).total:estCleanBuild(e).total;}
@@ -3792,7 +3817,11 @@ function estSettings(){const d={hrPerLf:0,hrPerSf:0,lfPerDoor:0,hrPerBranch:0,hr
     if(v.inst&&typeof v.inst==='object')d.inst=v.inst;if(v.cbuild&&typeof v.cbuild==='object')d.cbuild=v.cbuild;}
   // a brand-new set of standards starts from typical commercial cleaning figures instead of blanks
   if(!v||(typeof v.hrPerLf!=='number'&&typeof v.hrPerSf!=='number'))Object.assign(d,EST_CLEAN_START);
-  d.autoTune=!(v&&v.autoTune===false);d.bandShape=!(v&&v.bandShape===false);d.oneNumber=!(v&&v.oneNumber===false);d.tuned=d.tuned||{};   // on unless it has been turned off: one job is enough to shape the bands
+  d.autoTune=!(v&&v.autoTune===false);d.oneNumber=!(v&&v.oneNumber===false);d.tuned=d.tuned||{};
+  /* Two things fine-tuning never does unless you have said yes on the site: shape the width bands from duct size (an
+     assumption, not your jobs), and lean on the app's starting figures as if they were your numbers. Until asked: off. */
+  d.bandShape=!!(v&&v.shapeOk===true);d.shapeAsked=!!(v&&typeof v.shapeOk==='boolean');
+  d.blendStart=!!(v&&v.blendStart===true);d.blendAsked=!!(v&&typeof v.blendStart==='boolean');
   EST_SHOW.forEach(([k,,def])=>{if(typeof d.show[k]!=='boolean')d.show[k]=def;});return d;}
 // per-estimate measuring options: linear-feet-only (single-line drawings, no sq ft).
 // Lines always follow the taps now — no auto-snapping them around corners, so noSnap is no longer a setting.
@@ -3808,6 +3837,13 @@ const EST_CAT_START={
   demo:{hrPerLf:0.09,hrPerSf:0.08,hrPerBranch:0.2,type:{mps:1.1,lps:1,ret:1,exh:1}},
   fab:{hrPerLf:0.12,hrPerSf:0.10,hrPerBranch:0.3,type:{mps:1.25,lps:1,ret:0.95,exh:1}}};
 const EST_CLEAN_START={hrPerLf:0.06,hrPerSf:0.05,hrPerBranch:0.15,hrPerGrille:0.2,hrPerTu:0.5,lfPerDoor:25};
+// which of a kind of labor's base numbers are still the app's starting figures (not yours)
+function estStartFields(s,c){const st=c==='clean'?EST_CLEAN_START:EST_CAT_START[c];if(!st)return [];const m=estCatBase(s,c),out=[],eq=(a,b)=>typeof b==='number'&&Math.abs((+a||0)-b)<1e-9;
+  if(eq(m.hrPerLf,st.hrPerLf))out.push('hrPerLf');if(eq(m.hrPerSf,st.hrPerSf))out.push('hrPerSf');if(eq(m.hrPerBranch,st.hrPerBranch))out.push('hrPerBranch');
+  if(st.type)EST_KINDS.forEach(([k])=>{if(st.type[k]!==1&&eq(m.type[k],st.type[k]))out.push('type.'+k);});return out;}
+// the base fine-tuning starts from: yours only — starting figures count as blank unless you chose to blend them in
+function estTuneBase(s,c){const m=estCatBase(s,c);if(s.blendStart)return m;const f=estStartFields(s,c);if(!f.length)return m;
+  const o=JSON.parse(JSON.stringify(m));f.forEach(k=>{if(k.startsWith('type.'))o.type[k.slice(5)]=1;else o[k]=0;});return o;}
 function estCatBase(s,c){let v=(s.cats&&s.cats[c])||{};
   if(EST_CAT_START[c]&&!(+v.hrPerLf>0)&&!(+v.hrPerSf>0))v=Object.assign({},v,EST_CAT_START[c],Array.isArray(v.bands)?{bands:v.bands}:{});
   const T=v.type||{},B=Array.isArray(v.bands)?v.bands:[];
@@ -3893,14 +3929,24 @@ function estJobRows(e,c,s){const rows=[],want=c==='demo',D=r=>(!!(r&&r.demo))===
   return {rows,n:e.branchMode==='none'?0:estBranchCount(e.id,D),xtra:fx.xtra,div:fx.div};}
 // a job's pieces summed per duct type × width band (all the fit needs, and far fewer terms)
 function estAggRows(rows){const M={};rows.forEach(q=>{const key=q.k+'_'+q.b,o=M[key]||(M[key]={k:q.k,b:q.b,lf:0,sf:0});o.lf+=q.lf;o.sf+=q.sf;});return Object.values(M).filter(q=>q.lf>0||q.sf>0);}
-function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estCatBase(s,c),inUse=estCat(s,c);src=src||(e=>estJobRows(e,c,s));   /* src: a job's pieces (tests pass their own) */
+function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estTuneBase(s,c),inUse=estCat(s,c);src=src||(e=>estJobRows(e,c,s));   /* src: a job's pieces (tests pass their own) */
   /* Hours per grille and hours per TU box are yours — the fit never changes them. So the time they
      account for comes off a job's actual hours before fitting; what is left is duct, and the duct rates
      describe duct alone instead of quietly swallowing grille time from the calibration jobs. */
-  const jobs=S.estimates.filter(e=>e.tuneUse&&e.actual&&+e.actual[c]>0).map(e=>{const r=src(e);
-    const act=(+e.actual[c]-(+r.xtra||0))/(r.div>0?r.div:1);
-    return {e,act,rows:estAggRows(r.rows),n:r.n||0};}).filter(j=>j.rows.length&&j.act>0);
+  /* A job whose actual hours are split by duct type ("Return 30 h, Exhaust 45 h") becomes one observation per type
+     (types left blank share what is left of the total), so even ONE job pins down the type multipliers. Grille, TU and
+     build-up time and branches are shared out by each part's footage. */
+  const jobs=[];
+  S.estimates.filter(e=>e.tuneUse&&e.actual&&+e.actual[c]>0).forEach(e=>{const r=src(e),div=r.div>0?r.div:1,tot=+e.actual[c],xtra=+r.xtra||0,all=estAggRows(r.rows);
+    const sp={};EST_KINDS.forEach(([k],i)=>{const h=+e.actual[c+':'+k];if(h>0&&all.some(q=>q.k===i))sp[i]=h;});
+    const ks=Object.keys(sp).map(Number),L=all.reduce((t,q)=>t+q.lf,0)||1;
+    const push=(rows,h,nm)=>{const sh=rows.reduce((t,q)=>t+q.lf,0)/L,act=(h-xtra*sh)/div;if(rows.length&&act>0)jobs.push({e,act,rows,n:(r.n||0)*sh,nm});};
+    if(!ks.length){push(all,tot,'');return;}
+    ks.forEach(i=>push(all.filter(q=>q.k===i),sp[i],EST_KINDS[i][1]));
+    const rest=all.filter(q=>ks.indexOf(q.k)<0),left=tot-ks.reduce((t,i)=>t+sp[i],0);
+    if(rest.length&&left>0)push(rest,left,'other types');});
   if(!jobs.length)return null;
+  const uniq=new Set(jobs.map(j=>j.e.id)).size;
   const nK=EST_KINDS.length,nB=EST_BANDS.length,lg=Math.log;
   // Where the width bands start from. One job's hours can't say whether wide duct is slower, but the duct
   // can: a foot of wide duct is more square feet to clean. That shape is the starting point, not the answer —
@@ -3912,14 +3958,16 @@ function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estCatBase(s,c),
     if(avg>0&&bl.filter(o=>o.lf>0&&o.sf>0).length>1){pri=bl.map((o,i)=>o.lf>0&&o.sf>0?+((o.sf/o.lf)/avg).toFixed(3):m.bands[i]);shaped=true;}}
   const qty=(J,b)=>{let t=0;J.forEach(j=>j.rows.forEach(q=>t+=q[b]*(m.type[EST_KINDS[q.k][0]]*pri[q.b])));return t;};
   const rate0=b=>{const cur=b==='lf'?m.hrPerLf:m.hrPerSf;if(cur>0)return cur;const Q=qty(jobs,b);return Q>0?jobs.reduce((t,j)=>t+j.act,0)/Q:0;};
-  const anyBr=jobs.some(j=>j.n>0);
+  const anyBr=jobs.some(j=>j.n>0)&&m.hrPerBranch>0;   // branch time is only fitted from a branch rate of yours — never from an invented one
   // θ = [log rate lf, log rate sf, log type×4, log band×7, log branch hrs]; the prior is always YOUR numbers (never last fit's), so jobs never count twice
   const r0=[rate0('lf'),rate0('sf')];if(!(r0[0]>0)&&!(r0[1]>0))return null;
   const thOf=x=>[lg(x.r[0]||1e-6),lg(x.r[1]||1e-6)].concat(EST_KINDS.map(([k])=>lg(x.type[k])),x.bands.map(v=>lg(v)),[lg(x.br>0?x.br:0.25)]);
   const th0=thOf({r:r0,type:m.type,bands:pri,br:m.hrPerBranch});
-  /* each squared log-miss of a job counts 1; a multiplier moving by a factor e costs 0.02 — so the data's say grows with every
-     job checked off: one job mostly moves the rate, and a width band or duct type follows the jobs once enough of them have it */
-  const LK=opt.lamK||1,lam=[0.0005,0.0005].concat(Array(nK).fill(0.02*LK),Array(nB).fill(0.02*LK),[(m.hrPerBranch>0?(opt.lamBr||0.05):0.3)*LK]);
+  /* each squared log-miss of a job counts 1; a multiplier moving by a factor e costs 0.02. When you have set the rate, it is
+     held as firmly as the multipliers, so even ONE finished job calibrates them: its miss is shared between the rate and the
+     duct types and width bands that job actually had, each in proportion to its share of the job's hours. Every job added
+     after that sorts out which of them was really off. (A rate that came from the jobs themselves stays free.) */
+  const LK=opt.lamK||1,lamR=(m.hrPerLf>0||m.hrPerSf>0)&&!opt.rateFree?0.02*LK:0.0005,lam=[lamR,lamR].concat(Array(nK).fill(0.02*LK),Array(nB).fill(0.02*LK),[(m.hrPerBranch>0?(opt.lamBr||0.05):0.3)*LK]);
   const prim=(m.hrPerLf>0||!(m.hrPerSf>0))?0:1,use=[prim===0,prim===1];
   const pred=(t,j,bi)=>{const b=bi?'sf':'lf';let x=0;j.rows.forEach(q=>x+=q[b]*Math.exp(t[2+q.k]+t[2+nK+q.b]));return {base:x,p:Math.exp(t[bi])*x+(anyBr?j.n*Math.exp(t[2+nK+nB]):0)};};
   const HUB=0.3;   // a job off by more than ~35% (something unusual happened) pulls no harder than that, so one odd job can't drag everything
@@ -3931,17 +3979,16 @@ function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estCatBase(s,c),
     return th;};
   let th=fit(jobs,th0,opt.iters||4000,0.02);if(opt.polish)th=fit(jobs,th,opt.polish,0.002);
   {const o=1-prim;if(r0[o]>0){let sl=0,c=0;jobs.forEach(j=>{const x=pred(th,j,o).base,br=anyBr?j.n*Math.exp(th[2+nK+nB]):0;if(x>0&&j.act>br){sl+=lg((j.act-br)/x);c++;}});if(c){th[o]=sl/c;use[o]=true;}}}   /* the other basis: its rate only */
-  // a single checked job is a calibration, not a sample: land on it exactly, by the foot and by the square foot
-  if(jobs.length===1){const j=jobs[0];[0,1].forEach(bi=>{if(!use[bi])return;const b=bi?'sf':'lf';let x=0;
-    j.rows.forEach(q=>x+=q[b]*Math.exp(th[2+q.k]+th[2+nK+q.b]));
-    const br=anyBr?j.n*Math.exp(th[2+nK+nB]):0;
-    if(x>0&&j.act>br)th[bi]=lg((j.act-br)/x);});}
+  // a single checked job is a calibration, not a sample: land on its total exactly, by the foot and by the square foot
+  if(uniq===1){[0,1].forEach(bi=>{if(!use[bi])return;const b=bi?'sf':'lf';let x=0,br=0,act=0;
+    jobs.forEach(j=>{j.rows.forEach(q=>x+=q[b]*Math.exp(th[2+q.k]+th[2+nK+q.b]));br+=anyBr?j.n*Math.exp(th[2+nK+nB]):0;act+=j.act;});
+    if(x>0&&act>br)th[bi]=lg((act-br)/x);});}
   const miss=(t,J)=>{const es=[];J.forEach(j=>{const {p}=pred(t,j,prim);if(p>0)es.push(Math.abs(p/j.act-1));});return es.length?es.reduce((a,b)=>a+b,0)/es.length:null;};   /* on the basis the crew prices by */
   const hasRate=x=>(prim?x.hrPerSf:x.hrPerLf)>0;
   const thUse=thOf({r:[inUse.hrPerLf,inUse.hrPerSf],type:inUse.type,bands:inUse.bands,br:inUse.hrPerBranch});
   // the honest test: each job estimated by a fit to the OTHER jobs only — what to expect on the next job; it falls as jobs are added
   let loo=null,mix=null;
-  if(opt.loo&&jobs.length>=3){const es=[],rl=[],rs=[];
+  if(opt.loo&&uniq>=3){const es=[],rl=[],rs=[];
     jobs.forEach((j,i)=>{const J=jobs.filter((_,k)=>k!==i),t=fit(J,th,800,0.01),{p}=pred(t,j,prim);if(p>0)es.push(Math.abs(p/j.act-1));
       if(!(use[0]&&use[1]))return;
       const o=1-prim,t2=t.slice();let sl=0,cc=0;   // the other basis refit to those same other jobs, so neither has seen job j
@@ -3958,13 +4005,13 @@ function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estCatBase(s,c),
   // how much real footage stands behind each multiplier
   const sup={type:{},bands:EST_BANDS.map(()=>({lf:0,jobs:0}))};EST_KINDS.forEach(([k])=>sup.type[k]={lf:0,jobs:0});let totLf=0;
   jobs.forEach(j=>{const kb={},bb={};j.rows.forEach(q=>{const k=EST_KINDS[q.k][0];sup.type[k].lf+=q.lf;sup.bands[q.b].lf+=q.lf;totLf+=q.lf;kb[k]=1;bb[q.b]=1;});Object.keys(kb).forEach(k=>sup.type[k].jobs++);Object.keys(bb).forEach(b=>sup.bands[b].jobs++);});
-  return {jobs:jobs.length,basis:prim?'sf':'lf',base:m,cur:inUse,sug,sup,totLf,loo,mix,shaped,pri,
+  return {jobs:uniq,obs:jobs.length,basis:prim?'sf':'lf',base:m,cur:inUse,sug,sup,totLf,loo,mix,shaped,pri,
     start:hasRate(m)?miss(th0,jobs):null,before:hasRate(inUse)?miss(thUse,jobs):null,after:miss(th,jobs),
-    perJob:jobs.map(j=>({id:j.e.id,name:j.e.name,act:j.act,fit:pred(th,j,prim).p,est:pred(th0,j,0).p,estSf:pred(th0,j,1).p,fitLf:pred(th,j,0).p}))};}
+    perJob:jobs.map(j=>({id:j.e.id,name:j.e.name+(j.nm?' · '+j.nm:''),act:j.act,fit:pred(th,j,prim).p,est:pred(th0,j,0).p,estSf:pred(th0,j,1).p,fitLf:pred(th,j,0).p}))};}
 // automatic fine-tuning: refit whenever the checked jobs, their actual hours or your numbers change, and store the result
 function estTuneSig(s){const parts=S.estimates.filter(e=>e.tuneUse&&e.actual).map(e=>{let n=0,L=0,nd=0;estDrawsOf(e.id).forEach(d=>estRunsOf(d.id).forEach(r=>{n++;if(r.demo)nd++;L+=estRunLenFt(r,d);}));
     return e.id+':'+JSON.stringify(e.actual)+':'+(e.branchMode||'')+':'+n+':'+L.toFixed(1)+(estIsInstall(e)?':i'+nd+':'+JSON.stringify(e.inst||{}):(e.cbuild?':c'+JSON.stringify(e.cbuild):''));}).sort();
-  const str=parts.join('|')+'#'+EST_CATS.map(([c])=>JSON.stringify(estCatBase(s,c))).join('|')+'#'+[s.wideIn,s.wideF,s.narrowIn,s.narrowF,s.bandShape?1:0,s.hrPerGrille,s.hrPerTu].join(',')+(s.inst?'#'+JSON.stringify(s.inst):'')+(s.cbuild?'#c'+JSON.stringify(s.cbuild):'');
+  const str=parts.join('|')+'#'+EST_CATS.map(([c])=>JSON.stringify(estCatBase(s,c))).join('|')+'#'+[s.wideIn,s.wideF,s.narrowIn,s.narrowF,s.bandShape?1:0,s.blendStart?1:0,s.hrPerGrille,s.hrPerTu].join(',')+(s.inst?'#'+JSON.stringify(s.inst):'')+(s.cbuild?'#c'+JSON.stringify(s.cbuild):'');
   let h=5381;for(let i=0;i<str.length;i++)h=((h*33)^str.charCodeAt(i))>>>0;return 'v1_'+h.toString(36)+'_'+parts.length;}
 let estTuning=false;
 async function estAutoRetune(force){const v0=S.estsetArr&&S.estsetArr[0];
@@ -4132,12 +4179,14 @@ function estStandardsSheet(tab0){
       <div class="field"><label>Crew size</label><input class="inp" id="${pre}Crew" inputmode="numeric" value="${T.crew}"></div>
       <div class="field"><label>Hours per day</label><input class="inp" id="${pre}Day" inputmode="decimal" value="${T.dayHr}"></div></div>`;};
   const M0=T0.install.mat;
-  const matHtml=`<p class="cl-note">Install estimates price the <b>new duct's material</b> from the takeoff: linear feet at each measured width × your price per foot. Demo isn't priced, and nothing else is — labor stays in hours.</p>
-    <div class="cl-subhead" style="margin-top:14px">Duct material — $ per linear foot</div>
-    <div class="facgrid">${EST_BANDS.map((_,i)=>`<div class="field"><label>${estBandLabel(i)} $</label><input class="inp" id="m_lf_${i}" inputmode="decimal" value="${fq(M0.lf[i])}"></div>`).join('')}</div>
-    <p class="cl-note" style="font-size:12.5px;margin-top:-2px">The starting prices are typical galvanized duct with fittings and hangers — set them to what you pay.</p>
+  const matHtml=`<p class="cl-note">Install estimates price the <b>new duct's sheet metal</b> from the takeoff. Each duct size is a top and a bottom panel (width + seam) cut from 5′ × 10′ sheets; the panels are nested so offcuts get used, and the sheets are priced by gauge. Demo isn't priced, and nothing else is — labor stays in hours.</p>
+    <div class="cl-subhead" style="margin-top:14px">Gauge by duct width — $ per 5′ × 10′ sheet</div>
+    <table class="gatbl"><thead><tr><th>Gauge</th><th>Used up to width</th><th>$ per sheet</th></tr></thead><tbody>${M0.gauges.map((g,i)=>`<tr><td><b>${g.ga} ga</b></td><td>${g.max?`<input class="inp" id="m_gmax_${i}" inputmode="decimal" value="${fq(g.max)}"> ″`:'<span class="faint">anything wider</span>'}</td><td>$ <input class="inp" id="m_gpr_${i}" inputmode="decimal" value="${fq(g.price)}"></td></tr>`).join('')}</tbody></table>
+    <p class="cl-note" style="font-size:12.5px;margin-top:6px">The starting gauges follow common low-pressure practice, and the prices are placeholders — set them to your shop's and your supplier's.</p>
     <div class="facgrid" style="grid-template-columns:repeat(2,1fr)">
-      <div class="field"><label>Waste &amp; fittings %</label><input class="inp" id="m_waste" inputmode="decimal" value="${fq(M0.waste)}"></div>
+      <div class="field"><label>Seam allowance per panel (in)</label><input class="inp" id="m_seam" inputmode="decimal" value="${fq(M0.seam)}"></div>
+      <div class="field"><label>Assumed depth for sides (in)</label><input class="inp" id="m_depth" inputmode="decimal" value="${M0.depth>0?fq(M0.depth):''}" placeholder="blank = top & bottom only"></div>
+      <div class="field"><label>Fittings, hangers &amp; sealant %</label><input class="inp" id="m_extra" inputmode="decimal" value="${fq(M0.extra)}"></div>
       <div class="field"><label>Sales tax %</label><input class="inp" id="m_tax" inputmode="decimal" value="${fq(M0.tax)}"></div></div>`;
   const instHtml=catHtml('install','Install','Install hours for the new duct on install estimates — duct type, width bands and branches work as they do for cleaning.')+buildHtml('install','i');
   body.innerHTML=`<div class="seg" id="stdTabs" style="margin-bottom:12px">${[['clean','Cleaning'],['install','Install'],['demo','Demo'],['fab','Shop fab'],['mat','Material'],['equip','Equipment'],['tune','Fine-tune'],['show','Display']].map(([k,l],i)=>`<button type="button" data-tab="${k}"${i?'':' class="on"'}>${l}</button>`).join('')}</div>
@@ -4180,7 +4229,8 @@ function estStandardsSheet(tab0){
   paintLib();
   const numOr=(id,f)=>{const el=body.querySelector(id),x=el?parseFloat(el.value):NaN;return isNaN(x)||x<0?f:x;};
   const readBuild=(pk,pre)=>{const T=T0[pk],condF={};EST_PROF[pk].conds.forEach(([k])=>{condF[k]=numOr('#'+pre+'C_'+k,T.condF[k])||T.condF[k];});
-    const mat=pk==='install'?{lf:EST_BANDS.map((_,i)=>numOr('#m_lf_'+i,T.mat.lf[i])),waste:Math.min(100,numOr('#m_waste',T.mat.waste)),tax:Math.min(50,numOr('#m_tax',T.mat.tax))}:undefined;
+    const mat=pk==='install'?{gauges:T.mat.gauges.map((g,i)=>({max:g.max?numOr('#m_gmax_'+i,g.max):0,price:numOr('#m_gpr_'+i,g.price)})),seam:Math.min(12,numOr('#m_seam',T.mat.seam)),
+      depth:Math.min(120,numOr('#m_depth',0)),extra:Math.min(100,numOr('#m_extra',T.mat.extra)),tax:Math.min(50,numOr('#m_tax',T.mat.tax))}:undefined;
     return {...(mat?{mat}:{}),equip:LIB[pk].map(q=>({id:q.id,name:q.name,group:q.group,hr:q.hr})),zoneHr:numOr('#'+pre+'Zone',T.zoneHr),
       heightF:EST_HEIGHTS.map((_,i)=>numOr('#'+pre+'H'+i,T.heightF[i])||T.heightF[i]),condF,
       contingency:Math.min(100,numOr('#'+pre+'Cont',T.contingency)),crew:Math.max(1,Math.round(numOr('#'+pre+'Crew',T.crew))||1),dayHr:numOr('#'+pre+'Day',T.dayHr)||8};};
@@ -4197,7 +4247,8 @@ function estStandardsSheet(tab0){
   const build=()=>{const doc={id:'default',lfPerDoor:num('#sDd'),hrPerGrille:num('#sGr'),hrPerTu:num('#sTu'),wideIn:num('#s_wideIn'),wideF:num('#s_wideF'),narrowIn:num('#s_narrowIn'),narrowF:num('#s_narrowF'),cats:{},show:{},createdAt:now()};
     EST_CATS.forEach(([c])=>estSetCat(doc,c,readCat(c)));EST_SHOW.forEach(([k])=>{const el=body.querySelector('#sh_'+k);doc.show[k]=!!(el&&el.checked);});
     const at=body.querySelector('#autoTune');doc.autoTune=at?at.checked:cur.autoTune;
-    const bs=body.querySelector('#bandShape');doc.bandShape=bs?bs.checked:cur.bandShape;
+    const bs=body.querySelector('#bandShape');if(bs||cur.shapeAsked)doc.shapeOk=bs?bs.checked:cur.bandShape;
+    const bl=body.querySelector('#blendStart');if(bl||cur.blendAsked)doc.blendStart=bl?bl.checked:cur.blendStart;
     const on1=body.querySelector('#oneNum');doc.oneNumber=on1?on1.checked:cur.oneNumber;doc.inst=readBuild('install','i');doc.cbuild=readBuild('clean','c');doc.tuned=(S.estsetArr&&S.estsetArr[0]&&S.estsetArr[0].tuned)||{};doc.tunedSig='';return doc;};
   const save=async(msg)=>{const doc=build();S.estsetArr=[doc];await pPut('estsettings',doc).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});render();markInUse();if(msg)toast(msg);};
   // fine-tune: from the jobs marked "use to fine-tune" with actual hours
@@ -4205,7 +4256,8 @@ function estStandardsSheet(tab0){
     const pct=x=>x==null?'—':(x*100).toFixed(1)+'%';
     let h=`<p class="cl-note">Put a job's real hours on its estimate and tick <b>Use this job to fine-tune</b>. Every job you add sharpens these numbers.</p>
       <label style="display:flex;align-items:center;gap:10px;margin:12px 0 4px"><input type="checkbox" id="autoTune"${auto?' checked':''} style="width:20px;height:20px"><span><b>Tune estimates from checked jobs</b></span></label>
-      <label style="display:flex;align-items:center;gap:10px;margin:4px 0 4px"><input type="checkbox" id="bandShape"${estSettings().bandShape?' checked':''} style="width:20px;height:20px"><span><b>Start width bands from duct size</b> <span style="color:var(--muted);font-weight:400">— jobs move them from there</span></span></label>
+      <label style="display:flex;align-items:center;gap:10px;margin:4px 0 4px"><input type="checkbox" id="bandShape"${estSettings().bandShape?' checked':''} style="width:20px;height:20px"><span><b>Start width bands from duct size</b> <span style="color:var(--muted);font-weight:400">— an assumption, not your jobs: off unless you turn it on</span></span></label>
+      <label style="display:flex;align-items:center;gap:10px;margin:4px 0 4px"><input type="checkbox" id="blendStart"${estSettings().blendStart?' checked':''} style="width:20px;height:20px"><span><b>Blend the app's starting figures with my jobs</b> <span style="color:var(--muted);font-weight:400">— off: tuning uses only your numbers and your finished jobs</span></span></label>
       <label style="display:flex;align-items:center;gap:10px;margin:4px 0 4px"><input type="checkbox" id="oneNum"${estSettings().oneNumber?' checked':''} style="width:20px;height:20px"><span><b>One hours number</b> <span style="color:var(--muted);font-weight:400">— ${(()=>{const m=estCat(estSettings(),'clean');return m.mix!=null&&m.mixN>=3?`${Math.round(m.mix*100)}% lf / ${100-Math.round(m.mix*100)}% sf, from ${m.mixN} jobs`:'halfway until 3 jobs say which basis predicts better';})()}</span></span></label>`;
     if(!n)h+=`<p class="cl-note" style="margin-top:10px"><b>No jobs checked off yet.</b></p>`;
     EST_CATS.forEach(([c,l])=>{const t=estTune(c,null,{loo:true});if(!t){if(n)h+=`<div class="cl-subhead" style="margin-top:12px">${l}</div><p class="cl-note">No actual ${l.toLowerCase()} hours entered on the checked jobs yet.</p>`;return;}
@@ -4216,6 +4268,7 @@ function estStandardsSheet(tab0){
       EST_KINDS.forEach(([k,kl])=>add(kl,t.base.type[k],t.sug.type[k],fx,t.sup.type[k]));EST_BANDS.forEach((_,i)=>add(estBandLabel(i),t.base.bands[i],t.sug.bands[i],fx,t.sup.bands[i],band));
       const jl=t.perJob.slice().sort((a,b)=>Math.abs(b.fit/b.act-1)-Math.abs(a.fit/a.act-1)).map(j=>`<tr><td>${esc(j.name||'')}</td><td>${ft1(j.act)}h</td><td>${ft1(j.fit)}h</td><td>${j.fit>=j.act?'+':''}${((j.fit/j.act-1)*100).toFixed(0)}%</td></tr>`).join('');
       h+=`<div class="cl-subhead" style="margin-top:16px">${l} — ${t.jobs} job${t.jobs>1?'s':''} · ${Math.round(t.totLf)} lf of real results</div>
+        ${c==='clean'&&t.jobs<3&&t.obs===t.jobs?`<p class="cl-note" style="margin:6px 0;padding:8px 10px;border-radius:8px;background:var(--surface-2)">With ${t.jobs===1?'one job':'two jobs'}, the hours can’t show which duct type took longer. On the finished job, open <b>Split by duct type</b> under Actual hours and enter rough hours for each — that calibrates the MPS / LPS / Return / Exhaust multipliers.${(estCatBase(estSettings(),c).hrPerLf>0||estCatBase(estSettings(),c).hrPerSf>0)?'':' Or set your own hours per lf in the Cleaning tab, and the job’s miss is shared between that rate and the multipliers.'}</p>`:''}
         <p class="cl-note tunemiss" style="margin:6px 0">Miss on hours by ${t.basis}: yours <b>${pct(t.start)}</b> → tuned <b>${pct(t.after)}</b></p>
         <p class="cl-note tuneloo" style="margin:0 0 6px">${t.loo!=null?`Expected miss on the next job: <b>${pct(t.loo)}</b>`:`<span style="color:var(--muted)">3 jobs shows the expected miss on the next one</span>`}</p>
         <table class="tunetbl" style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:var(--muted)"><td>Setting</td><td>Yours</td><td>Tuned</td><td>Backed by</td></tr>${rows.join('')}</table>
@@ -4223,6 +4276,7 @@ function estStandardsSheet(tab0){
         <details style="margin-top:8px"><summary style="font-size:13px;cursor:pointer">Jobs used (${t.jobs})</summary><table style="width:100%;font-size:12.5px;border-collapse:collapse;margin-top:4px"><tr style="color:var(--muted)"><td>Job</td><td>Actual</td><td>Tuned est.</td><td>Miss</td></tr>${jl}</table></details>`;});
     pane.innerHTML=h;
     pane.querySelector('#autoTune').onchange=async()=>{await save(pane.querySelector('#autoTune').checked?'Estimates now tune automatically':'Automatic tuning off — estimates use your numbers');renderTune();};
+    {const bl=pane.querySelector('#blendStart');if(bl)bl.onchange=async()=>{await save(bl.checked?'Starting figures now blended with your jobs':'Tuning uses only your numbers and your jobs');renderTune();};}
     {const bs=pane.querySelector('#bandShape');if(bs)bs.onchange=async()=>{await save(bs.checked?'Width bands now follow duct size':'Width bands back to your own numbers');renderTune();};}
     {const on1=pane.querySelector('#oneNum');if(on1)on1.onchange=async()=>{await save(on1.checked?'Estimates show one hours figure':'Estimates show hours by lf and by sf');renderTune();};}
     pane.querySelectorAll('[data-apply]').forEach(b=>b.onclick=async()=>{const c=b.dataset.apply,t=estTune(c);if(!t)return;writeCat(c,t.sug);await save('Done — '+EST_CATS.find(x=>x[0]===c)[1]+' numbers updated');renderTune();});}
@@ -5742,6 +5796,18 @@ function estGroupParts(d,members){const parts=[];members.forEach(r=>estRunParts(
 function estDrawAreaFt(d,runs){const rs=runs||estRunsOf(d.id),g={};rs.forEach(r=>{const k=estGroupOf(r);(g[k]=g[k]||[]).push(r);});let a=0;for(const k in g)a+=estUnionAreaFt(d,g[k]);return a;}
 
 
+/* ---------- fine-tuning questions: asked on the site, never assumed ---------- */
+function estTuneAsks(){const s=estSettings();if(!s.autoTune)return [];const used=EST_CATS.filter(([c])=>S.estimates.some(e=>e.tuneUse&&e.actual&&+e.actual[c]>0)).map(x=>x[0]);if(!used.length)return [];
+  const q=[];
+  if(!s.shapeAsked)q.push({k:'shape',t:'Width bands from duct size?',b:'One finished job can’t show whether wide duct is slower per foot. I can <b>assume</b> it is, in proportion to its size (more square feet per foot), until your jobs show otherwise. That’s an assumption, not your data.',yes:'Yes, assume it',no:'No — only my jobs'});
+  const st=used.filter(c=>estStartFields(s,c).length);
+  if(!s.blendAsked&&st.length)q.push({k:'blend',t:'Blend the app’s starting figures?',b:'Some of your '+st.map(c=>EST_CATS.find(x=>x[0]===c)[1].toLowerCase()).join(', ')+' standards are still the app’s starting figures. I can use them as a starting point next to your finished jobs, or leave them out so tuning comes only from your numbers and your jobs.',yes:'Yes, blend them',no:'No — leave them out'});
+  return q;}
+function estAskHtml(){const q=estTuneAsks();if(!q.length)return '';
+  return `<div class="card estask" id="estAsk"><div class="eyebrow">Fine-tuning — your call</div>${q.map(x=>`<div class="estask-q"><b>${x.t}</b><p>${x.b}</p><div class="estask-b"><button type="button" class="btn" data-ask="${x.k}:0">${x.no}</button><button type="button" class="btn ghost" data-ask="${x.k}:1">${x.yes}</button></div></div>`).join('')}<p class="cl-note" style="font-size:12px;margin:8px 0 0">Until you answer, nothing is assumed. Change it any time in Standards → Fine-tune.</p></div>`;}
+function estAskBind(root){root.querySelectorAll('[data-ask]').forEach(b=>b.onclick=async()=>{const [k,v]=b.dataset.ask.split(':'),v0=S.estsetArr&&S.estsetArr[0];if(!v0)return;
+  const doc=Object.assign({},v0);if(k==='shape')doc.shapeOk=v==='1';else doc.blendStart=v==='1';S.estsetArr=[doc];
+  await pPut('estsettings',doc).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});render();toast('Saved — estimates updated');});}
 /* ---------- estimates list ---------- */
 // desktop: the estimates as a sortable table — size, hours and duct material side by side
 function estListStats(e){const o={L:0,A:0,hrs:null,mat:null};
@@ -5782,6 +5848,7 @@ function viewEstimates(app){
       <button class="estlink" id="estStd">Standards</button>
       <button class="iconbtn" id="estLockNow" aria-label="Lock estimates" title="Lock estimates">${LOCK_SVG}</button></div>
     <div class="content">
+      ${estAskHtml()}
       <div class="eyebrow">Estimates</div>
       ${ests.length>=6||(wide&&ests.length>1)?`<div class="jobsearch"><input class="inp" id="estQ" type="search" placeholder="Search estimates" value="${esc(S.estQuery||'')}" autocomplete="off"></div>`:''}
       ${ests.length&&!shown.length?`<p class="cl-note" style="padding:8px 2px">No estimates match “${esc(S.estQuery)}”.</p>`:''}
@@ -5801,6 +5868,7 @@ function viewEstimates(app){
   app.querySelectorAll('#estTbl [data-sort]').forEach(h=>h.onclick=()=>{const k=h.dataset.sort,st=S.estSort||{k:'date',d:-1};
     S.estSort={k,d:st.k===k?-st.d:(k==='name'||k==='num'?1:-1)};render();});
   app.querySelectorAll('[data-kf]').forEach(b=>b.onclick=()=>{S.estKindF=b.dataset.kf;render();});
+  estAskBind(app);
 }
 const EST_KIND_NOTE={clean:'Cleaning hours from the measured duct, branches, grilles and TU boxes — with access doors.',
   install:'Install hours from new duct, demo, shop fab, equipment, zones and job conditions.'};
@@ -5879,12 +5947,17 @@ function viewEstimate(app){
           const cmp=c=>{const act=+a[c];if(!(act>0))return '';const h=H[c],parts=[];if(c==='clean'&&Rc.any&&Rc.sub>0)parts.push(`whole job ${ft1(Rc.sub)}h (${Rc.sub>=act?'+':''}${((Rc.sub/act-1)*100).toFixed(0)}%)`);if(h.lf!=null)parts.push(`by lf ${ft1(h.lf)}h (${h.lf>=act?'+':''}${((h.lf/act-1)*100).toFixed(0)}%)`);if(h.sf!=null)parts.push(`by sf ${ft1(h.sf)}h (${h.sf>=act?'+':''}${((h.sf/act-1)*100).toFixed(0)}%)`);return parts.length?`<div style="font-size:12px;color:var(--muted);margin-top:2px">Estimated ${parts.join(' · ')}</div>`:'';};
           return `<div class="card" id="estActual" style="padding:14px 16px;margin-top:12px"><div class="eyebrow" style="margin-bottom:8px">Actual hours (after the job)</div>
           ${cats.map(([c,l])=>`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><label for="act_${c}" style="flex:1">${l}<span>${cmp(c)}</span></label><input class="inp" id="act_${c}" inputmode="decimal" style="width:96px" value="${+a[c]>0?+a[c]:''}" placeholder="hours"></div>`).join('')}
+          ${(()=>{const ku=estKindsUsed(e);if(ku.length<2)return '';const sum=ku.reduce((t,k)=>t+(+a['clean:'+k]||0),0),open=sum>0,left=(+a.clean||0)-sum;
+            return `<details class="actsplit"${open?' open':''}><summary>Split by duct type <span>optional — lets this job set the type multipliers</span></summary>
+              <div class="actsplit-g">${ku.map(k=>`<label><span style="color:${DUCT_KINDS[k].color}">●</span> ${esc(DUCT_KINDS[k].short)}<input class="inp" data-acts="${k}" inputmode="decimal" value="${+a['clean:'+k]>0?+a['clean:'+k]:''}" placeholder="h"></label>`).join('')}</div>
+              <p class="cl-note" style="margin:6px 0 0;font-size:12.5px">${sum>0?(left>0.05?`${ft1(left)} h of the ${ft1(+a.clean)} h total goes to the types left blank.`:left<-0.05?`<span style="color:var(--danger)">The split is ${ft1(-left)} h more than the total.</span>`:'Split matches the total.'):'Rough is fine — whatever you leave blank shares the rest of the total.'}</p></details>`;})()}
           <label style="display:flex;align-items:center;gap:10px;margin-top:10px"><input type="checkbox" id="actTune"${e.tuneUse?' checked':''} style="width:20px;height:20px"><span>Use this job to fine-tune the multipliers</span></label></div>`;})():''}`};})();
   app.innerHTML=`
     <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button>
       <div class="ttl"><h1>${esc(e.name)}</h1><div class="sub mono">${esc(e.number)}</div></div>
       <button class="iconbtn" id="estMenu" aria-label="Estimate options">${I.dots}</button></div>
     <div class="content est-page">
+      ${estAskHtml()}
       <div class="jobhead"><div class="num mono">${esc(e.number)}</div><h2>${esc(e.name)}${(()=>{const lk=estLocked(e);
         const when=lk&&e.lock.at?new Date(e.lock.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
         return `<button type="button" class="lockchip${lk?' on':''}" id="estLock" title="${lk?'Locked'+(when?' '+esc(when):'')+' — these rates stay put. Tap to let it follow the standards again.':'Following the standards — tap to lock today\u2019s rates in.'}"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"10\" width=\"16\" height=\"11\" rx=\"2\"/>${lk?'<path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/>':'<path d=\"M8 10V7a4 4 0 0 1 7.5-2\"/>'}</svg> ${lk?'Locked':'Live'}</button>`;})()}</h2>
@@ -5925,9 +5998,13 @@ function viewEstimate(app){
   /* actual hours after the job, and whether this job tunes the multipliers */
   app.querySelectorAll('#estActual input[id^="act_"]').forEach(inp=>inp.onchange=async()=>{const c=inp.id.slice(4),x=parseFloat(inp.value);e.actual=Object.assign({},e.actual||{});if(x>0)e.actual[c]=x;else delete e.actual[c];
     await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));if(e.tuneUse)await estAutoRetune().catch(()=>{});render();});
+  app.querySelectorAll('#estActual [data-acts]').forEach(inp=>inp.onchange=async()=>{const k='clean:'+inp.dataset.acts,x=parseFloat(inp.value);e.actual=Object.assign({},e.actual||{});if(x>0)e.actual[k]=x;else delete e.actual[k];
+    const sum=EST_KINDS.reduce((t,[kk])=>t+(+e.actual['clean:'+kk]||0),0);if(!(+e.actual.clean>0)&&sum>0)e.actual.clean=+sum.toFixed(2);   // only the split typed: it is the total
+    await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));if(e.tuneUse)await estAutoRetune().catch(()=>{});render();});
   {const t=app.querySelector('#actTune');if(t)t.onchange=async()=>{e.tuneUse=t.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));const auto=estSettings().autoTune;if(auto)await estAutoRetune().catch(()=>{});toast(t.checked?(auto?'Used for fine-tuning — estimates updated':'This job will fine-tune the multipliers (Standards → Fine-tune)'):'No longer used for fine-tuning');render();};}
   {const lo=app.querySelector('#estLfOnly');if(lo)lo.onchange=async()=>{e.lfOnly=lo.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));toast(lo.checked?'Linear feet only — new runs are plain lines, no square feet':'Square feet back on');render();};}
   estAutoRetuneSoon();   // runs edited or jobs checked on another device
+  estAskBind(app);
   {const ac=app.querySelector('#estAdjChip');if(ac)ac.onclick=()=>estAdjustSheet(e);}
   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go('estmeasure',{estDrawId:b.dataset.d}));
   const input=app.querySelector('#estInput');
@@ -5977,17 +6054,16 @@ function estInstallHtml(e){
       ${acts.map(([c,l,sub])=>`<div class="ins-line"><label class="ins-lab" for="act_${c}">${l}${sub?`<small>${sub}</small>`:''}${cmp(c)}</label><input class="inp eq-hr ins-act" id="act_${c}" inputmode="decimal" value="${+a[c]>0?+a[c]:''}" placeholder="hours"></div>`).join('')}
       <label class="ins-chk" style="margin-top:6px"><input type="checkbox" id="actTune"${e.tuneUse?' checked':''}><span>Use this job to fine-tune the install rates</span></label></div>`;
   return {side:summary+estMatHtml(e),main:estBuildCards(e,R)+actual};}
-function estMatHtml(e){const m=estMaterials(e);if(!m)return '';
-  const bands=[];m.rows.forEach(r=>{let g=bands.find(x=>x.band===r.band);if(!g){g={band:r.band,lf:0,cost:0,rate:r.rate,w:[]};bands.push(g);}g.lf+=r.lf;g.cost+=r.cost;if(g.w.indexOf(r.win)<0)g.w.push(r.win);});
-  bands.sort((a,b)=>a.band-b.band);
-  const sizes=w=>{w=w.slice().sort((a,b)=>a-b);return w.length>4?w[0]+'–'+w[w.length-1]+'″ ('+w.length+' sizes)':w.map(x=>x+'″').join(', ');};
-  const body=m.rows.length?`<div class="ins-bd mat-bd">${bands.map(g=>estBdRow(estBandLabel(g.band),ft1(g.lf)+' lf × $'+fq(g.rate)+' · '+sizes(g.w),fmMoney(g.cost))).join('')}
-      ${m.waste>0?estBdRow('Waste &amp; fittings',fq(m.M.waste)+'%','+'+fmMoney(m.waste),'ib-adj'):''}
-      ${m.tax>0?estBdRow('Sales tax',fq(m.M.tax)+'%','+'+fmMoney(m.tax),'ib-adj'):''}
-      ${estBdRow('Duct material','',fmMoney(m.total),'ib-tot')}</div>`
+function estMatHtml(e){const m=estMaterials(e);if(!m)return '';const M=m.M;
+  const sizes=w=>w.length>4?w[0]+'–'+w[w.length-1]+'″ ('+w.length+' sizes)':w.map(x=>x+'″').join(', ');
+  const body=m.rows.length?`<div class="ins-bd mat-bd">${m.gauges.map(g=>estBdRow(g.ga+' ga <span class="mat-rng">'+g.label+'</span>',`${ft1(g.lf)} lf · ${sizes(g.w)}<br>${Math.round(g.metal).toLocaleString()} sq ft of metal → <b>${g.sheets}</b> sheet${g.sheets!==1?'s':''} (${Math.round(g.used*100)}% used) × $${fq(g.price)}`,fmMoney(g.cost))).join('')}
+      ${m.extra>0?estBdRow('Fittings, hangers &amp; sealant',fq(M.extra)+'%','+'+fmMoney(m.extra),'ib-adj'):''}
+      ${m.tax>0?estBdRow('Sales tax',fq(M.tax)+'%','+'+fmMoney(m.tax),'ib-adj'):''}
+      ${estBdRow('Duct material','',fmMoney(m.total),'ib-tot')}</div>
+      <p class="cl-note mat-note">${M.depth>0?`Top, bottom and sides — sides at an assumed ${fq(M.depth)}″ depth.`:'Top and bottom only — the drawings don’t show depth, so sides aren’t included.'} Panels are duct width + ${fq(M.seam)}″ seam, nested on 5′ × 10′ sheets.${m.start?' <b>Sheet prices are still the starting placeholders — set yours under Prices.</b>':''}</p>`
     :'<p class="cl-note" style="margin:6px 0 0">Measure new duct on the drawings to price its material.</p>';
   return `<div class="card ins-card" id="estMat"><div class="ins-top"><span class="eyebrow">Duct material</span><span class="ins-links"><button type="button" class="linkbtn ib-set" data-std="mat">Prices</button></span></div>
-    ${m.rows.length?`<div class="mat-hero"><b>${fmMoney(m.total)}</b><span>${ft1(m.lf)} lf of new duct · demo not included</span></div>`:''}${body}</div>`;}
+    ${m.rows.length?`<div class="mat-hero"><b>${fmMoney(m.total)}</b><span><b>${m.sheets}</b> sheets 5′ × 10′ · ${Math.round(m.metal).toLocaleString()} sq ft of metal · ${ft1(m.lf)} lf new duct</span></div>`:''}${body}</div>`;}
 // a cleaning job's whole labor: the duct cleaning figure with everything around it
 function estCleanTotalHtml(e,R){
   const H=R.H,noRate=H.lf==null&&H.sf==null;
@@ -6125,10 +6201,11 @@ function estTakeoffText(e){const t=estTakeoff(e),f1=x=>x==null?'—':(Math.round
     P.allowRows.filter(a=>a.hr>0).forEach(a=>out.push(`  ${a.name||'Allowance'}: ${f1(a.hr)} h`));
     if(P.pct)out.push(`  Contingency ${fq(P.pct)}%: +${f1(P.cont)} h`);
     out.push(`  Total: ${f1(P.total)} h${P.days!=null?` · ${f1(P.days)} days with ${P.crew}`:''}`);}
-  if(t.mat&&t.mat.rows.length){const m=t.mat,$=x=>'$'+(Math.round(x*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});out.push('','Duct material (new duct):');
-    m.rows.forEach(r=>out.push(`  ${r.type} ${r.win}″: ${f1(r.lf)} lf × ${$(r.rate)} = ${$(r.cost)}`));
-    if(m.waste)out.push(`  Waste & fittings ${fq(m.M.waste)}%: +${$(m.waste)}`);if(m.tax)out.push(`  Sales tax ${fq(m.M.tax)}%: +${$(m.tax)}`);
-    out.push(`  Total material: ${$(m.total)}`);}
+  if(t.mat&&t.mat.rows.length){const m=t.mat,$=x=>'$'+(Math.round(x*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+    out.push('',`Duct material (new duct, ${m.M.depth>0?'top, bottom and sides at '+fq(m.M.depth)+'″ depth':'top and bottom'}, 5′×10′ sheets):`);
+    m.gauges.forEach(g=>out.push(`  ${g.ga} ga (${g.label}): ${f1(g.lf)} lf · ${f0(g.metal)} sq ft of metal → ${g.sheets} sheets × ${$(g.price)} = ${$(g.cost)}`));
+    if(m.extra)out.push(`  Fittings, hangers & sealant ${fq(m.M.extra)}%: +${$(m.extra)}`);if(m.tax)out.push(`  Sales tax ${fq(m.M.tax)}%: +${$(m.tax)}`);
+    out.push(`  Total material: ${$(m.total)} · ${m.sheets} sheets`);}
   if(t.cb){const P=t.cb;out.push('','Whole job:');out.push(`  Duct cleaning: ${f1(P.duct||0)} h`);
     P.eqRows.filter(r=>r.qty>0&&r.hr>0).forEach(r=>out.push(`  ${r.name} × ${r.qty} @ ${fq(r.hr)} h: ${f1(r.qty*r.hr)} h`));
     if(P.zones)out.push(`  Systems × ${P.zones} @ ${fq(P.zoneHr)} h: ${f1(P.zoneHrs)} h`);
@@ -6159,10 +6236,11 @@ function estTakeoffCsv(e){const t=estTakeoff(e),q=v=>{v=v==null?'':String(v);ret
     P.allowRows.filter(a=>a.hr>0).forEach(a=>L.push([a.name||'Allowance','','',n(a.hr)].map(q).join(',')));
     if(P.pct)L.push(['Contingency '+fq(P.pct)+'%','','',n(P.cont)].map(q).join(','));
     L.push(['Total labor','','',n(P.total)].map(q).join(','));if(P.days!=null)L.push(['Working days (crew of '+P.crew+')','','',n(P.days)].map(q).join(','));}
-  if(t.mat&&t.mat.rows.length){const m=t.mat;L.push('',['Duct material','Width (in)','Linear ft','$ per lf','Cost'].join(','));
-    m.rows.forEach(r=>L.push([r.type,r.win,n(r.lf),n(r.rate),n(r.cost)].map(q).join(',')));
-    if(m.waste)L.push(['Waste & fittings '+fq(m.M.waste)+'%','','','',n(m.waste)].map(q).join(','));if(m.tax)L.push(['Sales tax '+fq(m.M.tax)+'%','','','',n(m.tax)].map(q).join(','));
-    L.push(['Total material','','','',n(m.total)].map(q).join(','));}
+  if(t.mat&&t.mat.rows.length){const m=t.mat;L.push('',['Duct material','Gauge','Linear ft','Sq ft of metal','Sheets 5x10','$ per sheet','Cost'].join(','));
+    m.rows.forEach(r=>L.push([r.type+' '+r.win+'in',r.ga,n(r.lf),n(r.metal),'','',''].map(q).join(',')));
+    m.gauges.forEach(g=>L.push(['Gauge '+g.ga+' ('+g.label.replace('″','in').replace('″','in')+')',g.ga,n(g.lf),n(g.metal),g.sheets,n(g.price),n(g.cost)].map(q).join(',')));
+    if(m.extra)L.push(['Fittings, hangers & sealant '+fq(m.M.extra)+'%','','','','','',n(m.extra)].map(q).join(','));if(m.tax)L.push(['Sales tax '+fq(m.M.tax)+'%','','','','','',n(m.tax)].map(q).join(','));
+    L.push(['Total material','','',n(m.metal),m.sheets,'',n(m.total)].map(q).join(','));}
   if(t.cb){const P=t.cb;L.push('',['Whole job','Qty','Hours each','Hours'].join(','));
     L.push(['Duct cleaning','','',n(P.duct||0)].map(q).join(','));
     P.eqRows.filter(r=>r.qty>0&&r.hr>0).forEach(r=>L.push([r.name,r.qty,n(r.hr),n(r.qty*r.hr)].map(q).join(',')));
@@ -6226,9 +6304,9 @@ function estTakeoffSheet(e){
           </tbody><tfoot><tr><td>Total labor${P.days!=null?`<span class="sub">${f1(P.days)} working days · crew of ${P.crew}</span>`:''}</td><td class="n">${f1(P.total)}</td></tr></tfoot></table>`;
         if(t.mat&&t.mat.rows.length){const m=t.mat;
           tbl+=`<div class="cl-subhead" style="margin-top:18px">Duct material</div><table class="tkt" style="margin-top:6px"><tbody>
-          ${m.rows.map(r=>ln(esc(r.type)+' '+r.win+'″',fmMoney(r.cost),f1(r.lf)+' lf × $'+fq(r.rate))).join('')}
-          ${m.waste?ln('Waste &amp; fittings','+'+fmMoney(m.waste),fq(m.M.waste)+'%'):''}${m.tax?ln('Sales tax','+'+fmMoney(m.tax),fq(m.M.tax)+'%'):''}
-          </tbody><tfoot><tr><td>Total material<span class="sub">new duct only · demo not priced</span></td><td class="n">${fmMoney(m.total)}</td></tr></tfoot></table>`;}}
+          ${m.gauges.map(g=>ln(g.ga+' ga · '+g.label,fmMoney(g.cost),`${f1(g.lf)} lf · ${f0(g.metal)} sq ft → ${g.sheets} sheets × $${fq(g.price)}`)).join('')}
+          ${m.extra?ln('Fittings, hangers &amp; sealant','+'+fmMoney(m.extra),fq(m.M.extra)+'%'):''}${m.tax?ln('Sales tax','+'+fmMoney(m.tax),fq(m.M.tax)+'%'):''}
+          </tbody><tfoot><tr><td>Total material<span class="sub">${m.sheets} sheets 5′×10′ · ${m.M.depth>0?'top, bottom &amp; sides':'top &amp; bottom'} · demo not priced</span></td><td class="n">${fmMoney(m.total)}</td></tr></tfoot></table>`;}}
       else{if(t.cb){const P=t.cb,ln=(l,v,sub)=>`<tr><td>${l}${sub?`<span class="sub">${sub}</span>`:''}</td><td class="n">${v}</td></tr>`;
         tbl+=`<div class="cl-subhead" style="margin-top:18px">Whole job</div><table class="tkt" style="margin-top:6px"><tbody>
           ${ln('Duct cleaning',f1(P.duct||0),'grilles, TU boxes and branches in it')}
