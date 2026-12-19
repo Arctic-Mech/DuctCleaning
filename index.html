@@ -1030,6 +1030,30 @@ label.add{cursor:pointer;text-align:center}
   animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* piping takeoff + estimate */
+.pp-sys{grid-template-columns:none!important;grid-template-rows:repeat(2,auto);grid-auto-flow:column}
+.pp-sel{font:600 11.5px var(--font-body);padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--fg);height:30px;max-width:160px;margin-right:4px}
+.pp-sel.pp-wide{max-width:240px;min-width:200px}.pp-sel.pp-num{width:58px;text-align:right}.pp-u{font-size:11px;color:var(--muted);margin:0 8px 0 0}
+.pp-tag{position:absolute;white-space:nowrap;font:700 10.5px/1 var(--font-body);padding:2px 5px;border-radius:3px;background:color-mix(in srgb,#fff 90%,transparent);border:1px solid var(--pc);color:var(--pc);pointer-events:none;transform-origin:center}
+.pp-fx{position:absolute;white-space:nowrap;font:800 9.5px/1 var(--font-body);color:#5b21b6;pointer-events:none;letter-spacing:.02em}
+.pp-gh td{background:var(--tk-ch2,var(--surface-2));font-size:11.5px}.pp-gh .tk-subj b{max-width:220px}
+.tk-fr.pp-fr{grid-template-columns:14px 1fr auto}.tk-fr.tk-ft.pp-fr{grid-template-columns:1fr auto}
+.pp-mini{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}.pp-mini td{padding:4px 0;border-bottom:1px solid var(--line)}.pp-mini .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}.pp-mini .pp-sum td{font-weight:700}
+.pp-ph{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--warn) 13%,transparent);font-size:12.5px;line-height:1.45}.pp-ph svg{width:16px;height:16px;flex:none;margin-top:1px}
+.pp-chk{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px;cursor:pointer}.pp-chk input[type=checkbox]{width:18px;height:18px;flex:none}.pp-chk span{flex:1}.pp-chk .inp.pp-cf{width:62px;flex:none;padding:6px 8px;min-height:0;text-align:right}
+.pp-sm{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0;font-size:13px}.pp-sm .inp{max-width:56%;padding:6px 8px;min-height:0;font-size:13px}
+.pp-bom{width:100%;border-collapse:collapse;font-size:13px}.pp-bom th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600}
+.pp-bom td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}.pp-bom .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.pp-bom td:first-child{white-space:nowrap}
+.pp-bom small,.pp-std small{display:block;color:var(--muted);font-size:11.5px}.pp-bg td{background:var(--surface-2);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+.pp-fq{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px}.pp-fq label{display:flex;align-items:center;gap:8px;font-size:13px}.pp-fq label span{flex:1}.pp-fq .inp{width:62px;flex:none;padding:6px 8px;min-height:0;text-align:right}
+.pp-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pp-std{width:100%;border-collapse:collapse;font-size:13px}.pp-std th{text-align:left;font-size:11px;color:var(--muted);padding:6px 4px;border-bottom:1px solid var(--line);font-weight:600}.pp-std td{padding:5px 4px;border-bottom:1px solid var(--line)}.pp-std .n{text-align:right}
+.pp-std .inp.pp-in{width:74px;padding:5px 7px;min-height:0;text-align:right;font-size:13px}
+.seg.pp-tabs{flex-wrap:wrap}.seg.pp-tabs button{padding:8px 10px;font-size:13px}.pp-sn{font-size:12.5px;margin:0 0 10px}
+.pp-guide h3{font-size:15px;margin:20px 0 6px}.pp-guide p,.pp-guide li{font-size:14px;line-height:1.55}.pp-guide ol,.pp-guide ul{padding-left:20px;margin:6px 0}.pp-guide .pp-std{margin:6px 0 8px}
+.pp-pre{white-space:pre-wrap;font:12px/1.45 var(--font-mono);background:var(--surface-2);padding:12px;border-radius:10px;max-height:60vh;overflow:auto;margin:0}
+.section-head .act.pp-act{display:inline-flex;align-items:center;gap:6px}.pp-act svg{width:16px;height:16px}.pp-page .section-head{margin-top:18px}
+.pp-item h3{font-size:14px;font-weight:600}.pp-item small{color:var(--muted);margin-left:6px;font-weight:400}.pp-item .mono{font-size:13px;color:var(--muted);margin-right:6px}
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
@@ -1254,8 +1278,8 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612190433';
-const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
+const BUILD='202612190800';
+const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -5841,24 +5865,27 @@ function estAskBind(root){root.querySelectorAll('[data-ask]').forEach(b=>b.oncli
   await pPut('estsettings',doc).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});render();toast('Saved — estimates updated');});}
 /* ---------- estimates list ---------- */
 // desktop: the estimates as a sortable table — size, hours and duct material side by side
+const estKindKey=e=>estIsPiping(e)?'piping':estIsInstall(e)?'install':'clean';
+const estKindTag=e=>estIsPiping(e)?(pipeDisc(e)==='mech'?'Mech piping':'Plumbing'):estIsInstall(e)?'Install':'Cleaning';
 function estListStats(e){const o={L:0,A:0,hrs:null,mat:null};
+  if(estIsPiping(e)){try{const R=estPipe(e);o.L=R.lf+R.vlf;o.hrs=R.hrs.total>0?R.hrs.total:null;o.mat=R.mat.total>0.5?R.mat.total:null;}catch(x){console.warn(x);}return o;}
   try{const t=estTakeoff(e);o.L=t.totL;o.A=t.totA;o.mat=t.mat&&t.mat.rows.length?t.mat.total:null;
     if(estIsInstall(e)){const R=t.ins||estInstall(e);o.hrs=R.total>0?R.total:null;}else{const R=estCleanBuild(e);o.hrs=(R.duct!=null||R.any)&&o.L>0?R.total:null;}}catch(x){console.warn(x);}
   return o;}
 function estTableHtml(list){const st=S.estSort||{k:'date',d:-1},kf=S.estKindF||'all';
-  const rows=list.filter(e=>kf==='all'||(kf==='install')===estIsInstall(e)).map(e=>({e,nd:estDrawsOf(e.id).length,...estListStats(e)}));
+  const rows=list.filter(e=>kf==='all'||estKindKey(e)===kf).map(e=>({e,nd:estDrawsOf(e.id).length,...estListStats(e)}));
   const key={name:r=>String(r.e.name||'').toLowerCase(),num:r=>String(r.e.number||'').toLowerCase(),nd:r=>r.nd,lf:r=>r.L,sf:r=>r.A,hrs:r=>r.hrs==null?-1:r.hrs,mat:r=>r.mat==null?-1:r.mat,date:r=>r.e.createdAt||0}[st.k]||(r=>r.e.createdAt||0);
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*st.d;});
   const th=(k,l,n)=>`<th class="${n?'n ':''}${st.k===k?'on':''}" data-sort="${k}">${l}${st.k===k?(st.d>0?' ▲':' ▼'):''}</th>`;
   const tot=rows.reduce((t,r)=>{t.L+=r.L;t.A+=r.A;t.h+=r.hrs||0;t.m+=r.mat||0;return t;},{L:0,A:0,h:0,m:0});
-  const nI=list.filter(estIsInstall).length,mc=rows.some(r=>estIsInstall(r.e));
-  return `<div class="estfilt">${[['all','All',list.length],['clean','Cleaning',list.length-nI],['install','Install',nI]].map(([k,l,n])=>`<button type="button" data-kf="${k}" class="${kf===k?'on':''}">${l} <span>${n}</span></button>`).join('')}</div>
+  const nI=list.filter(estIsInstall).length,nP=list.filter(estIsPiping).length,mc=rows.some(r=>estIsInstall(r.e)||estIsPiping(r.e));
+  return `<div class="estfilt">${[['all','All',list.length],['clean','Cleaning',list.length-nI-nP],['install','Install',nI]].concat(nP?[['piping','Piping',nP]]:[]).map(([k,l,n])=>`<button type="button" data-kf="${k}" class="${kf===k?'on':''}">${l} <span>${n}</span></button>`).join('')}</div>
     <div class="card esttbl-wrap"><table class="esttbl" id="estTbl"><thead><tr>${th('name','Estimate')}${th('num','No.')}${th('nd','Sheets',1)}${th('lf','Linear ft',1)}${th('sf','Sq ft',1)}${th('hrs','Labor hrs',1)}${mc?th('mat','Material',1):''}<th>Status</th>${th('date','Created',1)}</tr></thead>
     <tbody>${rows.map(r=>{const e=r.e,act=e.actual&&Object.values(e.actual).some(v=>+v>0);
-      return `<tr data-est="${e.id}" tabindex="0"><td><b>${esc(e.name)}</b><span class="esttag">${estIsInstall(e)?'Install':'Cleaning'}</span></td><td class="mono">${esc(e.number||'—')}</td>
-        <td class="n">${r.nd}</td><td class="n">${r.L>0?Math.round(r.L).toLocaleString():'—'}</td><td class="n">${r.A>0&&!e.lfOnly?Math.round(r.A).toLocaleString():'—'}</td>
+      return `<tr data-est="${e.id}" tabindex="0"><td><b>${esc(e.name)}</b><span class="esttag">${estKindTag(e)}</span></td><td class="mono">${esc(e.number||'—')}</td>
+        <td class="n">${r.nd}</td><td class="n">${r.L>0?Math.round(r.L).toLocaleString():'—'}</td><td class="n">${r.A>0&&!e.lfOnly&&!estIsPiping(e)?Math.round(r.A).toLocaleString():'—'}</td>
         <td class="n"><b>${r.hrs!=null?fh(r.hrs):'—'}</b></td>${mc?`<td class="n">${r.mat!=null?fmMoney(r.mat):'<span class="faint">—</span>'}</td>`:''}
-        <td><span class="eststat">${estLocked(e)?'<span class="lk">Locked</span>':'<span class="lv">Live</span>'}${act?'<span class="ac" title="Actual hours logged'+(e.tuneUse?' — used for fine-tuning':'')+'">Actuals</span>':''}</span></td>
+        <td><span class="eststat">${estLocked(e)||pipeLocked(e)?'<span class="lk">Locked</span>':'<span class="lv">Live</span>'}${act?'<span class="ac" title="Actual hours logged'+(e.tuneUse?' — used for fine-tuning':'')+'">Actuals</span>':''}</span></td>
         <td class="n faint">${e.createdAt?esc(fmtDay(e.createdAt)):''}</td></tr>`;}).join('')}</tbody>
     ${rows.length>1?`<tfoot><tr><td>${rows.length} estimates</td><td></td><td class="n">${rows.reduce((t,r)=>t+r.nd,0)}</td><td class="n">${Math.round(tot.L).toLocaleString()}</td><td class="n">${Math.round(tot.A).toLocaleString()}</td><td class="n">${fh(tot.h)}</td>${mc?`<td class="n">${tot.m>0?fmMoney(tot.m):''}</td>`:''}<td></td><td></td></tr></tfoot>`:''}</table></div>`;}
 function viewEstimates(app){
@@ -5867,10 +5894,10 @@ function viewEstimates(app){
   const wide=window.innerWidth>=960;
   let rows='';
   shown.forEach(e=>{const ds=estDrawsOf(e.id),nd=ds.length;let L=0;ds.forEach(d=>estRunsOf(d.id).forEach(r=>L+=estRunLenFt(r,d)*estRep(d)));
-    let hrs=null;try{if(estIsInstall(e)){const R=estInstall(e);hrs=R.total>0?R.total:null;}else{const R=estCleanBuild(e);hrs=R.duct!=null||R.any?R.total:null;}}catch(x){}
+    let hrs=null;try{if(estIsPiping(e)){const o=estListStats(e);L=o.L;hrs=o.hrs;}else if(estIsInstall(e)){const R=estInstall(e);hrs=R.total>0?R.total:null;}else{const R=estCleanBuild(e);hrs=R.duct!=null||R.any?R.total:null;}}catch(x){}
     const act=e.actual&&Object.values(e.actual).some(v=>+v>0);
     rows+=`<button class="row" data-est="${e.id}"><span class="thumb">${I.ruler}</span>
-      <span class="grow"><h3>${esc(e.name)}<span class="esttag">${estIsInstall(e)?'Install':'Cleaning'}</span></h3><span class="meta"><span class="mono">${esc(e.number||'—')}</span> · ${nd} drawing${nd!==1?'s':''}${L>0?' · '+Math.round(L).toLocaleString()+' lf':''}${hrs!=null&&(L>0||estIsInstall(e))?' · '+(Math.round(hrs*10)/10)+' hrs':''}</span>
+      <span class="grow"><h3>${esc(e.name)}<span class="esttag">${estKindTag(e)}</span></h3><span class="meta"><span class="mono">${esc(e.number||'—')}</span> · ${nd} drawing${nd!==1?'s':''}${L>0?' · '+Math.round(L).toLocaleString()+' lf':''}${hrs!=null&&(L>0||estIsInstall(e)||estIsPiping(e))?' · '+(Math.round(hrs*10)/10)+' hrs':''}</span>
         ${act?`<span class="meta" style="color:var(--good)">Actual hours logged${e.tuneUse?' · used for fine-tuning':''}</span>`:''}</span>
       <span class="chev">${I.chev}</span></button>`;});
   app.innerHTML=`
@@ -5901,13 +5928,17 @@ function viewEstimates(app){
   app.querySelectorAll('[data-kf]').forEach(b=>b.onclick=()=>{S.estKindF=b.dataset.kf;render();});
   estAskBind(app);
 }
-const EST_KIND_NOTE={clean:'Cleaning hours from the measured duct, branches, grilles and TU boxes — with access doors.',
+const EST_KIND_NOTE={piping:'Plumbing or mechanical piping: pipe by system, size, material and joint, fittings, valves, fixtures and risers — with material and hours.',clean:'Cleaning hours from the measured duct, branches, grilles and TU boxes — with access doors.',
   install:'Install hours from new duct, demo, shop fab, equipment, zones and job conditions.'};
 function estForm(existing){
-  const e=existing||{};const body=document.createElement('div');let kind=estIsInstall(e)?'install':'clean';
+  const e=existing||{};const body=document.createElement('div');let kind=estIsPiping(e)?'piping':estIsInstall(e)?'install':'clean',disc=pipeDisc(e);
+  const pipeFixed=!!existing;   // duct and piping keep different takeoffs: an estimate stays the kind it was made as
   body.innerHTML=`<div class="field"><label>Type of job</label>
-      <div class="seg" id="e_kind"><button type="button" data-k="clean">Duct cleaning</button><button type="button" data-k="install">Install</button></div>
+      <div class="seg" id="e_kind">${pipeFixed&&kind==='piping'?'<button type="button" data-k="piping">Piping</button>':`<button type="button" data-k="clean">Duct cleaning</button><button type="button" data-k="install">Install</button>${pipeFixed?'':'<button type="button" data-k="piping">Piping</button>'}`}</div>
       <p class="cl-note" id="e_kindNote" style="margin-top:8px"></p></div>
+    <div class="field" id="e_discF"><label>Piping trade</label>
+      <div class="seg" id="e_disc"><button type="button" data-dc="plumb">Plumbing</button><button type="button" data-dc="mech">Mechanical</button></div>
+      <p class="cl-note" style="margin-top:8px;font-size:12.5px">Plumbing: water, waste, vent, storm, gas and fixtures. Mechanical: heating and chilled water, condenser water, steam, refrigerant, condensate and equipment.</p></div>
     <div class="field"><label>Estimate number <span class="req">*</span></label>
       <input class="inp mono" id="e_num" placeholder="e.g. EST-104" value="${esc(e.number||'')}"></div>
     <div class="field"><label>Job name <span class="req">*</span></label>
@@ -5917,18 +5948,538 @@ function estForm(existing){
   const num=body.querySelector('#e_num');if(!existing)setTimeout(()=>num.focus(),250);
   const nDemo=existing?estDrawsOf(e.id).reduce((t,d)=>t+estRunsOf(d.id).filter(r=>r.demo).length,0):0;
   const paintKind=()=>{body.querySelectorAll('#e_kind [data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
+    body.querySelector('#e_discF').style.display=kind==='piping'?'':'none';body.querySelectorAll('#e_disc [data-dc]').forEach(b=>b.classList.toggle('on',b.dataset.dc===disc));
     body.querySelector('#e_kindNote').textContent=EST_KIND_NOTE[kind]+(kind==='clean'&&nDemo?` Its ${nDemo} demo run${nDemo>1?'s':''} will be left out — they come back if you switch to Install.`:'');};
-  body.querySelectorAll('#e_kind [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;paintKind();});paintKind();
+  body.querySelectorAll('#e_kind [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;paintKind();});body.querySelectorAll('#e_disc [data-dc]').forEach(b=>b.onclick=()=>{disc=b.dataset.dc;paintKind();});paintKind();
   foot.onclick=async()=>{const n=num.value.trim(),nm=body.querySelector('#e_name').value.trim();
     if(!n){toast('Enter an estimate number');num.focus();return;}
     if(!nm){toast('Enter a job name');return;}
-    if(existing){Object.assign(e,{number:n,name:nm,kind});await pPut('estimates',e);ctl.close();render();toast('Saved');}
-    else{const est={id:uid(),number:n,name:nm,kind,createdAt:now()};S.estimates.push(est);await pPut('estimates',est);
+    if(existing){Object.assign(e,{number:n,name:nm,kind});if(kind==='piping')e.disc=disc;await pPut('estimates',e);ctl.close();render();toast('Saved');}
+    else{const est={id:uid(),number:n,name:nm,kind,createdAt:now()};if(kind==='piping')est.disc=disc;S.estimates.push(est);await pPut('estimates',est);
       ctl.close();go('estimate',{estId:est.id,estDrawId:null});toast('Estimate created');}};
 }
+/* ============================ piping estimates (plumbing + mechanical) ============================
+   A piping estimate is taken off by SYSTEM (cold water, sanitary, heating hot water…). Every pipe run has a
+   system, a size, a material and a way it is joined; the engine turns what is drawn (and what you add by hand)
+   into a bill of material — pipe by size, fittings, joints, hangers, valves, fixtures — and labor hours.
+   Every price and hour below is a STARTING PLACEHOLDER: change them in Piping standards to match your shop. */
+const PIPE_SIZES=['1/2','3/4','1','1-1/4','1-1/2','2','2-1/2','3','4','5','6','8','10','12'];
+const PIPE_OD=['1/4','3/8','1/2','5/8','3/4','7/8','1-1/8','1-3/8','1-5/8','2-1/8','2-5/8','3-1/8','4-1/8'];   // refrigerant tube is sized by outside diameter
+function pipeSizeNum(s){s=String(s||'').trim();let m=s.match(/^(\d+)-(\d+)\/(\d+)$/);if(m)return +m[1]+m[2]/m[3];m=s.match(/^(\d+)\/(\d+)$/);if(m)return m[1]/m[2];return parseFloat(s)||1;}
+const pipeSz=s=>esc(s)+'″';
+// [key, label, short, color, discipline, default material, default size, insulated, group]
+const PIPE_SYS_LIST=[
+  ['CW','Domestic cold water','CW','#2563eb','plumb','cu_l','3/4',1,'water'],
+  ['HW','Domestic hot water','HW','#dc2626','plumb','cu_l','3/4',1,'water'],
+  ['HWR','Hot water return (recirc)','HWR','#f97316','plumb','cu_l','1/2',1,'water'],
+  ['SAN','Sanitary waste','SAN','#7c2d12','plumb','pvc_dwv','4',0,'waste'],
+  ['V','Vent','V','#16a34a','plumb','pvc_dwv','2',0,'vent'],
+  ['ST','Storm drain','ST','#0e7490','plumb','pvc_dwv','4',1,'storm'],
+  ['G','Natural gas','GAS','#ca8a04','both','stl40','1',0,'gas'],
+  ['HHWS','Heating hot water supply','HHWS','#b91c1c','mech','stl40','2',1,'hyd'],
+  ['HHWR','Heating hot water return','HHWR','#fb7185','mech','stl40','2',1,'hyd'],
+  ['CHWS','Chilled water supply','CHWS','#1d4ed8','mech','stl40','2',1,'hyd'],
+  ['CHWR','Chilled water return','CHWR','#60a5fa','mech','stl40','2',1,'hyd'],
+  ['CWS','Condenser water supply','CDWS','#0f766e','mech','stl40','4',0,'hyd'],
+  ['CWR','Condenser water return','CDWR','#2dd4bf','mech','stl40','4',0,'hyd'],
+  ['STM','Steam','STM','#7e22ce','mech','stl40','2',1,'hyd'],
+  ['CR','Condensate return (steam)','CR','#c084fc','mech','stl80','1',1,'hyd'],
+  ['RS','Refrigerant suction','RS','#0284c7','mech','acr','1-1/8',1,'ref'],
+  ['RL','Refrigerant liquid','RL','#38bdf8','mech','acr','1/2',0,'ref'],
+  ['CD','Condensate drain (AC)','CD','#64748b','mech','pvc40','1',0,'cond']];
+const PIPE_SYS={};PIPE_SYS_LIST.forEach(([k,label,short,color,disc,mat,size,ins,grp])=>PIPE_SYS[k]={k,label,short,color,disc,mat,size,ins:!!ins,grp});
+const PIPE_PAIR={HHWS:'HHWR',HHWR:'HHWS',CHWS:'CHWR',CHWR:'CHWS',CWS:'CWR',CWR:'CWS',STM:'CR',CR:'STM'};
+const pipeSysOf=k=>PIPE_SYS[k]||PIPE_SYS.CW;
+const pipeSysFor=disc=>PIPE_SYS_LIST.filter(x=>x[4]===disc||x[4]==='both').map(x=>x[0]);
+// [key, label, short, stick ft, joints it can use, size set, $/ft at 1″, size exponent, install hrs/ft at 1″]
+const PIPE_MAT_LIST=[
+  ['cu_l','Copper type L','Cu L',20,['sweat','press','brazed'],'nom',9.5,1.4,0.05],
+  ['cu_m','Copper type M','Cu M',20,['sweat','press'],'nom',7.5,1.4,0.05],
+  ['cu_k','Copper type K (underground)','Cu K',20,['sweat','press','brazed'],'nom',12,1.4,0.055],
+  ['acr','ACR copper (refrigerant)','ACR',20,['brazed'],'od',6.5,1.5,0.05],
+  ['pex','PEX','PEX',100,['pex'],'nom',1.6,1.3,0.025],
+  ['cpvc','CPVC','CPVC',10,['solvent'],'nom',2.6,1.15,0.035],
+  ['pvc_dwv','PVC DWV (Sch 40)','PVC',20,['solvent'],'nom',1.1,1.25,0.045],
+  ['abs','ABS DWV','ABS',20,['solvent'],'nom',1.2,1.25,0.045],
+  ['ci','Cast iron no-hub','CI',10,['nohub'],'nom',6.5,0.85,0.08],
+  ['pvc40','PVC Sch 40 (pressure / drain)','PVC40',20,['solvent'],'nom',1.2,1.25,0.04],
+  ['stl40','Steel Sch 40 (black)','Stl 40',21,['threaded','grooved','welded'],'nom',5.5,1.15,0.08],
+  ['stl80','Steel Sch 80','Stl 80',21,['threaded','welded'],'nom',7.5,1.15,0.09],
+  ['ss','Stainless steel','SS',20,['press','welded'],'nom',14,1.3,0.06],
+  ['csst','CSST (flexible gas)','CSST',250,['csst'],'nom',4.5,1.3,0.02]];
+const PIPE_MATS={};PIPE_MAT_LIST.forEach(([k,label,short,stick,conns,set,p1,ex,h1])=>PIPE_MATS[k]={k,label,short,stick,conns,set,p1,ex,h1});
+const pipeMatOf=k=>PIPE_MATS[k]||PIPE_MATS.cu_l;
+const pipeSizesFor=mat=>pipeMatOf(mat).set==='od'?PIPE_OD:PIPE_SIZES;
+// [key, label, hrs per joint at 1″, fitting $ as a multiple of the pipe's $/ft: [ell, tee, coupling, cap/reducer], joint material $ at 1″, stick splice = a coupling fitting?]
+const PIPE_CONN_LIST=[
+  ['sweat','Sweat (soldered)',0.2,[0.5,0.8,0.3,0.5],0,1],
+  ['press','Press',0.1,[1.6,2.2,1.2,1.4],0,1],
+  ['brazed','Brazed',0.3,[0.6,0.9,0.35,0.5],0,1],
+  ['pex','PEX crimp / expansion',0.08,[1.5,2.0,1.0,1.0],0,1],
+  ['solvent','Solvent weld (glued)',0.15,[1.8,2.6,0.7,1.2],0,1],
+  ['nohub','No-hub couplings',0.18,[1.0,1.6,0,0.8],6,0],
+  ['threaded','Threaded',0.3,[0.8,1.1,0.5,0.7],0,1],
+  ['grooved','Grooved (Victaulic-type)',0.25,[2.2,3.2,0,1.8],12,0],
+  ['welded','Welded',0.55,[1.2,2.0,0,0.9],0,0],
+  ['csst','CSST fittings',0.15,[2.5,3.5,2.0,1.5],0,1]];
+const PIPE_CONNS={};PIPE_CONN_LIST.forEach(([k,label,jh,f,jm,cpl])=>PIPE_CONNS[k]={k,label,jh,f,jm,cpl:!!cpl});
+const pipeConnOf=k=>PIPE_CONNS[k]||PIPE_CONNS.sweat;
+// the joint a material uses by default — steel is threaded up to 2″ and grooved above
+function pipeAutoConn(mat,size){const m=pipeMatOf(mat);if(m.k==='stl40'||m.k==='stl80')return pipeSizeNum(size)<=2?'threaded':(m.conns.indexOf('grooved')>=0?'grooved':'welded');return m.conns[0];}
+const PIPE_FIT_NAMES={ell90:'90° ell',ell45:'45° ell',tee:'Tee',cpl:'Coupling'};
+const PIPE_FIT_DWV={ell90:'1/4 bend',ell45:'1/8 bend',tee:'Wye / san-tee',cpl:'Coupling'};
+const pipeFitName=(mat,t)=>((mat==='pvc_dwv'||mat==='abs'||mat==='ci')?PIPE_FIT_DWV:PIPE_FIT_NAMES)[t]||t;
+// fixtures and equipment: what each one connects to (system, size), set & trim hours, drainage / water-supply fixture units.
+// Mechanical slots S and R take the loop you are on (heating, chilled, condenser or steam).
+const PIPE_FIX_LIST=[
+  // plumbing
+  ['wc','Water closet (tank)','WC','plumb',[['CW','1/2'],['SAN','3'],['V','2']],1.5,4,2.5],
+  ['wcfv','Water closet (flush valve)','WC-FV','plumb',[['CW','1'],['SAN','4'],['V','2']],2,4,10],
+  ['ur','Urinal','UR','plumb',[['CW','3/4'],['SAN','2'],['V','1-1/2']],1.5,2,5],
+  ['lav','Lavatory','LAV','plumb',[['CW','1/2'],['HW','1/2'],['SAN','1-1/2'],['V','1-1/4']],1.5,1,1.5],
+  ['sink','Sink (kitchen / break room)','SK','plumb',[['CW','1/2'],['HW','1/2'],['SAN','2'],['V','1-1/2']],2,2,1.5],
+  ['mop','Mop / service sink','MS','plumb',[['CW','1/2'],['HW','1/2'],['SAN','3'],['V','1-1/2']],2,3,3],
+  ['sh','Shower','SH','plumb',[['CW','1/2'],['HW','1/2'],['SAN','2'],['V','1-1/2']],2.5,2,2],
+  ['tub','Bathtub','TUB','plumb',[['CW','1/2'],['HW','1/2'],['SAN','1-1/2'],['V','1-1/2']],3,2,4],
+  ['fd','Floor drain','FD','plumb',[['SAN','3'],['V','2']],1,2,0],
+  ['fs','Floor sink','FS','plumb',[['SAN','3'],['V','2']],1.25,2,0],
+  ['df','Drinking fountain / bottle filler','DF','plumb',[['CW','1/2'],['SAN','1-1/4'],['V','1-1/4']],2,0.5,0.25],
+  ['hb','Hose bibb / wall hydrant','HB','plumb',[['CW','3/4']],0.5,0,2.5],
+  ['dw','Dishwasher connection','DW','plumb',[['HW','1/2'],['SAN','1-1/2']],1,2,1.4],
+  ['wbox','Washer box','WB','plumb',[['CW','1/2'],['HW','1/2'],['SAN','2'],['V','1-1/2']],1,2,1.4],
+  ['ice','Ice maker box','ICE','plumb',[['CW','1/2']],0.5,0,0.5],
+  ['ew','Emergency eyewash','EW','plumb',[['CW','1/2']],1.5,0,0],
+  ['whg','Water heater — gas','WH-G','plumb',[['CW','3/4'],['HW','3/4'],['G','3/4']],4,0,0],
+  ['whe','Water heater — electric','WH-E','plumb',[['CW','3/4'],['HW','3/4']],3,0,0],
+  ['rd','Roof drain','RD','plumb',[['ST','4']],2,0,0],
+  // mechanical
+  ['coil','AHU coil','COIL','mech',[['S','2'],['R','2'],['CD','1']],2,0,0,'hhw'],
+  ['fcu','Fan coil unit','FCU','mech',[['S','3/4'],['R','3/4'],['CD','3/4']],3,0,0,'chw'],
+  ['vav','VAV reheat coil','VAV','mech',[['S','3/4'],['R','3/4']],1.5,0,0,'hhw'],
+  ['uh','Unit heater','UH','mech',[['S','3/4'],['R','3/4']],2.5,0,0,'hhw'],
+  ['bb','Fin tube / baseboard','BB','mech',[['S','3/4'],['R','3/4']],1.5,0,0,'hhw'],
+  ['pump','Pump (inline)','P','mech',[['S','2'],['S','2']],4,0,0,'hhw'],
+  ['boiler','Boiler','B','mech',[['S','2'],['R','2'],['G','1'],['CD','3/4']],16,0,0,'hhw'],
+  ['chiller','Chiller','CH','mech',[['S','4'],['R','4']],24,0,0,'chw'],
+  ['ct','Cooling tower','CT','mech',[['CWS','6'],['CWR','6'],['CW','1']],24,0,0,'cw'],
+  ['hx','Heat exchanger','HX','mech',[['S','2'],['R','2']],8,0,0,'hhw'],
+  ['et','Expansion tank','ET','mech',[['S','1']],2,0,0,'hhw'],
+  ['as','Air separator','AS','mech',[['S','3']],3,0,0,'hhw'],
+  ['cu','Condensing unit / split system','CU','mech',[['RS','7/8'],['RL','3/8']],4,0,0],
+  ['rtu','Rooftop unit (gas)','RTU','mech',[['G','3/4'],['CD','3/4']],3,0,0]];
+const PIPE_FIX={};PIPE_FIX_LIST.forEach(([k,label,short,disc,conns,h,dfu,wsfu,loop])=>PIPE_FIX[k]={k,label,short,disc,conns,h,dfu,wsfu,loop:loop||''});
+const PIPE_LOOPS={hhw:['HHWS','HHWR','Heating hot water'],chw:['CHWS','CHWR','Chilled water'],cw:['CWS','CWR','Condenser water'],stm:['STM','CR','Steam']};
+const pipeLoopOfSys=k=>({HHWS:'hhw',HHWR:'hhw',CHWS:'chw',CHWR:'chw',CWS:'cw',CWR:'cw',STM:'stm',CR:'stm'})[k]||'';
+// valves and specialties: [key, label, short, $ at 1″, extra hrs, joints, unsized, discipline]
+const PIPE_SPEC_LIST=[
+  ['ball','Ball valve','BV',30,0.1,2,0,'both'],['gate','Gate valve','GV',70,0.1,2,0,'both'],['bfly','Butterfly valve','BFV',180,0.3,2,0,'mech'],
+  ['check','Check valve','CV',55,0.1,2,0,'both'],['bal','Balancing valve','BAL',90,0.2,2,0,'mech'],['ctrl','Control valve (by controls, install only)','TCV',0,0.5,2,0,'mech'],
+  ['str','Strainer','STR',70,0.1,2,0,'mech'],['prv','Pressure reducing valve','PRV',220,0.5,2,0,'both'],['bfp','Backflow preventer','BFP',450,1.5,2,0,'plumb'],
+  ['tmv','Thermostatic mixing valve','TMV',350,1.5,3,0,'plumb'],['stop','Fixture stop (angle stop)','STOP',12,0.15,1,1,'plumb'],['union','Union','UN',10,0,2,0,'both'],
+  ['flex','Flex connector','FLX',60,0.1,2,0,'mech'],['co','Cleanout','CO',35,0.5,1,0,'plumb'],['wha','Water hammer arrestor','WHA',40,0.25,1,1,'plumb'],
+  ['tp','Trap primer','TP',120,1,2,1,'plumb'],['vtr','Vent thru roof (flashing)','VTR',45,0.75,1,0,'plumb'],['gcock','Gas cock','GC',25,0.1,2,0,'both'],
+  ['drip','Gas drip leg (tee, nipple, cap)','DL',15,0.25,2,0,'both'],['av','Air vent (automatic)','AV',25,0.2,1,1,'mech'],['tg','Thermometer / gauge','T/G',60,0.3,1,1,'mech'],
+  ['pt','P/T test plug','P/T',12,0.1,1,1,'mech']];
+const PIPE_SPEC={};PIPE_SPEC_LIST.forEach(([k,label,short,p1,h,j,u,disc])=>PIPE_SPEC[k]={k,label,short,p1,h,j,u:!!u,disc});
+// coil-type equipment is piped with a standard set of valves on each hook-up
+const PIPE_HOOKUP={coil:[['ball',2],['bal',1],['ctrl',1],['union',2],['str',1],['pt',2]],fcu:[['ball',2],['bal',1],['ctrl',1],['union',2]],vav:[['ball',2],['bal',1],['ctrl',1],['union',2]],
+  uh:[['ball',2],['bal',1],['union',2]],bb:[['ball',2]],pump:[['bfly',2],['check',1],['str',1],['flex',2],['tg',2]],boiler:[['ball',2],['union',2],['gcock',1],['drip',1]],
+  chiller:[['bfly',4],['flex',4],['tg',4]],ct:[['bfly',2]],hx:[['ball',4],['tg',2]],rtu:[['gcock',1],['drip',1],['union',1]],whg:[['ball',1],['gcock',1],['drip',1],['union',2]],whe:[['ball',1],['union',2]]};
+const PIPE_GRP_ROUGH={water:'Water',waste:'Waste',vent:'Vent',storm:'Storm',gas:'Gas',hyd:'Hydronic / steam',ref:'Refrigerant',cond:'Condensate'};
+const PIPE_CONDS=[['occ','Occupied building — work around people',1.1],['remodel','Remodel / existing walls and ceilings',1.15],['tight','Tight ceiling space',1.1],
+  ['night','Nights / weekends',1.1],['seismic','Seismic bracing required',1.05],['under','Underground / under slab',1.15]];
+// starting placeholders: everything the estimate uses that you might want to change
+const PIPE_START={
+  mats:Object.fromEntries(PIPE_MAT_LIST.map(m=>[m[0],{p1:m[6],ex:m[7],h1:m[8]}])),
+  conns:Object.fromEntries(PIPE_CONN_LIST.map(c=>[c[0],{jh:c[2],f:c[3].slice(),jm:c[4]}])),
+  fix:Object.fromEntries(PIPE_FIX_LIST.map(f=>[f[0],{h:f[5],p:0}])),
+  spec:Object.fromEntries(PIPE_SPEC_LIST.map(v=>[v[0],{p1:v[3],h:v[4]}])),
+  rough:{water:6,waste:5,vent:8,storm:5,gas:6,hyd:10,ref:15,cond:10},   // feet of pipe from the main/branch to each fixture connection
+  hangP0:8,hangP1:3,hangH:0.3,                                          // hanger $ (base + per inch of pipe) and hours each
+  penP:25,penH:0.75,clampP:15,clampH:0.25,floorH:12,                    // sleeve + firestop per floor a riser passes; riser clamps
+  insP:3.5,insH:0.04,                                                   // insulation $/ft and hrs/ft at 1″
+  testH:0.4,waste:5,sund:8,tax:0,fitAllow:10,ells100:8,tees100:3,crew:2,day:8};
+const PIPE_HANG=(mat,s)=>{const k=pipeMatOf(mat).k;if(k.indexOf('cu')===0||k==='acr')return s<=1.25?6:10;if(k==='pex')return 2.67;if(k==='cpvc')return s<=1?3:4;
+  if(k==='pvc_dwv'||k==='abs'||k==='pvc40')return 4;if(k==='ci')return 5;if(k==='csst')return 6;if(k==='ss')return s<=1?6:10;return s<=1?7:s<=2?10:s<=4?14:17;};
+const pipeClone=o=>JSON.parse(JSON.stringify(o));
+function pipeMerge(base,over){const o=pipeClone(base);if(!over||typeof over!=='object')return o;
+  Object.keys(over).forEach(k=>{const v=over[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k]))o[k]=pipeMerge(o[k],v);
+    else if(Array.isArray(v))o[k]=v.slice();else if(typeof v==='number'&&isFinite(v))o[k]=v;else if(typeof v==='boolean'||typeof v==='string')o[k]=v;});return o;}
+const pipeSetDoc=()=>(S.pipeSet||[]).find(x=>x.id==='default')||null;
+function pipeStd(){const v=pipeSetDoc();return pipeMerge(PIPE_START,v&&v.std);}
+// a locked piping estimate keeps the figures it was priced with
+const pipeLocked=e=>!!(e&&e.plock&&e.plock.std);
+function pipeStdFor(e){return pipeLocked(e)?pipeMerge(PIPE_START,e.plock.std):pipeStd();}
+const estIsPiping=e=>!!(e&&e.kind==='piping');
+const pipeDisc=e=>e&&e.disc==='mech'?'mech':'plumb';
+const PIPE_DISC_LABEL={plumb:'Plumbing',mech:'Mechanical piping'};
+function pipeOpts(e){const o=Object.assign({rough:true,autoCo:true,hookup:true,stops:true,ins:true,test:true,height:0,conds:[],cont:0,items:[],fixq:{}},e&&e.pipe||{});
+  if(!Array.isArray(o.items))o.items=[];if(!Array.isArray(o.conds))o.conds=[];if(!o.fixq||typeof o.fixq!=='object')o.fixq={};return o;}
+// $ and hours for one size of one material / joint
+function pipePrice(std,mat,size){const m=std.mats[pipeMatOf(mat).k]||{},s=Math.max(0.5,pipeSizeNum(size));return (+m.p1||0)*Math.pow(s,+m.ex||1);}
+function pipeHrsFt(std,mat,size){const m=std.mats[pipeMatOf(mat).k]||{},s=Math.max(0.5,pipeSizeNum(size));return (+m.h1||0)*Math.pow(s,0.6);}
+function pipeJointH(std,conn,size){const c=std.conns[pipeConnOf(conn).k]||{},s=Math.max(0.5,pipeSizeNum(size));return (+c.jh||0)*Math.pow(s,0.8);}
+function pipeJointM(std,conn,size){const c=std.conns[pipeConnOf(conn).k]||{},s=Math.max(0.5,pipeSizeNum(size));return (+c.jm||0)*Math.pow(s,0.8);}
+function pipeFitPrice(std,mat,conn,size,t){const c=std.conns[pipeConnOf(conn).k]||{},f=c.f||[1,1,1,1],i={ell90:0,ell45:0,tee:1,cpl:2,cap:3}[t];return pipePrice(std,mat,size)*(+f[i==null?3:i]||0)*(t==='ell45'?0.9:1);}
+function pipeSpecPrice(std,t,size){const v=PIPE_SPEC[t];if(!v)return 0;const x=std.spec[t]||{},s=Math.max(0.5,pipeSizeNum(size));return (+x.p1||0)*(v.u?1:Math.pow(t==='bfly'?Math.max(2,s)/2:s,t==='bfly'?1.1:1.3));}
+// the turns along a drawn line: 90° ells at hard turns, 45° ells at angled ones (wobble under 22° is ignored)
+function pipeTurns(pts,W,H){let e90=0,e45=0;for(let i=2;i+3<pts.length;i+=2){
+  const ax=(pts[i]-pts[i-2])*W,ay=(pts[i+1]-pts[i-1])*H,bx=(pts[i+2]-pts[i])*W,by=(pts[i+3]-pts[i+1])*H,la=Math.hypot(ax,ay),lb=Math.hypot(bx,by);
+  if(la<1e-9||lb<1e-9)continue;const c=Math.max(-1,Math.min(1,(ax*bx+ay*by)/(la*lb))),deg=Math.acos(c)*180/Math.PI;
+  if(deg>=135)e90+=2;else if(deg>=67.5)e90++;else if(deg>=22.5)e45++;}return {e90,e45};}
+const pipeRunsOf=d=>Array.isArray(d&&d.pruns)?d.pruns:[];
+const pipePts=(d,k)=>Array.isArray(d&&d[k])?d[k]:[];
+const pipeRunLen=(r,d)=>r&&r.pts&&r.pts.length>=4&&d&&d.cal?estLenFt(r.pts,d):0;
+/* ---- the engine: one piping estimate -> bill of material + hours ---- */
+function estPipe(e,opt){opt=opt||{};const std=opt.std||pipeStdFor(e),o=pipeOpts(e),disc=pipeDisc(e);
+  const L={},F={},SP={},FX={},R={lines:L,fits:F,spec:SP,fix:FX,hang:{n:0,$:0,h:0},pen:{n:0,$:0,h:0},clamp:{n:0,$:0,h:0},ins:{lf:0,$:0,h:0},joints:{n:0,h:0,$:0},
+    other:[],dfu:0,wsfu:0,lf:0,vlf:0,sheets:0,drawnLf:0,manualLf:0,risers:0,fixN:0,specN:0,warn:[]};
+  const keyL=(sys,mat,conn,size)=>sys+'|'+mat+'|'+conn+'|'+size;
+  const line=(sys,mat,conn,size)=>{const k=keyL(sys,mat,conn,size);return L[k]||(L[k]={sys,mat,conn,size,lf:0,vlf:0,runs:0});};
+  const addFit=(sys,mat,conn,size,t,n,src)=>{if(!(n>0))return;const k=mat+'|'+conn+'|'+size+'|'+t;const f=F[k]||(F[k]={mat,conn,size,t,n:0,drawn:0});f.n+=n;if(src==='drawn')f.drawn+=n;
+    const jn=n*(t==='tee'?3:t==='cpl'?(pipeConnOf(conn).cpl?2:1):2);R.joints.n+=jn;R.joints.h+=jn*pipeJointH(std,conn,size);R.joints.$+=jn*pipeJointM(std,conn,size);};
+  const addSpec=(t,size,n,src)=>{if(!(n>0)||!PIPE_SPEC[t])return;const sz=PIPE_SPEC[t].u?'':size;const k=t+'|'+sz;const v=SP[k]||(SP[k]={t,size:sz,n:0,auto:0});v.n+=n;if(src==='auto')v.auto+=n;};
+  const addPipe=(sys,mat,conn,size,lf,vert,rep)=>{if(!(lf>0))return;const l=line(sys,mat,conn,size);if(vert)l.vlf+=lf*rep;else l.lf+=lf*rep;};
+  const sysMat=(sys,size)=>{const s=pipeSysOf(sys);const st=(o.sysMat||{})[sys]||{};const mat=st.mat||s.mat;return {mat,conn:st.conn||pipeAutoConn(mat,size)};};
+  const roughConn=(fx,loop,rep,src,q)=>{// one fixture's connections: rough-in pipe and fittings, stops, hook-up valves
+    const lp=PIPE_LOOPS[loop||fx.loop||'hhw']||PIPE_LOOPS.hhw;
+    fx.conns.forEach(([slot,size])=>{const sys=slot==='S'?lp[0]:slot==='R'?lp[1]:slot;const sm=sysMat(sys,size);const grp=pipeSysOf(sys).grp;
+      if(o.rough){const ft=+std.rough[grp]||0;if(ft>0){addPipe(sys,sm.mat,sm.conn,size,ft,false,rep*q);R.roughLf=(R.roughLf||0)+ft*rep*q;addFit(sys,sm.mat,sm.conn,size,'ell90',2*rep*q);addFit(sys,sm.mat,sm.conn,size,'tee',1*rep*q);}}
+      if(o.stops&&(sys==='CW'||sys==='HW')&&fx.disc==='plumb'&&fx.k!=='hb'&&fx.k!=='whg'&&fx.k!=='whe')addSpec('stop',size,rep*q,'auto');});
+    if(o.hookup&&PIPE_HOOKUP[fx.k]){const sz=fx.conns[0][1];PIPE_HOOKUP[fx.k].forEach(([t,n])=>addSpec(t,sz,n*rep*q,'auto'));}};
+  const addFix=(t,loop,rep,q,src)=>{const fx=PIPE_FIX[t];if(!fx||!(q>0))return;const k=t+'|'+(fx.disc==='mech'&&fx.loop?(loop||fx.loop):'');
+    const x=FX[k]||(FX[k]={t,loop:fx.disc==='mech'&&fx.loop?(loop||fx.loop):'',n:0,drawn:0});x.n+=q*rep;if(src==='drawn')x.drawn+=q*rep;R.fixN+=q*rep;
+    R.dfu+=(fx.dfu||0)*q*rep;R.wsfu+=(fx.wsfu||0)*q*rep;roughConn(fx,x.loop,rep,src,q);};
+  let coLf=0,coStacks=0;
+  estDrawsOf(e.id).forEach(d=>{const rep=estRep(d),runs=pipeRunsOf(d);if(!d.cal&&(runs.length||pipePts(d,'prisers').length)){R.warn.push(`“${d.name}” has markups but no scale — its lengths are left out`);}
+    if(runs.length||pipePts(d,'prisers').length||pipePts(d,'pfix').length||pipePts(d,'pvalves').length)R.sheets++;
+    const W=d.w||1,H=d.h||1,byId={};runs.forEach(r=>byId[r.id]=r);
+    runs.forEach(r=>{const len=pipeRunLen(r,d);if(!(len>0))return;const mat=r.mat||pipeSysOf(r.sys).mat,conn=r.conn||pipeAutoConn(mat,r.size),size=r.size||pipeSysOf(r.sys).size;
+      addPipe(r.sys,mat,conn,size,len,false,rep);line(r.sys,mat,conn,size).runs+=rep;R.drawnLf+=len*rep;
+      const t=pipeTurns(r.pts,W,H),fa=1+(+std.fitAllow||0)/100;
+      addFit(r.sys,mat,conn,size,'ell90',t.e90*rep*fa,'drawn');addFit(r.sys,mat,conn,size,'ell45',t.e45*rep*fa,'drawn');
+      const stick=pipeMatOf(mat).stick;if(len>stick)addFit(r.sys,mat,conn,size,'cpl',(Math.ceil(len/stick)-1)*rep,'drawn');
+      [r.tie,r.tie2].forEach(pid=>{const p=pid&&byId[pid];if(!p)return;const pm=p.mat||pipeSysOf(p.sys).mat;addFit(p.sys,pm,p.conn||pipeAutoConn(pm,p.size),p.size,'tee',rep*fa,'drawn');});
+      if(r.sys==='SAN'||r.sys==='ST')coLf+=len*rep;});
+    pipePts(d,'prisers').forEach(x=>{const ft=+x.ft||0;if(!(ft>0))return;const mat=x.mat||pipeSysOf(x.sys).mat,conn=x.conn||pipeAutoConn(mat,x.size),size=x.size||pipeSysOf(x.sys).size;
+      addPipe(x.sys,mat,conn,size,ft,true,rep);R.risers+=rep;addFit(x.sys,mat,conn,size,'ell90',2*rep,'drawn');
+      const stick=pipeMatOf(mat).stick;if(ft>stick)addFit(x.sys,mat,conn,size,'cpl',(Math.ceil(ft/stick)-1)*rep,'drawn');
+      const fl=Math.floor(ft/(+std.floorH||12)+0.15);   // a riser one floor tall (or a little short of it) passes one floor
+      if(fl>0){R.pen.n+=fl*rep;const s=pipeSizeNum(size);R.pen.$+=fl*rep*((+std.penP||0)+5*s);R.pen.h+=fl*rep*(+std.penH||0);}
+      const cl=Math.max(1,fl);R.clamp.n+=cl*rep;R.clamp.$+=cl*rep*((+std.clampP||0)+5*pipeSizeNum(size));R.clamp.h+=cl*rep*(+std.clampH||0);
+      if(x.sys==='SAN'||x.sys==='ST')coStacks+=rep;});
+    pipePts(d,'pfix').forEach(x=>addFix(x.t,x.loop,rep,1,'drawn'));
+    pipePts(d,'pvalves').forEach(x=>{addSpec(x.t,x.size||'1',rep,'drawn');R.specN+=rep;});});
+  // added by hand (no drawing, or things the drawing doesn't show)
+  o.items.forEach(it=>{const q=Math.max(0,+it.qty||0)||1;
+    if(it.type==='pipe'){const lf=+it.lf||0;if(!(lf>0))return;const mat=it.mat||pipeSysOf(it.sys).mat,conn=it.conn||pipeAutoConn(mat,it.size),size=it.size||pipeSysOf(it.sys).size;
+      addPipe(it.sys,mat,conn,size,lf,!!it.vert,1);R.manualLf+=lf;
+      const ells=it.ells!=null&&it.ells!==''?+it.ells:Math.round(lf/100*(+std.ells100||0)),tees=it.tees!=null&&it.tees!==''?+it.tees:Math.round(lf/100*(+std.tees100||0));
+      addFit(it.sys,mat,conn,size,'ell90',ells,'manual');addFit(it.sys,mat,conn,size,'tee',tees,'manual');
+      const stick=pipeMatOf(mat).stick;if(lf>stick)addFit(it.sys,mat,conn,size,'cpl',Math.ceil(lf/stick)-1,'manual');
+      if(it.sys==='SAN'||it.sys==='ST'){if(it.vert)coStacks++;else coLf+=lf;}
+      if(it.vert){const fl=Math.floor(lf/(+std.floorH||12)+0.15);if(fl>0){R.pen.n+=fl;R.pen.$+=fl*((+std.penP||0)+5*pipeSizeNum(size));R.pen.h+=fl*(+std.penH||0);}}}
+    else if(it.type==='valve'){addSpec(it.t,it.size||'1',q,'manual');R.specN+=q;}
+    else if(it.type==='other'){R.other.push({label:it.label||'Other',qty:q,$:(+it.price||0)*q,h:(+it.hrs||0)*q});}});
+  Object.keys(o.fixq).forEach(k=>{const [t,loop]=k.split('|');const q=+o.fixq[k]||0;if(q>0)addFix(t,loop||'',1,q,'manual');});
+  if(o.autoCo){const n=Math.ceil(coLf/100-0.05)+coStacks;if(n>0)addSpec('co','4',n,'auto');}
+  // pipe $ and hours, hangers, insulation
+  let pipe$=0,pipeH=0,fit$=0;
+  Object.values(L).forEach(l=>{const tot=l.lf+l.vlf,s=pipeSizeNum(l.size);l.$=tot*pipePrice(std,l.mat,l.size)*(1+(+std.waste||0)/100);l.h=tot*pipeHrsFt(std,l.mat,l.size);
+    l.sticks=Math.ceil(tot*(1+(+std.waste||0)/100)/pipeMatOf(l.mat).stick-1e-9);pipe$+=l.$;pipeH+=l.h;R.lf+=l.lf;R.vlf+=l.vlf;
+    const sp=PIPE_HANG(l.mat,s),hn=l.lf>0?Math.ceil(l.lf/sp):0;l.hang=hn;R.hang.n+=hn;R.hang.$+=hn*((+std.hangP0||0)+(+std.hangP1||0)*s);R.hang.h+=hn*(+std.hangH||0)*(1+0.08*s);
+    if(o.ins&&pipeSysOf(l.sys).ins){const x=Math.max(0.5,s);R.ins.lf+=tot;R.ins.$+=tot*(+std.insP||0)*Math.pow(x,0.7);R.ins.h+=tot*(+std.insH||0)*Math.pow(x,0.5);}});
+  Object.values(F).forEach(f=>{f.n=Math.round(f.n*100)/100;f.q=f.n>0?Math.max(1,Math.round(f.n)):0;f.$=f.q*pipeFitPrice(std,f.mat,f.conn,f.size,f.t);fit$+=f.$;});
+  let spec$=0,specH=0;Object.values(SP).forEach(v=>{const def=PIPE_SPEC[v.t],sz=v.size||'1/2',sm=v.t==='co'?{conn:'solvent'}:{conn:'sweat'};
+    v.$=v.n*pipeSpecPrice(std,v.t,sz);v.h=v.n*((+(std.spec[v.t]||{}).h||0)+def.j*pipeJointH(std,sm.conn,sz));spec$+=v.$;specH+=v.h;});
+  let fix$=0,fixH=0;Object.values(FX).forEach(x=>{const s=std.fix[x.t]||{};x.$=x.n*(+s.p||0);x.h=x.n*(+s.h||0);fix$+=x.$;fixH+=x.h;});
+  const oth$=R.other.reduce((t,x)=>t+x.$,0),othH=R.other.reduce((t,x)=>t+x.h,0);
+  const testH=o.test?(R.lf+R.vlf)/100*(+std.testH||0):0;
+  const base$=pipe$+fit$+R.joints.$+R.hang.$+spec$+R.pen.$+R.clamp.$+(o.ins?R.ins.$:0);
+  const sund=base$*(+std.sund||0)/100,sub=base$+sund+fix$+oth$,tax=sub*(+std.tax||0)/100;
+  R.mat={pipe:pipe$,fit:fit$,joint:R.joints.$,hang:R.hang.$+R.clamp.$,spec:spec$,pen:R.pen.$,ins:o.ins?R.ins.$:0,fix:fix$,other:oth$,sund,tax,total:sub+tax};
+  const hb={pipe:pipeH,joints:R.joints.h,hang:R.hang.h+R.clamp.h,spec:specH,fix:fixH,pen:R.pen.h,ins:o.ins?R.ins.h:0,test:testH,other:othH};
+  const base=Object.values(hb).reduce((t,x)=>t+x,0);
+  const hf=(EST_HEIGHTS[o.height]||EST_HEIGHTS[0])[1];let cf=1;o.conds.forEach(k=>{const c=PIPE_CONDS.find(x=>x[0]===k);if(c)cf*=+((o.condF||{})[k])||c[2];});
+  const tune=opt.noTune?1:pipeTuneFor(e);
+  const adj=base*hf*cf*tune,cont=adj*(+o.cont||0)/100;
+  R.hrs=Object.assign(hb,{base,hf,cf,tune,adj,cont,total:adj+cont});
+  R.days=R.hrs.total/Math.max(1,(+std.crew||1)*(+std.day||8));R.std=std;R.opts=o;R.disc=disc;
+  return R;}
+/* fine-tuning from finished jobs: your actual hours ÷ what the estimate said, averaged — used only once you say so */
+function pipeTuneJobs(disc){const out=[];S.estimates.forEach(x=>{if(!estIsPiping(x)||pipeDisc(x)!==disc||!x.ptune)return;const a=+x.pactual;if(!(a>0))return;
+  try{const R=estPipe(x,{noTune:true});const est=R.hrs.adj;if(est>0)out.push({e:x,act:a,est,r:a/est});}catch(err){}});return out;}
+function pipeTuneCalc(disc){const js=pipeTuneJobs(disc);if(!js.length)return {n:0,f:1,jobs:js};const lg=js.reduce((t,j)=>t+Math.log(j.r),0)/js.length;
+  return {n:js.length,f:Math.max(0.4,Math.min(2.5,Math.exp(lg))),jobs:js};}
+function pipeTuneFor(e){if(pipeLocked(e))return +e.plock.tune||1;const v=pipeSetDoc();if(!(v&&v.tuneOn&&v.tuneOn[pipeDisc(e)]))return 1;return pipeTuneCalc(pipeDisc(e)).f;}
+function pipeLockSnap(e){const v=pipeSetDoc();return {at:Date.now(),std:pipeStd(),tune:v&&v.tuneOn&&v.tuneOn[pipeDisc(e)]?pipeTuneCalc(pipeDisc(e)).f:1};}
+async function pipeSaveSet(patch){const v=Object.assign({id:'default',createdAt:now()},pipeSetDoc()||{},patch);S.pipeSet=[v].concat((S.pipeSet||[]).filter(x=>x.id!=='default'));
+  await pPut('pipesettings',v).catch(()=>toast('Not saved — check connection'));}
+/* ---- takeoff report: text, CSV ---- */
+function pipeRows(R){const rows=[];
+  const ls=Object.values(R.lines).sort((a,b)=>PIPE_SYS_LIST.findIndex(x=>x[0]===a.sys)-PIPE_SYS_LIST.findIndex(x=>x[0]===b.sys)||a.mat.localeCompare(b.mat)||pipeSizeNum(b.size)-pipeSizeNum(a.size));
+  ls.forEach(l=>rows.push({g:'Pipe',sys:l.sys,item:pipeMatOf(l.mat).label+' · '+pipeConnOf(l.conn).label,size:l.size,qty:l.lf+l.vlf,unit:'lf',note:(l.vlf>0?Math.round(l.vlf)+' lf vertical · ':'')+l.sticks+' × '+pipeMatOf(l.mat).stick+' ft'+(l.hang?' · '+l.hang+' hangers':''),$:l.$,h:l.h}));
+  Object.values(R.fits).sort((a,b)=>a.mat.localeCompare(b.mat)||pipeSizeNum(b.size)-pipeSizeNum(a.size)||a.t.localeCompare(b.t)).forEach(f=>{if(f.q>0)rows.push({g:'Fittings',sys:'',item:pipeFitName(f.mat,f.t)+' · '+pipeMatOf(f.mat).short+' '+pipeConnOf(f.conn).label.toLowerCase(),size:f.size,qty:f.q,unit:'ea',note:f.drawn>0&&f.drawn<f.n?Math.round(f.drawn)+' from drawings':'',$:f.$,h:null});});
+  Object.values(R.spec).sort((a,b)=>a.t.localeCompare(b.t)).forEach(v=>rows.push({g:'Valves & specialties',sys:'',item:PIPE_SPEC[v.t].label,size:v.size,qty:v.n,unit:'ea',note:v.auto?(v.auto===v.n?'added automatically':Math.round(v.auto)+' added automatically'):'',$:v.$,h:v.h}));
+  Object.values(R.fix).forEach(x=>rows.push({g:'Fixtures & equipment',sys:'',item:PIPE_FIX[x.t].label+(x.loop?' · '+PIPE_LOOPS[x.loop][2]:''),size:'',qty:x.n,unit:'ea',note:x.drawn?Math.round(x.drawn)+' on drawings':'',$:x.$,h:x.h}));
+  if(R.hang.n)rows.push({g:'Supports',sys:'',item:'Hangers (rod, anchor, clevis)',size:'',qty:R.hang.n,unit:'ea',note:'',$:R.hang.$,h:R.hang.h});
+  if(R.clamp.n)rows.push({g:'Supports',sys:'',item:'Riser clamps',size:'',qty:R.clamp.n,unit:'ea',note:'',$:R.clamp.$,h:R.clamp.h});
+  if(R.pen.n)rows.push({g:'Supports',sys:'',item:'Floor penetrations (sleeve + firestop)',size:'',qty:R.pen.n,unit:'ea',note:'',$:R.pen.$,h:R.pen.h});
+  if(R.opts.ins&&R.ins.lf>0)rows.push({g:'Insulation',sys:'',item:'Pipe insulation (insulated systems)',size:'',qty:R.ins.lf,unit:'lf',note:'often subcontracted',$:R.ins.$,h:R.ins.h});
+  R.other.forEach(x=>rows.push({g:'Other',sys:'',item:x.label,size:'',qty:x.qty,unit:'ea',note:'',$:x.$,h:x.h}));
+  return rows;}
+function pipeReportText(e){const R=estPipe(e),f0=x=>Math.round(x).toLocaleString(),f1=x=>(Math.round(x*10)/10).toLocaleString();
+  const out=[`${e.name}${e.number?' — '+e.number:''}`,`${PIPE_DISC_LABEL[R.disc]} takeoff · ${new Date().toLocaleDateString()}`,''];let g='';
+  pipeRows(R).forEach(r=>{if(r.g!==g){g=r.g;out.push('',g.toUpperCase());}
+    out.push(`  ${r.sys?r.sys+'  ':''}${r.size?r.size+'"  ':''}${r.item}  —  ${r.unit==='lf'?f0(r.qty)+' lf':f1(r.qty)+' ea'}${r.note?'  ('+r.note+')':''}`);});
+  out.push('','LABOR HOURS',`  Pipe ${f1(R.hrs.pipe)} · joints ${f1(R.hrs.joints)} (${f0(R.joints.n)}) · supports ${f1(R.hrs.hang)} · valves ${f1(R.hrs.spec)} · fixtures ${f1(R.hrs.fix)} · penetrations ${f1(R.hrs.pen)} · insulation ${f1(R.hrs.ins)} · testing ${f1(R.hrs.test)} · other ${f1(R.hrs.other)}`,
+    `  Base ${f1(R.hrs.base)} h × height ${R.hrs.hf} × conditions ${R.hrs.cf.toFixed(2)}${R.hrs.tune!==1?' × tuned '+R.hrs.tune.toFixed(2):''}${R.hrs.cont?' + contingency '+f1(R.hrs.cont):''} = ${f1(R.hrs.total)} h  (${f1(R.days)} crew-days)`,
+    '','MATERIAL',`  Pipe $${f0(R.mat.pipe)} · fittings $${f0(R.mat.fit+R.mat.joint)} · supports $${f0(R.mat.hang+R.mat.pen)} · valves $${f0(R.mat.spec)} · fixtures $${f0(R.mat.fix)} · insulation $${f0(R.mat.ins)} · other $${f0(R.mat.other)} · sundries $${f0(R.mat.sund)}${R.mat.tax?' · tax $'+f0(R.mat.tax):''}`,
+    `  Total $${f0(R.mat.total)}`);
+  if(R.dfu||R.wsfu)out.push('',`Fixture units: ${f1(R.dfu)} DFU · ${f1(R.wsfu)} WSFU`);
+  out.push('','Rates are starting placeholders until set in Piping standards.');return out.join('\n');}
+function pipeReportCsv(e){const R=estPipe(e),q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;},n=x=>x==null?'':Math.round(x*100)/100;
+  const L=[['Group','System','Item','Size (in)','Qty','Unit','Note','Material $','Hours'].join(',')];
+  pipeRows(R).forEach(r=>L.push([r.g,r.sys,r.item,r.size,n(r.qty),r.unit,r.note,n(r.$),n(r.h)].map(q).join(',')));
+  L.push('',['Totals','','','','','','',n(R.mat.total),n(R.hrs.total)].map(q).join(','));return L.join('\n');}
+// building-drain size check from the drainage fixture units (IPC table 710.1(1), 1/4″ per foot) — a guide, not a design
+function pipeDrainFor(dfu){const T=[[21,'2'],[24,'2-1/2'],[42,'3'],[216,'4'],[480,'5'],[840,'6'],[1920,'8'],[3500,'10'],[5600,'12']];for(const [m,s] of T)if(dfu<=m)return s;return '12+';}
+/* ---------- a piping estimate: bill of material, hours, what you add by hand, job conditions ---------- */
+const pipeF0=x=>Math.round(+x||0).toLocaleString(),pipeF1=x=>(Math.round((+x||0)*10)/10).toLocaleString();
+function viewPipeEstimate(app,e){
+  if(e.plock===undefined){e.plock=pipeLockSnap(e);pPut('estimates',e).catch(()=>{});}   // locked by default, like every estimate
+  const disc=pipeDisc(e),o=pipeOpts(e),draws=estDrawsOf(e.id);let R;try{R=estPipe(e);}catch(err){console.error(err);R=null;}
+  if(!R){app.innerHTML=`<div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button><div class="ttl"><h1>${esc(e.name)}</h1></div></div><div class="content"><p class="cl-note">This estimate could not be worked out.</p></div>`;app.querySelector('#back').onclick=back;return;}
+  const save=async(msg)=>{e.pipe=o;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();if(msg)toast(msg);};
+  const lk=pipeLocked(e),when=lk&&e.plock.at?new Date(e.plock.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+  const rows=pipeRows(R);let g='';
+  const bom=rows.length?rows.map(r=>{let h='';if(r.g!==g){g=r.g;h+=`<tr class="pp-bg"><td colspan="6">${esc(g)}</td></tr>`;}
+    const s=r.sys&&PIPE_SYS[r.sys];
+    return h+`<tr><td>${s?`<i class="tk-dot" style="background:${s.color};display:inline-block;margin-right:6px;vertical-align:-1px"></i>${esc(s.short)}`:''}</td><td>${esc(r.item)}${r.note?`<small>${esc(r.note)}</small>`:''}</td><td class="n">${r.size?esc(r.size)+'″':''}</td>
+      <td class="n"><b>${r.unit==='lf'?pipeF0(r.qty)+' lf':pipeF1(r.qty)}</b></td><td class="n">${r.$>0?fmMoney(r.$):r.g==='Fixtures & equipment'?'<span class="faint">by others</span>':'—'}</td><td class="n">${r.h!=null?pipeF1(r.h):''}</td></tr>`;}).join('')
+    :`<tr><td colspan="6" class="tk-empty">Nothing taken off yet. Open a drawing below and trace the pipe, or add your own items.</td></tr>`;
+  const hb=R.hrs,hrRows=[['Pipe (handle, cut, hang in place)',hb.pipe],[`Joints — ${pipeF0(R.joints.n)} made`,hb.joints],['Hangers, clamps',hb.hang],['Valves & specialties',hb.spec],['Fixtures & equipment (set, trim)',hb.fix],['Floor penetrations',hb.pen],['Insulation',hb.ins],['Testing & flushing',hb.test],['Other',hb.other]].filter(x=>x[1]>0.005);
+  const mt=R.mat,matRows=[['Pipe (with '+R.std.waste+'% waste)',mt.pipe],['Fittings',mt.fit],['Joint material (couplings)',mt.joint],['Hangers & clamps',mt.hang],['Valves & specialties',mt.spec],['Sleeves & firestop',mt.pen],['Insulation',mt.ins],['Fixtures & equipment',mt.fix],['Other',mt.other],['Sundries ('+R.std.sund+'% — solder, cement, rod, anchors)',mt.sund],['Tax',mt.tax]].filter(x=>x[1]>0.5);
+  const tune=pipeTuneCalc(disc),tuneOn=!!((pipeSetDoc()||{}).tuneOn||{})[disc];
+  const fixAll=PIPE_FIX_LIST.filter(f=>f[3]===disc);
+  const items=o.items.map((it,i)=>{let t='',q='';
+    if(it.type==='pipe'){const s=pipeSysOf(it.sys);t=`<i class="tk-dot" style="background:${s.color};display:inline-block;margin-right:6px"></i>${esc(it.size)}″ ${esc(s.short)} · ${esc(pipeMatOf(it.mat||s.mat).short)}${it.vert?' · vertical':''}${it.label?' — '+esc(it.label):''}`;q=pipeF0(it.lf)+' lf';}
+    else if(it.type==='valve'){const v=PIPE_SPEC[it.t];t=esc(v?v.label:it.t)+(v&&!v.u?' · '+esc(it.size)+'″':'');q=pipeF0(it.qty||1)+' ea';}
+    else{t=esc(it.label||'Other')+`<small>${it.price>0?fmMoney(it.price)+' ea':''}${it.hrs>0?' · '+pipeF1(it.hrs)+' h ea':''}</small>`;q=pipeF0(it.qty||1)+' ea';}
+    return `<button type="button" class="row pp-item" data-it="${i}"><span class="grow"><h3>${t}</h3></span><span class="mono">${q}</span><span class="chev">${I.chev}</span></button>`;}).join('');
+  let dl='';draws.forEach(d=>{let L=0;pipeRunsOf(d).forEach(r=>L+=pipeRunLen(r,d));pipePts(d,'prisers').forEach(r=>L+=+r.ft||0);const nf=pipePts(d,'pfix').length,nv=pipePts(d,'pvalves').length;
+    dl+=`<button class="row" data-d="${d.id}"><span class="thumb">${d.img?`<img src="${esc(d.img)}" alt="">`:I.plan}</span><span class="grow"><h3>${esc(d.name)}${d.done?` <span class="dst${d.done==='done'?' ok':''}">${d.done==='done'?'Done':'No piping'}</span>`:''}</h3>
+      <span class="meta">${estRep(d)>1?`<b class="drep">×${estRep(d)} typical</b> · `:''}${d.cal?esc(estScaleLabel(d)):'No scale yet'} · ${ft1(L)} lf${nf?' · '+nf+' fixture'+(nf!==1?'s':''):''}${nv?' · '+nv+' valve'+(nv!==1?'s':''):''}</span></span><span class="chev">${I.chev}</span></button>`;});
+  const sysK=pipeSysFor(disc);
+  app.innerHTML=`
+    <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button>
+      <div class="ttl"><h1>${esc(e.name)}</h1><div class="sub mono">${esc(e.number)}</div></div>
+      <button class="iconbtn" id="estMenu" aria-label="Estimate options">${I.dots}</button></div>
+    <div class="content est-page pp-page">
+      <div class="jobhead"><div class="num mono">${esc(e.number)} · ${PIPE_DISC_LABEL[disc]}</div><h2>${esc(e.name)}<button type="button" class="lockchip${lk?' on':''}" id="ppLock" title="${lk?'Locked'+(when?' '+esc(when):'')+' — these rates stay put. Tap to follow the standards again.':'Following the piping standards — tap to lock today’s rates in.'}">${LOCK_SVG}<span>${lk?'Locked':'Live'}</span></button></h2>
+        <div class="stats"><div class="s"><b>${draws.length}</b><span>Drawings</span></div><div class="s"><b>${pipeF0(R.lf+R.vlf)}</b><span>Pipe lf${R.vlf>0?' ('+pipeF0(R.vlf)+' vertical)':''}</span></div>
+          <div class="s"><b>${pipeF0(R.fixN)}</b><span>${disc==='mech'?'Equipment':'Fixtures'}</span></div><div class="s"><b>${pipeF1(hb.total)}</b><span>Labor hrs</span></div><div class="s"><b>${fmMoney(mt.total)}</b><span>Material</span></div></div></div>
+      ${R.warn.map(w=>`<div class="pkgbanner" style="margin:0 0 12px">${I.info}<div>${esc(w)}</div></div>`).join('')}
+      <div class="est-cols"><aside class="est-side">
+        <div class="card est-card" style="padding:14px 16px;margin-top:12px">
+          <div class="eyebrow" style="margin-bottom:10px">Estimate${hb.tune!==1?` <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted)">· tuned ×${hb.tune.toFixed(2)}</span>`:''}</div>
+          <div class="stats"><div class="s"><b>${pipeF1(hb.total)}</b><span>Labor hours</span></div><div class="s"><b>${pipeF1(R.days)}</b><span>Crew-days (${R.std.crew} × ${R.std.day} h)</span></div><div class="s"><b>${fmMoney(mt.total)}</b><span>Material</span></div></div>
+          <table class="pp-mini">${hrRows.map(([l,v])=>`<tr><td>${esc(l)}</td><td class="n">${pipeF1(v)} h</td></tr>`).join('')}
+            <tr class="pp-sum"><td>Base hours</td><td class="n">${pipeF1(hb.base)} h</td></tr>
+            ${hb.hf!==1?`<tr><td>× height ${esc((EST_HEIGHTS[o.height]||EST_HEIGHTS[0])[0])}</td><td class="n">×${hb.hf}</td></tr>`:''}${hb.cf!==1?`<tr><td>× job conditions</td><td class="n">×${hb.cf.toFixed(2)}</td></tr>`:''}${hb.tune!==1?`<tr><td>× fine-tuned from your jobs</td><td class="n">×${hb.tune.toFixed(2)}</td></tr>`:''}${hb.cont>0?`<tr><td>+ contingency ${o.cont}%</td><td class="n">${pipeF1(hb.cont)} h</td></tr>`:''}
+            <tr class="pp-sum"><td>Total</td><td class="n">${pipeF1(hb.total)} h</td></tr></table>
+          <table class="pp-mini" style="margin-top:10px">${matRows.map(([l,v])=>`<tr><td>${esc(l)}</td><td class="n">${fmMoney(v)}</td></tr>`).join('')}<tr class="pp-sum"><td>Material total</td><td class="n">${fmMoney(mt.total)}</td></tr></table>
+          ${R.dfu||R.wsfu?`<p class="cl-note" style="margin:10px 0 0;font-size:12.5px">Fixture units: <b>${pipeF1(R.dfu)} DFU</b> · <b>${pipeF1(R.wsfu)} WSFU</b>${R.dfu>0?` — a building drain at ¼″/ft carries that at about <b>${pipeDrainFor(R.dfu)}″</b> (IPC table, a check only — the engineer’s drawing rules)`:''}.</p>`:''}
+          <div class="pp-ph">${I.info}<span>Prices and hours are <b>starting placeholders</b> until you set your own. <button type="button" class="linkbtn" id="ppStd" style="padding:0">Piping standards</button></span></div>
+        </div>
+        <div class="card" style="padding:12px 16px;margin-top:12px"><div class="eyebrow" style="margin-bottom:8px">Job conditions</div>
+          <div class="field" style="margin:0 0 10px"><label>Working height</label><select class="inp" id="ppH">${EST_HEIGHTS.map(([l,f],i)=>`<option value="${i}"${i===(+o.height||0)?' selected':''}>${esc(l)} · ×${f}</option>`).join('')}</select></div>
+          ${PIPE_CONDS.map(([k,l,f])=>`<label class="pp-chk"><input type="checkbox" data-cond="${k}"${o.conds.indexOf(k)>=0?' checked':''}><span>${esc(l)}</span><input class="inp pp-cf" data-cf="${k}" inputmode="decimal" value="${(o.condF||{})[k]||f}" title="Multiplier"></label>`).join('')}
+          <div class="field" style="margin:10px 0 0"><label>Contingency (% of hours)</label><input class="inp" id="ppCont" inputmode="decimal" value="${+o.cont||0}"></div></div>
+        <div class="card" style="padding:12px 16px;margin-top:12px"><div class="eyebrow" style="margin-bottom:8px">Count for me</div>
+          ${[['rough','Rough-in pipe at each fixture connection (the drop in the wall)'],['stops','Stop valve at each fixture water connection'],['hookup','Valve set at each coil, pump, boiler and heater hook-up'],['autoCo','Cleanouts — every 100 ft of waste/storm and at each stack'],['ins','Insulation on insulated systems'],['test','Testing & flushing']].filter(([k])=>!(disc==='mech'&&(k==='stops'||k==='autoCo'))).map(([k,l])=>`<label class="pp-chk"><input type="checkbox" data-opt="${k}"${o[k]?' checked':''}><span>${esc(l)}</span></label>`).join('')}</div>
+        <div class="card" style="padding:12px 16px;margin-top:12px"><div class="eyebrow" style="margin-bottom:4px">Material by system</div>
+          <p class="cl-note" style="margin:0 0 8px;font-size:12.5px">What each system is piped in on this job — used for rough-ins, items you add, and the starting pick when you draw.</p>
+          ${sysK.map(k=>{const s=PIPE_SYS[k],cur=((o.sysMat||{})[k]||{}).mat||s.mat;return `<div class="pp-sm"><span><i class="tk-dot" style="background:${s.color};display:inline-block;margin-right:6px"></i>${esc(s.label)}</span><select class="inp" data-sm="${k}">${PIPE_MAT_LIST.map(m=>`<option value="${m[0]}"${m[0]===cur?' selected':''}>${esc(m[1])}</option>`).join('')}</select></div>`;}).join('')}</div>
+        <div class="card" style="padding:12px 16px;margin-top:12px"><div class="eyebrow" style="margin-bottom:8px">Actual hours (after the job)</div>
+          <div style="display:flex;align-items:center;gap:10px"><label for="ppAct" style="flex:1">Piping hours${+e.pactual>0?`<span> · estimate ${pipeF1(estPipe(e,{noTune:true}).hrs.adj)} h before tuning (${+e.pactual>=hb.adj?'+':''}${((+e.pactual/Math.max(0.01,estPipe(e,{noTune:true}).hrs.adj)-1)*100).toFixed(0)}%)</span>`:''}</label><input class="inp" id="ppAct" inputmode="decimal" style="width:96px" value="${+e.pactual>0?+e.pactual:''}" placeholder="hours"></div>
+          <label class="pp-chk" style="margin-top:8px"><input type="checkbox" id="ppTune"${e.ptune?' checked':''}><span>Use this job to fine-tune piping hours</span></label>
+          <p class="cl-note" style="margin:6px 0 0;font-size:12.5px">${tune.n?`${tune.n} finished ${PIPE_DISC_LABEL[disc].toLowerCase()} job${tune.n>1?'s':''} say ×${tune.f.toFixed(2)} — ${tuneOn?'applied to live estimates.':'<b>not applied</b> until you turn it on in Piping standards → Fine-tune.'}`:'Nothing is adjusted from your finished jobs unless you turn it on in Piping standards.'}</p></div>
+      </aside><div class="est-main">
+        <div class="section-head"><h2>Bill of material</h2><span style="display:flex;gap:6px"><button type="button" class="act pp-act" id="ppCopy">${I.copy} Copy</button><button type="button" class="act pp-act" id="ppCsv">${I.download} CSV</button></span></div>
+        <div class="card esttbl-wrap" style="padding:0"><table class="pp-bom"><thead><tr><th>System</th><th>Item</th><th class="n">Size</th><th class="n">Qty</th><th class="n">Material</th><th class="n">Hrs</th></tr></thead><tbody>${bom}</tbody></table></div>
+        <div class="section-head"><h2>Add your own</h2><button type="button" class="act pp-act" id="ppAdd">${I.plus} Add item</button></div>
+        <p class="cl-note" style="margin:-4px 0 10px;font-size:13px">For work that isn’t on a drawing — or no drawing at all: pipe by the foot, valves, anything else. Fixture counts go right below.</p>
+        ${items?`<div class="card" style="padding:0">${items}</div>`:''}
+        <div class="card pp-fixq" style="padding:12px 16px;margin-top:12px"><div class="eyebrow" style="margin-bottom:8px">${disc==='mech'?'Equipment':'Fixture'} counts not on a drawing</div>
+          <div class="pp-fq">${fixAll.map(f=>`<label><span>${esc(f[1])}</span><input class="inp" data-fq="${f[0]}" inputmode="numeric" value="${+o.fixq[f[0]]||''}" placeholder="0"></label>`).join('')}</div>
+          <p class="cl-note" style="margin:8px 0 0;font-size:12.5px">Each one brings its own connections${o.rough?' and rough-in pipe':''} — see <button type="button" class="linkbtn" id="ppGuide2" style="padding:0">what each fixture connects</button>.</p></div>
+        <div class="section-head"><h2>Drawings${draws.length>1&&draws.some(x=>x.done)?` <span class="dchk">${draws.filter(x=>x.done).length} of ${draws.length} checked</span>`:''}</h2><button type="button" class="act est-add2" id="addEst2">${I.upload} Add drawing</button></div>
+        ${draws.length?`<div class="card" style="padding:0">${dl}</div>`:`<div class="empty"><div class="ic">${I.plan}</div><h2>No drawings yet</h2><p>Upload the plumbing or mechanical PDF to trace pipe on it — or add everything by hand above.</p></div>`}
+        <div class="card pp-howto" style="padding:14px 16px;margin-top:16px"><div class="eyebrow" style="margin-bottom:6px">New to piping takeoff?</div>
+          <p style="margin:0 0 10px;font-size:14px;line-height:1.5">Take it off one system at a time — mains first, then branches, risers, ${disc==='mech'?'equipment':'fixtures'}, then valves. The guide explains every system, material, joint and ${disc==='mech'?'hook-up':'fixture connection'} in plain words.</p>
+          <button type="button" class="btn block" id="ppGuide">${I.info} How to take off ${disc==='mech'?'mechanical piping':'plumbing'}</button></div>
+      </div></div></div>
+    <div class="bottombar est-bar"><button class="btn primary block" id="addEst">${I.upload} Add drawing (PDF)</button></div>
+    <input type="file" id="estInput" accept="application/pdf" class="sr">`;
+  app.querySelectorAll('.content .card').forEach(card=>{if(card.querySelector('.row'))[...card.children].forEach((c,i)=>{if(i)c.style.borderTop='1px solid var(--line)';});});
+  const q=s=>app.querySelector(s);
+  q('#back').onclick=back;q('#estMenu').onclick=()=>pipeMenu(e);
+  q('#ppLock').onclick=()=>{if(pipeLocked(e)){e.plock=null;toast('Unlocked — follows the piping standards again');}else{e.plock=pipeLockSnap(e);toast('Locked — these numbers stay as they are');}pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();};
+  q('#ppStd').onclick=()=>pipeStdSheet();q('#ppGuide').onclick=()=>pipeGuideSheet(disc);q('#ppGuide2').onclick=()=>pipeGuideSheet(disc,'fix');
+  q('#ppH').onchange=ev=>{o.height=+ev.target.value;save();};
+  app.querySelectorAll('[data-cond]').forEach(c=>c.onchange=()=>{const k=c.dataset.cond;o.conds=o.conds.filter(x=>x!==k);if(c.checked)o.conds.push(k);save();});
+  app.querySelectorAll('[data-cf]').forEach(c=>c.onchange=()=>{const v=parseFloat(c.value);o.condF=Object.assign({},o.condF||{});if(v>0.5&&v<3)o.condF[c.dataset.cf]=v;else delete o.condF[c.dataset.cf];save();});
+  q('#ppCont').onchange=ev=>{const v=parseFloat(ev.target.value);o.cont=v>0&&v<100?v:0;save();};
+  app.querySelectorAll('[data-opt]').forEach(c=>c.onchange=()=>{o[c.dataset.opt]=c.checked;save();});
+  app.querySelectorAll('[data-sm]').forEach(c=>c.onchange=()=>{o.sysMat=Object.assign({},o.sysMat||{});o.sysMat[c.dataset.sm]={mat:c.value};save('Rough-ins and new items use '+PIPE_MATS[c.value].label);});
+  app.querySelectorAll('[data-fq]').forEach(c=>c.onchange=()=>{const v=Math.max(0,Math.round(+c.value||0));o.fixq=Object.assign({},o.fixq);if(v)o.fixq[c.dataset.fq]=v;else delete o.fixq[c.dataset.fq];save();});
+  q('#ppAct').onchange=ev=>{const v=parseFloat(ev.target.value);if(v>0)e.pactual=v;else delete e.pactual;pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();};
+  q('#ppTune').onchange=ev=>{e.ptune=ev.target.checked;pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();toast(e.ptune?'This job will fine-tune piping hours once you turn that on in Piping standards':'No longer used for fine-tuning');};
+  q('#ppCopy').onclick=async()=>{const t=pipeReportText(e);try{await navigator.clipboard.writeText(t);toast('Takeoff copied');}catch(err){pipeReportSheet(e);}};
+  q('#ppCsv').onclick=()=>{const blob=new Blob(['\ufeff'+pipeReportCsv(e)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(e.number||'piping')+' '+(e.name||'')+' takeoff.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),15000);};
+  q('#ppAdd').onclick=()=>pipeItemSheet(e,null);
+  app.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>pipeItemSheet(e,+b.dataset.it));
+  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go('estmeasure',{estDrawId:b.dataset.d}));
+  const input=q('#estInput');q('#addEst').onclick=()=>input.click();q('#addEst2').onclick=()=>input.click();
+  input.onchange=async()=>{const f=input.files[0];input.value='';if(f)await addEstPlanFlow(e,f);};}
+// add / edit one item you enter by hand
+function pipeItemSheet(e,idx){const o=pipeOpts(e),disc=pipeDisc(e),it=idx!=null?Object.assign({},o.items[idx]):{type:'pipe',sys:pipeSysFor(disc)[0]};
+  if(!it.type)it.type='pipe';const body=document.createElement('div');
+  const opt=(v,l,on)=>`<option value="${esc(v)}"${on?' selected':''}>${esc(l)}</option>`;
+  const draw=()=>{const sm=((o.sysMat||{})[it.sys]||{}).mat||pipeSysOf(it.sys).mat;if(it.type==='pipe'){if(!it.mat)it.mat=sm;if(!it.size||pipeSizesFor(it.mat).indexOf(it.size)<0)it.size=pipeSizesFor(it.mat).indexOf(pipeSysOf(it.sys).size)>=0?pipeSysOf(it.sys).size:pipeSizesFor(it.mat)[2];}
+    body.innerHTML=`<div class="seg" id="iTy" style="margin-bottom:14px">${[['pipe','Pipe'],['valve','Valve / specialty'],['other','Other']].map(([k,l])=>`<button type="button" data-t="${k}" class="${it.type===k?'on':''}">${l}</button>`).join('')}</div>`
+      +(it.type==='pipe'?`<div class="field"><label>System</label><select class="inp" id="iSys">${pipeSysFor(disc).map(k=>opt(k,PIPE_SYS[k].label,k===it.sys)).join('')}</select></div>
+        <div class="field"><label>Material</label><select class="inp" id="iMat">${PIPE_MAT_LIST.map(m=>opt(m[0],m[1],m[0]===it.mat)).join('')}</select></div>
+        <div class="pp-2"><div class="field"><label>Size</label><select class="inp" id="iSize">${pipeSizesFor(it.mat).map(z=>opt(z,z+'″',z===it.size)).join('')}</select></div>
+        <div class="field"><label>Joint</label><select class="inp" id="iConn">${opt('','Auto ('+pipeConnOf(pipeAutoConn(it.mat,it.size)).label+')',!it.conn)}${pipeMatOf(it.mat).conns.map(c=>opt(c,PIPE_CONNS[c].label,c===it.conn)).join('')}</select></div></div>
+        <div class="field"><label>Linear feet <span class="req">*</span></label><input class="inp" id="iLf" inputmode="decimal" value="${it.lf||''}" placeholder="e.g. 120"></div>
+        <label class="pp-chk"><input type="checkbox" id="iVert"${it.vert?' checked':''}><span>Vertical (a riser) — counts floor penetrations</span></label>
+        <div class="pp-2"><div class="field"><label>90° ells</label><input class="inp" id="iElls" inputmode="numeric" value="${it.ells!=null?it.ells:''}" placeholder="auto"></div><div class="field"><label>Tees</label><input class="inp" id="iTees" inputmode="numeric" value="${it.tees!=null?it.tees:''}" placeholder="auto"></div></div>
+        <p class="cl-note" style="font-size:12.5px;margin-top:-4px">Leave fittings on auto to allow ${pipeStdFor(e).ells100} ells and ${pipeStdFor(e).tees100} tees per 100 ft (Piping standards). Couplings come from the stick length.</p>`
+      :it.type==='valve'?`<div class="field"><label>Type</label><select class="inp" id="iVt">${PIPE_SPEC_LIST.filter(v=>v[7]===disc||v[7]==='both').map(v=>opt(v[0],v[1],v[0]===(it.t||'ball'))).join('')}</select></div>
+        <div class="pp-2"><div class="field"><label>Size</label><select class="inp" id="iSize">${PIPE_SIZES.map(z=>opt(z,z+'″',z===(it.size||'1'))).join('')}</select></div><div class="field"><label>Quantity</label><input class="inp" id="iQty" inputmode="numeric" value="${it.qty||1}"></div></div>`
+      :`<div class="field"><label>What <span class="req">*</span></label><input class="inp" id="iLab" value="${esc(it.label||'')}" placeholder="e.g. Water meter set, core drill, heat trace"></div>
+        <div class="pp-2"><div class="field"><label>Quantity</label><input class="inp" id="iQty" inputmode="numeric" value="${it.qty||1}"></div><div class="field"><label>Material $ each</label><input class="inp" id="iPr" inputmode="decimal" value="${it.price||''}" placeholder="0"></div></div>
+        <div class="field"><label>Hours each</label><input class="inp" id="iHr" inputmode="decimal" value="${it.hrs||''}" placeholder="0"></div>`)
+      +(idx!=null?`<button type="button" class="btn block danger" id="iDel" style="margin-top:6px">${I.trash} Remove</button>`:'');
+    const g=s=>body.querySelector(s);
+    body.querySelectorAll('#iTy [data-t]').forEach(b=>b.onclick=()=>{read();it.type=b.dataset.t;draw();});
+    if(g('#iSys'))g('#iSys').onchange=()=>{read();it.mat=((o.sysMat||{})[it.sys]||{}).mat||pipeSysOf(it.sys).mat;it.size='';it.conn='';draw();};
+    if(g('#iMat'))g('#iMat').onchange=()=>{read();it.conn='';draw();};
+    if(g('#iDel'))g('#iDel').onclick=async()=>{o.items.splice(idx,1);e.pipe=o;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));ctl.close();render();toast('Removed');};};
+  const read=()=>{const g=s=>body.querySelector(s);if(!g('#iTy'))return;
+    if(it.type==='pipe'){it.sys=g('#iSys').value;it.mat=g('#iMat').value;it.size=g('#iSize').value;it.conn=g('#iConn').value;it.lf=parseFeet(g('#iLf').value)||0;it.vert=g('#iVert').checked;
+      const n=v=>v.trim()===''?null:Math.max(0,Math.round(+v||0));it.ells=n(g('#iElls').value);it.tees=n(g('#iTees').value);}
+    else if(it.type==='valve'){it.t=g('#iVt').value;it.size=g('#iSize').value;it.qty=Math.max(1,Math.round(+g('#iQty').value||1));}
+    else{it.label=g('#iLab').value.trim();it.qty=Math.max(1,Math.round(+g('#iQty').value||1));it.price=Math.max(0,+g('#iPr').value||0);it.hrs=Math.max(0,+g('#iHr').value||0);}};
+  const foot=document.createElement('button');foot.className='btn primary block';foot.textContent=idx!=null?'Save':'Add';
+  const ctl=sheetShell({title:idx!=null?'Edit item':'Add your own',bodyNode:body,footNode:foot,full:true});draw();
+  foot.onclick=async()=>{read();if(it.type==='pipe'&&!(it.lf>0)){toast('Enter the linear feet');return;}if(it.type==='other'&&!it.label){toast('Say what it is');return;}
+    const keep={type:it.type};(it.type==='pipe'?['sys','mat','size','conn','lf','vert','ells','tees','label']:it.type==='valve'?['t','size','qty']:['label','qty','price','hrs']).forEach(k=>{if(it[k]!==undefined&&it[k]!==null&&it[k]!=='')keep[k]=it[k];});
+    if(idx!=null)o.items[idx]=keep;else o.items.push(keep);e.pipe=o;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));ctl.close();render();toast(idx!=null?'Saved':'Added');};}
+function pipeMenu(e){const body=document.createElement('div');body.className='actionlist';
+  const ren=mkAction(I.edit,'Rename estimate'),dup=mkAction(I.plus,'Duplicate — a revision or alternate'),rep=mkAction(I.list,'Takeoff report — copy or print'),std=mkAction(I.ruler,'Piping standards'),
+    guide=mkAction(I.info,'How to take off '+(pipeDisc(e)==='mech'?'mechanical piping':'plumbing')),scl=mkAction(I.ruler,'Drawing scales'),del=mkAction(I.trash,'Delete estimate','danger');
+  body.append(ren,dup,rep,std,guide,scl,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
+  ren.onclick=()=>{ctl.close();estForm(e);};rep.onclick=()=>{ctl.close();setTimeout(()=>pipeReportSheet(e),200);};std.onclick=()=>{ctl.close();setTimeout(()=>pipeStdSheet(),200);};
+  guide.onclick=()=>{ctl.close();setTimeout(()=>pipeGuideSheet(pipeDisc(e)),200);};scl.onclick=()=>{ctl.close();setTimeout(()=>estScalesSheet(e),200);};
+  dup.onclick=async()=>{ctl.close();if(!await confirmDialog({title:'Duplicate estimate?',message:`A copy of “${e.name}” with all ${estDrawsOf(e.id).length} sheets, their scales and markups, and the items you added. Actual hours stay with this one.`,confirmText:'Duplicate',danger:false}))return;estDuplicate(e);};
+  del.onclick=async()=>{ctl.close();if(!await confirmDialog({title:'Delete estimate?',message:`“${e.name}” and its drawings and markups will be removed.`,confirmText:'Delete'}))return;
+    for(const d of estDrawsOf(e.id)){if(!estPdfShared(d,e.id))try{const ch=await pdfChunksByKey(d.pdfKey);for(const c of ch)await pDel('pdfchunks',c.id);}catch(x){}await pDel('estdrawings',d.id).catch(()=>{});}
+    S.estdraws=S.estdraws.filter(d=>d.estId!==e.id);S.estimates=S.estimates.filter(x=>x.id!==e.id);await pDel('estimates',e.id).catch(()=>{});S.route=['jobs','estimates'];render();toast('Estimate deleted');};}
+function pipeReportSheet(e){const body=document.createElement('div');const t=pipeReportText(e);
+  body.innerHTML=`<pre class="pp-pre">${esc(t)}</pre><div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn" id="rpCopy">${I.copy} Copy</button><button type="button" class="btn" id="rpCsv">${I.download} CSV</button><button type="button" class="btn" id="rpPrint">${I.share} Print</button></div>`;
+  sheetShell({title:'Piping takeoff',bodyNode:body,full:true});
+  body.querySelector('#rpCopy').onclick=async()=>{try{await navigator.clipboard.writeText(t);toast('Copied');}catch(err){toast('Select the text and copy it');}};
+  body.querySelector('#rpCsv').onclick=()=>{const blob=new Blob(['\ufeff'+pipeReportCsv(e)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(e.number||'piping')+' takeoff.csv';document.body.appendChild(a);a.click();a.remove();};
+  body.querySelector('#rpPrint').onclick=()=>{const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print');return;}w.document.write(`<title>${esc(e.name)} — piping takeoff</title><pre style="font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap">${esc(t)}</pre>`);w.document.close();w.focus();w.print();};}
+/* ---------- piping standards: every price and hour the estimate uses ---------- */
+function pipeStdSheet(tab0){const std=pipeStd(),body=document.createElement('div');let tab=tab0||'pipe';
+  const n=(path,v,w)=>`<input class="inp pp-in" data-p="${path}" inputmode="decimal" value="${Math.round((+v||0)*1000)/1000}"${w?` style="width:${w}px"`:''}>`;
+  const TABS=[['pipe','Pipe'],['joint','Joints & fittings'],['fix','Fixtures'],['valve','Valves'],['other','Other'],['tune','Fine-tune']];
+  const pane=t=>{if(t==='pipe')return `<p class="cl-note pp-sn">Price and labor for each pipe material, given at 1″ and scaled by size. <b>Size curve</b> is how fast it climbs with size (1 = straight line). Hours are to handle, cut and set the pipe — joints and hangers are counted on their own.</p>
+      <table class="pp-std"><thead><tr><th>Material</th><th class="n">$/ft at 1″</th><th class="n">Size curve</th><th class="n">Hrs/ft at 1″</th><th class="n">$/ft ½″ · 2″ · 4″</th></tr></thead><tbody>${PIPE_MAT_LIST.map(m=>{const x=std.mats[m[0]];
+        return `<tr><td>${esc(m[1])}<small>${m[3]} ft lengths · ${m[4].map(c=>PIPE_CONNS[c].label.split(' ')[0].toLowerCase()).join(', ')}</small></td><td class="n">${n('mats.'+m[0]+'.p1',x.p1)}</td><td class="n">${n('mats.'+m[0]+'.ex',x.ex)}</td><td class="n">${n('mats.'+m[0]+'.h1',x.h1)}</td><td class="n faint">${['1/2','2','4'].map(z=>'$'+(Math.round(pipePrice(std,m[0],z)*10)/10)).join(' · ')}</td></tr>`;}).join('')}</tbody></table>`;
+    if(t==='joint')return `<p class="cl-note pp-sn">Hours to make one joint at 1″ (scaled up with size). An ell is 2 joints, a tee 3. Fittings are priced as a multiple of the pipe’s $/ft at the same size. No-hub and grooved joints also use a coupling each ($ at 1″).</p>
+      <table class="pp-std"><thead><tr><th>Joint</th><th class="n">Hrs/joint</th><th class="n">Ell ×</th><th class="n">Tee ×</th><th class="n">Cpl ×</th><th class="n">Cap/red ×</th><th class="n">Coupling $</th></tr></thead><tbody>${PIPE_CONN_LIST.map(c=>{const x=std.conns[c[0]];
+        return `<tr><td>${esc(c[1])}</td><td class="n">${n('conns.'+c[0]+'.jh',x.jh)}</td>${[0,1,2,3].map(i=>`<td class="n">${n('conns.'+c[0]+'.f.'+i,x.f[i])}</td>`).join('')}<td class="n">${n('conns.'+c[0]+'.jm',x.jm)}</td></tr>`;}).join('')}</tbody></table>`;
+    if(t==='fix')return `<p class="cl-note pp-sn">Hours to set and trim each fixture or piece of equipment. The pipe to it is counted separately (rough-in). Price is $0 when the fixtures are furnished by others — put a number in if you supply them.</p>
+      ${['plumb','mech'].map(dd=>`<div class="cl-subhead" style="margin-top:10px">${PIPE_DISC_LABEL[dd]}</div><table class="pp-std"><thead><tr><th>Fixture</th><th class="n">Set hrs</th><th class="n">$ each</th></tr></thead><tbody>${PIPE_FIX_LIST.filter(f=>f[3]===dd).map(f=>`<tr><td>${esc(f[1])}</td><td class="n">${n('fix.'+f[0]+'.h',std.fix[f[0]].h)}</td><td class="n">${n('fix.'+f[0]+'.p',std.fix[f[0]].p)}</td></tr>`).join('')}</tbody></table>`).join('')}`;
+    if(t==='valve')return `<p class="cl-note pp-sn">Price at 1″ (scaled up with size; some are one price at any size) and the extra hours beyond making its joints.</p>
+      <table class="pp-std"><thead><tr><th>Valve / specialty</th><th class="n">$ at 1″</th><th class="n">Extra hrs</th></tr></thead><tbody>${PIPE_SPEC_LIST.map(v=>`<tr><td>${esc(v[1])}${v[6]?'<small>one size</small>':''}</td><td class="n">${n('spec.'+v[0]+'.p1',std.spec[v[0]].p1)}</td><td class="n">${n('spec.'+v[0]+'.h',std.spec[v[0]].h)}</td></tr>`).join('')}</tbody></table>`;
+    if(t==='other'){const r=(l,p,v,u)=>`<tr><td>${l}</td><td class="n">${n(p,v)}</td><td class="faint">${u||''}</td></tr>`;
+      return `<table class="pp-std"><tbody>
+        <tr class="pp-bg"><td colspan="3">Rough-in pipe at each fixture connection</td></tr>${Object.keys(PIPE_GRP_ROUGH).map(k=>r(PIPE_GRP_ROUGH[k],'rough.'+k,std.rough[k],'ft')).join('')}
+        <tr class="pp-bg"><td colspan="3">Supports and penetrations</td></tr>${r('Hanger — base price','hangP0',std.hangP0,'$')}${r('Hanger — per inch of pipe','hangP1',std.hangP1,'$')}${r('Hanger — hours each','hangH',std.hangH,'h')}
+        ${r('Floor penetration (sleeve + firestop)','penP',std.penP,'$')}${r('Floor penetration hours','penH',std.penH,'h')}${r('Riser clamp','clampP',std.clampP,'$')}${r('Riser clamp hours','clampH',std.clampH,'h')}${r('Floor to floor','floorH',std.floorH,'ft')}
+        <tr class="pp-bg"><td colspan="3">Insulation and testing</td></tr>${r('Insulation at 1″','insP',std.insP,'$/ft')}${r('Insulation hours at 1″','insH',std.insH,'h/ft')}${r('Testing & flushing','testH',std.testH,'h per 100 ft')}
+        <tr class="pp-bg"><td colspan="3">Material add-ons</td></tr>${r('Pipe waste','waste',std.waste,'%')}${r('Sundries','sund',std.sund,'% of material')}${r('Sales tax','tax',std.tax,'%')}
+        <tr class="pp-bg"><td colspan="3">Fittings not shown on the drawing</td></tr>${r('Extra fittings on drawn pipe (offsets)','fitAllow',std.fitAllow,'%')}${r('Ells per 100 ft (items you add)','ells100',std.ells100,'')}${r('Tees per 100 ft (items you add)','tees100',std.tees100,'')}
+        <tr class="pp-bg"><td colspan="3">Crew</td></tr>${r('Crew size','crew',std.crew,'people')}${r('Hours per day','day',std.day,'h')}</tbody></table>`;}
+    const v=pipeSetDoc()||{},on=v.tuneOn||{};
+    return ['plumb','mech'].map(dd=>{const t=pipeTuneCalc(dd);return `<div class="card" style="padding:12px 14px;margin-bottom:12px"><div class="eyebrow" style="margin-bottom:6px">${PIPE_DISC_LABEL[dd]}</div>
+      ${t.n?`<table class="pp-std"><thead><tr><th>Finished job</th><th class="n">Estimated</th><th class="n">Actual</th><th class="n">Ratio</th></tr></thead><tbody>${t.jobs.map(j=>`<tr><td>${esc(j.e.name)}</td><td class="n">${pipeF1(j.est)} h</td><td class="n">${pipeF1(j.act)} h</td><td class="n">×${j.r.toFixed(2)}</td></tr>`).join('')}</tbody></table>
+        <p class="cl-note" style="margin:8px 0">Your jobs say piping hours should be <b>×${t.f.toFixed(2)}</b>.</p>`:`<p class="cl-note" style="margin:0 0 8px">No finished ${PIPE_DISC_LABEL[dd].toLowerCase()} jobs marked “use this job to fine-tune” yet. Enter actual hours on a finished estimate and tick that box.</p>`}
+      <label class="pp-chk"><input type="checkbox" data-tune="${dd}"${on[dd]?' checked':''}><span>Adjust live ${PIPE_DISC_LABEL[dd].toLowerCase()} estimates by what my finished jobs say</span></label></div>`;}).join('')
+      +`<p class="cl-note" style="font-size:12.5px">Off until you turn it on. It only scales hours by your own jobs’ actual ÷ estimated — it never mixes in other figures. Locked estimates keep the factor they were locked with.</p>`;};
+  const paint=()=>{body.innerHTML=`<div class="pp-ph" style="margin:0 0 12px">${I.info}<span>These are <b>starting placeholders</b> — typical figures to get you going, not your prices. Change them to your supplier pricing and crew rates.</span></div>
+      <div class="seg pp-tabs" id="psTabs" style="margin-bottom:12px">${TABS.map(([k,l])=>`<button type="button" data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}</div><div id="psPane">${pane(tab)}</div>`;
+    body.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{collect();tab=b.dataset.tab;paint();});
+    body.querySelectorAll('[data-tune]').forEach(c=>c.onchange=async()=>{const v=pipeSetDoc()||{};await pipeSaveSet({tuneOn:Object.assign({},v.tuneOn||{},{[c.dataset.tune]:c.checked})});render();paint();toast(c.checked?'Live estimates now use your finished jobs':'Fine-tuning off');});};
+  const collect=()=>{body.querySelectorAll('[data-p]').forEach(inp=>{const v=parseFloat(inp.value);if(!isFinite(v)||v<0)return;const ks=inp.dataset.p.split('.');let o=std;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=v;});};
+  const foot=document.createElement('div');foot.style.cssText='display:flex;gap:8px';foot.innerHTML=`<button class="btn" id="psReset" style="flex:none">Reset</button><button class="btn primary block" id="psSave">Save standards</button>`;
+  const ctl=sheetShell({title:'Piping standards',bodyNode:body,footNode:foot,full:true});paint();
+  foot.querySelector('#psSave').onclick=async()=>{collect();await pipeSaveSet({std});ctl.close();render();toast('Piping standards saved — live estimates updated');};
+  foot.querySelector('#psReset').onclick=async()=>{if(!await confirmDialog({title:'Back to the starting figures?',message:'Every piping price and hour goes back to the app’s starting placeholders. Locked estimates keep theirs.',confirmText:'Reset'}))return;await pipeSaveSet({std:{}});ctl.close();render();toast('Starting figures restored');};}
+/* ---------- the guide: how a piping takeoff is done ---------- */
+function pipeGuideSheet(disc,jump){const body=document.createElement('div');body.className='pp-guide';const M=disc==='mech';
+  const sysRows=PIPE_SYS_LIST.filter(x=>x[4]===disc||x[4]==='both').map(x=>`<tr><td><i class="tk-dot" style="background:${x[3]};display:inline-block;margin-right:6px"></i><b>${esc(x[2])}</b></td><td>${esc(x[1])}</td><td>${esc(PIPE_MATS[x[5]].label)}</td></tr>`).join('');
+  const fixRows=PIPE_FIX_LIST.filter(f=>f[3]===disc).map(f=>`<tr><td><b>${esc(f[1])}</b></td><td>${f[4].map(([s,z])=>`${z}″ ${s==='S'?'supply':s==='R'?'return':esc(pipeSysOf(s).short)}`).join(' · ')}</td><td class="n">${f[6]||''}${f[6]&&f[7]?' / ':''}${f[7]||''}</td></tr>`).join('');
+  body.innerHTML=`
+    <div class="pp-ph" style="margin:0 0 14px">${I.info}<span>Every price, hour and typical size here is a <b>starting placeholder</b> to check against your drawings, local code and your supplier — not a design.</span></div>
+    <h3>1 · The idea</h3>
+    <p>A piping takeoff is a count of <b>every foot of pipe by system, size, material and joint</b>, plus the fittings, valves, hangers and ${M?'equipment hook-ups':'fixtures'} that go with it. Labor comes mostly from <b>feet of pipe</b> and <b>joints made</b> (every ell, tee and coupling is 2–3 joints), so counting turns and tees matters as much as length.</p>
+    <h3>2 · Before you start</h3>
+    <ol><li>Upload the ${M?'mechanical (M / H / P) piping sheets':'plumbing (P) sheets'} and the riser diagrams if there are any.</li><li><b>Set the scale</b> on each sheet (pick the printed scale, or click both ends of a known dimension).</li>
+      <li>Read the legend and general notes: which material each system is, how it is joined, what is insulated. Set those under <b>Material by system</b> on the estimate.</li>
+      <li>Find the ${M?'equipment schedule':'fixture schedule'} — it lists every ${M?'unit and its connection sizes':'fixture and its connection sizes'}.</li></ol>
+    <h3>3 · The systems</h3>
+    <table class="pp-std"><thead><tr><th>Tag</th><th>System</th><th>Usually piped in</th></tr></thead><tbody>${sysRows}</tbody></table>
+    ${M?`<p>Hydronic systems come in <b>supply and return pairs</b> (HHWS + HHWR, CHWS + CHWR…). Usually only one line is drawn with “S &amp; R” noted — take off the supply, then the return the same length. Refrigerant is a <b>line set</b>: a larger insulated suction and a small liquid line, run together.</p>`
+      :`<p><b>Water</b> (CW, HW, HWR) is under pressure: small pipe, sized by fixture units, in copper or PEX. <b>Drainage</b> (SAN) flows by gravity: bigger pipe sloped ¼″ per foot. Every fixture needs a <b>vent</b> (V) that ties back into the vent stack and out the roof. <b>Storm</b> (ST) takes roof drains down to the site.</p>`}
+    <h3>4 · Taking off on the drawing</h3>
+    <ol><li>Pick the <b>system</b> chip, then the <b>size</b>, <b>material</b> and <b>joint</b> on the toolbar (the joint can stay on auto).</li>
+      <li>Choose <b>Pipe</b> and click along the line — click at <b>every turn</b>. Each hard turn counts a 90° ell, each angled one a 45°. Double-click or Enter to finish.</li>
+      <li>Do the <b>mains first</b>, then the branches. Start a branch <b>on</b> a main and it tees in (Tee-in on) — that counts the tee on the main. Ending on a pipe tees in too.</li>
+      <li>When the size changes, finish the run and start a new one at the new size from the end of the last.</li>
+      <li><b>Risers</b>: pipe going up or down a wall or between floors isn’t on a floor plan. Pick <b>Riser</b>, set the height (a floor is about ${pipeStd().floorH} ft) and up/down, and click where it goes vertical. Each counts 2 ells, and every floor it passes adds a sleeve, firestop and riser clamp.</li>
+      <li><b>${M?'Equipment':'Fixtures'}</b>: pick the type and click each one. Its connections${M?' and valve set':', stops'} and the rough-in pipe in the wall are added for you.</li>
+      <li><b>Valves</b>: click on the pipe — the valve takes that pipe’s size.</li>
+      <li>Use the system filters in the Markups list to check one system at a time, and mark each sheet <b>Done</b>.</li></ol>
+    <p>Identical floors? Take off one and set the sheet to <b>×N typical</b>.</p>
+    <h3>5 · No drawing (or it doesn’t show everything)</h3>
+    <p>Use <b>Add your own</b> on the estimate: pipe by the foot (fittings are allowed per 100 ft unless you enter them), valves, anything else with a price and hours, and the ${M?'equipment':'fixture'} counts. Things engineers leave off the plans: ${M?'drain-downs, air vents, gauges and thermometers, flex connectors at pumps, makeup water, glycol fill':'the water service from the meter, the building drain to 5 ft outside, trap primers, water hammer arrestors, vent through roof flashings, hose bibbs'}.</p>
+    <h3 id="ppgFix">6 · What each ${M?'piece of equipment':'fixture'} connects</h3>
+    <table class="pp-std"><thead><tr><th>${M?'Equipment':'Fixture'}</th><th>Connections (typical)</th><th class="n">${M?'':'DFU / WSFU'}</th></tr></thead><tbody>${fixRows}</tbody></table>
+    ${M?`<p>A coil-type hook-up usually gets: 2 isolation ball valves, a balancing valve, a control valve (supplied by controls, installed by you), unions, a strainer and test plugs. These are added for you when “valve set at each hook-up” is on.</p>`
+      :`<p><b>DFU</b> (drainage fixture units) size the waste pipe; <b>WSFU</b> (water supply fixture units) size the water pipe. The app totals both — the engineer’s drawing still rules.</p>`}
+    <h3>7 · Joints</h3>
+    <table class="pp-std"><tbody>
+      <tr><td><b>Sweat</b></td><td>Soldered copper — water. Cheap fittings, more labor.</td></tr><tr><td><b>Press</b></td><td>Copper or stainless pressed with a tool — fast, pricier fittings.</td></tr>
+      <tr><td><b>Brazed</b></td><td>Refrigerant and medical gas — hotter than solder.</td></tr><tr><td><b>PEX</b></td><td>Crimp or expansion rings — fast for water in walls.</td></tr>
+      <tr><td><b>Solvent weld</b></td><td>Glued PVC / ABS / CPVC — waste, vent, condensate.</td></tr><tr><td><b>No-hub</b></td><td>Cast iron joined with banded couplings — quiet waste and storm.</td></tr>
+      <tr><td><b>Threaded</b></td><td>Steel 2″ and under — gas and small hydronic.</td></tr><tr><td><b>Grooved</b></td><td>Steel 2½″ and up — mechanical couplings, fast.</td></tr>
+      <tr><td><b>Welded</b></td><td>Steel — steam, large or high-pressure lines.</td></tr></tbody></table>
+    <h3>8 · Often missed</h3>
+    <ul class="pp-check">${(M?['Supply AND return','Condensate drains from every coil','Air vents at high points, drains at low points','Pipe insulation (often a sub)','Sleeves and firestopping','Seismic bracing','Pipe labels / ID','Pressure test and flush','Glycol or water treatment']
+      :['Vent through roof flashings','Cleanouts (added for you)','Trap primers for floor drains','Water hammer arrestors at flush valves','Gas cock and drip leg at each appliance','Insulation on water and storm','Sleeves and firestopping','Testing, chlorination, inspections','Water heater venting and expansion tank']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  sheetShell({title:'How to take off '+(M?'mechanical piping':'plumbing'),bodyNode:body,full:true});
+  if(jump==='fix')setTimeout(()=>{const h=body.querySelector('#ppgFix');if(h)h.scrollIntoView({block:'start'});},300);}
 /* ---------- one estimate: drawings + grand total ---------- */
 function viewEstimate(app){
   const e=estFind(S.estId);if(!e){S.route=['jobs','estimates'];return render();}
+  if(estIsPiping(e))return viewPipeEstimate(app,e);
   // estimates are locked by default: the first time one is opened with rates to capture, it keeps them
   {const s0=estSettings();   // wait for any pending fine-tune to settle, so the lock keeps what you were shown
    if(e.lock===undefined&&estCatUsed(s0,estIsInstall(e)?'install':'clean')&&(!s0.autoTune||s0.tunedSig===estTuneSig(s0))){
@@ -6596,7 +7147,7 @@ function estPdfShared(d,goingEstId){return !!d.pdfKey&&S.estdraws.some(x=>x.id!=
 async function estDuplicate(e){
   const cl=o=>JSON.parse(JSON.stringify(o)),base=String(e.name||'Estimate').replace(/\s*\(Rev \d+\)$/,'');
   let k=2;while(S.estimates.some(x=>x.name===base+' (Rev '+k+')'))k++;
-  const c=cl(e);c.id=uid();c.name=base+' (Rev '+k+')';c.createdAt=now();c.copyOf=e.id;delete c.actual;delete c.tuneUse;
+  const c=cl(e);c.id=uid();c.name=base+' (Rev '+k+')';c.createdAt=now();c.copyOf=e.id;delete c.actual;delete c.tuneUse;delete c.pactual;delete c.ptune;
   const draws=estDrawsOf(e.id),dm={},nd=[],nr=[];
   draws.forEach(d=>{const x=cl(d);x.id=uid();x.estId=c.id;dm[d.id]=x.id;nd.push(x);});
   draws.forEach(d=>{const rs=estRunsOf(d.id),rm={};rs.forEach(r=>rm[r.id]=uid());
@@ -6730,10 +7281,340 @@ function parseFeet(s){ s=String(s||'').trim().toLowerCase().replace(/[’']/g,"'
   const n=parseFloat(s); return isNaN(n)?null:n; }
 
 let EVW=null; // active estimate measure controller
+/* ---------- piping takeoff on a drawing: pipe runs by system / size / material / joint, risers, fixtures, valves ---------- */
+function viewPipeMeasure(app,d,e){
+  EVW=null;const disc=pipeDisc(e),SYSK=pipeSysFor(disc);
+  ['pruns','prisers','pfix','pvalves'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[];});
+  const lsKey='ductpro-pipe-cur-'+disc;let cur={};try{cur=JSON.parse(localStorage.getItem(lsKey)||'{}')||{};}catch(err){}
+  const sysM=sys=>{const o=pipeOpts(e),st=(o.sysMat||{})[sys]||{};return st.mat||pipeSysOf(sys).mat;};
+  if(SYSK.indexOf(cur.sys)<0)cur.sys=SYSK[0];
+  if(!PIPE_MATS[cur.mat])cur.mat=sysM(cur.sys);
+  if(pipeSizesFor(cur.mat).indexOf(cur.size)<0)cur.size=pipeSysOf(cur.sys).size;
+  if(pipeSizesFor(cur.mat).indexOf(cur.size)<0)cur.size=pipeSizesFor(cur.mat)[2];
+  if(!cur.conn||pipeMatOf(cur.mat).conns.indexOf(cur.conn)<0)cur.conn='auto';
+  if(!PIPE_FIX[cur.fix]||PIPE_FIX[cur.fix].disc!==disc)cur.fix=disc==='mech'?'coil':'wc';
+  if(!PIPE_SPEC[cur.valve])cur.valve='ball';
+  if(!(cur.rft>0))cur.rft=10;if(cur.rdir!=='dn')cur.rdir='up';
+  const saveCur=()=>{try{localStorage.setItem(lsKey,JSON.stringify(cur));}catch(err){}};
+  const connOf=(mat,size,c)=>c&&c!=='auto'&&pipeMatOf(mat).conns.indexOf(c)>=0?c:pipeAutoConn(mat,size);
+  let straight=estStraightDefault(),tieSnap=estTieDefault(),showTags=true;try{showTags=localStorage.getItem('ductpro-pipe-tags')!=='0';}catch(err){}
+  const asp=(d.h||900)/(d.w||1200),VB=1000*asp;
+  app.innerHTML=`
+    <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button>
+      <div class="ttl"><h1>${esc(d.name)}</h1><div class="sub" id="evSub"></div></div>
+      ${pagerHtml(estDrawsOf(d.estId),d.id)}</div>
+    <div class="tk-ribbon pp-rib" id="tkRib" role="toolbar" aria-label="Piping takeoff tools"></div>
+    <div class="viewer-wrap" id="evWrap">
+      <div class="viewer" id="evp"><div class="canvas-stage" id="estage">
+        <img class="plan" id="eplan" src="${esc(d.img)}" alt="${esc(d.name)}" draggable="false"><canvas id="ehires"></canvas>
+        <svg id="eink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 ${VB}" preserveAspectRatio="none"></svg>
+        <div id="elabels"></div>
+      </div></div>
+      <div class="viewer-overlay"><div class="vrow"><div class="vchip" id="evHint"></div></div></div>
+      <div class="zoomcol evzoom"><button id="ezin">+</button><button id="ezout">−</button><button id="ezfit" style="font-size:13px;font-weight:700">FIT</button></div>
+    </div>
+    <aside class="tk-side tk-sheets" id="tkSheets" aria-label="Sheets"></aside>
+    <aside class="tk-side tk-marks" id="tkMarks" aria-label="Markups"></aside>
+    <div class="tk-status" id="tkStat"></div>
+    <div class="bottombar" id="evbar"></div>`;
+  const viewer=app.querySelector('#evp'),stage=app.querySelector('#estage'),ink=app.querySelector('#eink'),labels=app.querySelector('#elabels'),hint=app.querySelector('#evHint'),ehires=app.querySelector('#ehires'),vbar=app.querySelector('#evbar');
+  let baseW=viewer.clientWidth||360,baseH=baseW*asp,scale=1,tx=0,ty=0,mode='view',temp=[],tempTie=null,selId=null,hlId=null,hlT=null;
+  const hideS=new Set(),HIST={u:[],r:[]};
+  const PRO=()=>matchMedia('(min-width:1100px)').matches;
+  const dotR=()=>Math.max(0.6,4200/(scale*baseW));
+  const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;ink.style.setProperty('--u',(1000/(scale*(baseW||1000))).toFixed(5));drawLabels();const z=app.querySelector('#tkZoom');if(z)z.textContent=Math.round(scale*100)+'%';scheduleHires();};
+  function setBase(){baseW=viewer.clientWidth||360;baseH=baseW*asp;[stage,app.querySelector('#eplan'),ink,labels].forEach(x=>{if(x){x.style.width=baseW+'px';x.style.height=baseH+'px';}});}
+  function fit(){setBase();const vw=viewer.clientWidth,vh=viewer.clientHeight;scale=Math.min(vw/baseW,vh/baseH);tx=(vw-baseW*scale)/2;ty=(vh-baseH*scale)/2;apply();}
+  // sharp PDF rendering of what is on screen
+  let PG=null,pgTried=false,hiT=null,hiTok=0,hiCur=null;
+  async function loadPdf(){if(PG||pgTried)return PG;pgTried=true;if(!d.pdfChunks&&!d.pdfKey)return null;
+    try{const bytes=await loadDrawingPdfBytes(d);if(!bytes)return null;const pdf=await pdfjsLib.getDocument({data:bytes}).promise;PG=await pdf.getPage((d.pageIndex||0)+1);}catch(err){console.warn('pipe HD unavailable',err);}return PG;}
+  async function renderHires(){if(!PG||!baseW)return;const rect=viewer.getBoundingClientRect(),Sc=scale,dpr=Math.min(3,window.devicePixelRatio||1);
+    let bx0=(-tx)/Sc,by0=(-ty)/Sc,bx1=(rect.width-tx)/Sc,by1=(rect.height-ty)/Sc;const mw=(bx1-bx0)*0.1,mh=(by1-by0)*0.1;
+    bx0=Math.max(0,bx0-mw);by0=Math.max(0,by0-mh);bx1=Math.min(baseW,bx1+mw);by1=Math.min(baseH,by1+mh);const rw=bx1-bx0,rh=by1-by0;if(rw<=1||rh<=1)return;
+    const k=(d.pw||baseW)/baseW;let rsc=Sc*dpr/k,cw=Math.round(rw*k*rsc),ch=Math.round(rh*k*rsc);const cap=Math.min(1,4096/Math.max(cw,ch),Math.sqrt(16e6/(cw*ch)));
+    if(cap<1){rsc*=cap;cw=Math.round(cw*cap);ch=Math.round(ch*cap);}if(cw<2||ch<2)return;
+    const tok=++hiTok;if(hiCur){try{hiCur.cancel();}catch(err){}hiCur=null;}
+    const c=document.createElement('canvas');c.width=cw;c.height=ch;const task=PG.render({canvasContext:c.getContext('2d',{alpha:false}),viewport:PG.getViewport({scale:rsc}),transform:[1,0,0,1,-bx0*k*rsc,-by0*k*rsc]});
+    hiCur=task;try{await task.promise;}catch(err){return;}if(tok!==hiTok||S.estDrawId!==d.id)return;
+    ehires.width=cw;ehires.height=ch;ehires.getContext('2d').drawImage(c,0,0);Object.assign(ehires.style,{left:bx0+'px',top:by0+'px',width:rw+'px',height:rh+'px',display:'block'});}
+  function scheduleHires(){if(!PG)return;clearTimeout(hiT);hiT=setTimeout(renderHires,120);}
+  const toNorm=(cx,cy)=>{const r=viewer.getBoundingClientRect();return {nx:((cx-r.left)-tx)/(scale*baseW),ny:((cy-r.top)-ty)/(scale*baseH)};};
+  const toScr=(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];};
+  const toPx=(nx,ny)=>[nx*1000,ny*VB];
+  const ptsPath=a=>{let s='';for(let i=0;i<a.length;i+=2){const [x,y]=toPx(a[i],a[i+1]);s+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}return s;};
+  // saving: the whole sheet's piping lives on the drawing record
+  let saveT=null;const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(()=>pPut('estdrawings',d).catch(()=>toast('Not saved — check connection')),350);};
+  const snap=()=>pipeClone({pruns:d.pruns,prisers:d.prisers,pfix:d.pfix,pvalves:d.pvalves});
+  const restore=s=>{Object.assign(d,pipeClone(s));saveSoon();};
+  const mutate=fn=>{HIST.u.push(snap());if(HIST.u.length>80)HIST.u.shift();HIST.r=[];fn();saveSoon();refresh();};
+  function undo(){if(mode==='pipe'&&temp.length){temp.length-=2;if(!temp.length)tempTie=null;refresh();return;}const s=HIST.u.pop();if(!s){toast('Nothing to undo');return;}HIST.r.push(snap());restore(s);selId=null;refresh();}
+  function redo(){const s=HIST.r.pop();if(!s){toast('Nothing to redo');return;}HIST.u.push(snap());restore(s);refresh();}
+  const allMarks=()=>[...d.pruns.map(x=>({k:'run',x})),...d.prisers.map(x=>({k:'riser',x})),...d.pfix.map(x=>({k:'fix',x})),...d.pvalves.map(x=>({k:'valve',x}))];
+  const findMark=id=>allMarks().find(m=>m.x.id===id)||null;
+  const markSys=m=>m.k==='fix'?'FIX':m.x.sys||'CW';
+  const visible=m=>!hideS.has(markSys(m));
+  const lineW=size=>(2+Math.min(4,pipeSizeNum(size)*0.7)).toFixed(1);
+  const DASH={V:'7 4',G:'12 3 3 3',CD:'3 3',HWR:'2 4',CR:'5 3',RL:'8 3'};
+  // nearest point ON a run (for tie-ins and valves)
+  function nearRun(cx,cy,tol,skip){let best=null;for(const r of d.pruns){if(r.id===skip||hideS.has(r.sys))continue;for(let i=0;i+3<r.pts.length;i+=2){
+      const [ax,ay]=toScr(r.pts[i],r.pts[i+1]),[bx,by]=toScr(r.pts[i+2],r.pts[i+3]),dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy||1;
+      const t=Math.max(0,Math.min(1,((cx-ax)*dx+(cy-ay)*dy)/l2)),px=ax+dx*t,py=ay+dy*t,dd=Math.hypot(cx-px,cy-py);
+      if(dd<=tol&&(!best||dd<best.dd))best={r,dd,nx:r.pts[i]+(r.pts[i+2]-r.pts[i])*t,ny:r.pts[i+1]+(r.pts[i+3]-r.pts[i+1])*t};}}return best;}
+  function nearPoint(cx,cy,tol){let best=null;['prisers','pfix','pvalves'].forEach(k=>d[k].forEach(x=>{if(k!=='pfix'&&hideS.has(x.sys))return;if(k==='pfix'&&hideS.has('FIX'))return;
+    const [sx,sy]=toScr(x.p[0],x.p[1]),dd=Math.hypot(cx-sx,cy-sy);if(dd<=tol&&(!best||dd<best.dd))best={x,dd};}));return best;}
+  const markAt=(cx,cy)=>{const p=nearPoint(cx,cy,12);if(p)return p.x.id;const r=nearRun(cx,cy,7);return r?r.r.id:null;};
+  function runLen(r){return pipeRunLen(r,d);}
+  function renderInk(){let h='';
+    d.pruns.forEach(r=>{if(hideS.has(r.sys))return;const s=pipeSysOf(r.sys),da=DASH[r.sys]?` stroke-dasharray="${DASH[r.sys]}"`:'';
+      h+=`<path d="${ptsPath(r.pts)}" fill="none" stroke="${s.color}" stroke-width="${lineW(r.size)}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${da} data-pm="${r.id}" style="cursor:pointer;pointer-events:stroke"/>`;
+      [r.tie,r.tie2].forEach((t,j)=>{if(!t)return;const i=j?r.pts.length-2:0,[x,y]=toPx(r.pts[i],r.pts[i+1]);h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(dotR()*0.9).toFixed(2)}" fill="#fff" stroke="${s.color}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;});});
+    const R0=dotR();
+    d.prisers.forEach(x=>{if(hideS.has(x.sys))return;const [px,py]=toPx(x.p[0],x.p[1]),c=pipeSysOf(x.sys).color,r=R0*1.7;
+      h+=`<g data-pm="${x.id}" style="cursor:pointer;pointer-events:auto"><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" stroke="${c}" stroke-width="2.6" vector-effect="non-scaling-stroke"/>`
+        +`<path d="M${(px-r*0.75).toFixed(1)},${(py+r*0.75).toFixed(1)}L${(px+r*0.75).toFixed(1)},${(py-r*0.75).toFixed(1)}" stroke="${c}" stroke-width="2.2" vector-effect="non-scaling-stroke"/></g>`;});
+    d.pfix.forEach(x=>{if(hideS.has('FIX'))return;const [px,py]=toPx(x.p[0],x.p[1]),r=R0*1.9;
+      h+=`<rect data-pm="${x.id}" x="${(px-r).toFixed(1)}" y="${(py-r).toFixed(1)}" width="${(2*r).toFixed(1)}" height="${(2*r).toFixed(1)}" rx="${(r*0.3).toFixed(1)}" fill="#7c3aed" fill-opacity="0.18" stroke="#7c3aed" stroke-width="2.2" vector-effect="non-scaling-stroke" style="cursor:pointer;pointer-events:auto"/>`;});
+    d.pvalves.forEach(x=>{if(hideS.has(x.sys))return;const [px,py]=toPx(x.p[0],x.p[1]),c=pipeSysOf(x.sys).color,r=R0*1.5;
+      h+=`<path data-pm="${x.id}" d="M${(px-r).toFixed(1)},${(py-r*0.7).toFixed(1)}L${(px+r).toFixed(1)},${(py+r*0.7).toFixed(1)}L${(px+r).toFixed(1)},${(py-r*0.7).toFixed(1)}L${(px-r).toFixed(1)},${(py+r*0.7).toFixed(1)}Z" fill="${c}" fill-opacity="0.85" stroke="#111827" stroke-width="1.2" vector-effect="non-scaling-stroke" style="cursor:pointer;pointer-events:auto"/>`;});
+    [...new Set([hlId,selId].filter(Boolean))].forEach(id=>{const m=findMark(id);if(!m)return;
+      if(m.k==='run')h+=`<path d="${ptsPath(m.x.pts)}" fill="none" stroke="#f59e0b" stroke-width="${(R0*2.6).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" style="pointer-events:none"/>`;
+      else{const [px,py]=toPx(m.x.p[0],m.x.p[1]);h+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(R0*3).toFixed(2)}" fill="none" stroke="#f59e0b" stroke-width="3" vector-effect="non-scaling-stroke" style="pointer-events:none"/>`;}});
+    if(d.cal&&!d.cal.preset&&mode==='cal'){const [ax,ay]=toPx(d.cal.a[0],d.cal.a[1]),[bx,by]=toPx(d.cal.b[0],d.cal.b[1]);h+=`<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="var(--warn)" stroke-width="3" stroke-dasharray="8 5" vector-effect="non-scaling-stroke"/>`;}
+    const tc=mode==='cal'?'var(--warn)':mode==='ruler'?'#0284c7':pipeSysOf(cur.sys).color;
+    if(temp.length>=4)h+=`<path d="${ptsPath(temp)}" fill="none" stroke="${tc}" stroke-width="${mode==='pipe'?lineW(cur.size):2.4}" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    for(let i=0;i<temp.length;i+=2){const [x,y]=toPx(temp[i],temp[i+1]);h+=`<circle cx="${x}" cy="${y}" r="${R0.toFixed(2)}" fill="${tc}" vector-effect="non-scaling-stroke"/>`;}
+    ink.innerHTML=h;
+    ink.querySelectorAll('[data-pm]').forEach(el=>el.addEventListener('click',ev=>{if(mode!=='view')return;ev.stopPropagation();pick(el.getAttribute('data-pm'));}));}
+  function drawLabels(){if(!labels.isConnected)return;let h='';const k=1/scale;
+    if(showTags){d.pruns.forEach(r=>{if(hideS.has(r.sys)||r.pts.length<4)return;let bi=0,bl=-1;for(let i=0;i+3<r.pts.length;i+=2){const l=Math.hypot((r.pts[i+2]-r.pts[i])*baseW,(r.pts[i+3]-r.pts[i+1])*baseH);if(l>bl){bl=l;bi=i;}}
+        if(bl*scale<46)return;const nx=(r.pts[bi]+r.pts[bi+2])/2,ny=(r.pts[bi+1]+r.pts[bi+3])/2,s=pipeSysOf(r.sys);
+        h+=`<div class="pp-tag" style="left:${nx*baseW}px;top:${ny*baseH}px;transform:translate(-50%,-50%) scale(${k});--pc:${s.color}">${esc(r.size)}″ ${esc(s.short)}</div>`;});
+      d.prisers.forEach(x=>{if(hideS.has(x.sys))return;const s=pipeSysOf(x.sys);h+=`<div class="pp-tag pp-off" style="left:${x.p[0]*baseW}px;top:${x.p[1]*baseH}px;transform:translate(14px,-50%) scale(${k});transform-origin:left center;--pc:${s.color}">${x.dir==='dn'?'↓':'↑'} ${esc(x.size)}″ ${esc(s.short)} · ${ft1(+x.ft||0)}′</div>`;});
+      d.pvalves.forEach(x=>{if(hideS.has(x.sys))return;const v=PIPE_SPEC[x.t];h+=`<div class="pp-tag pp-off" style="left:${x.p[0]*baseW}px;top:${x.p[1]*baseH}px;transform:translate(12px,-50%) scale(${k});transform-origin:left center;--pc:#111827">${esc(v?v.short:x.t)}${v&&!v.u?' '+esc(x.size)+'″':''}</div>`;});}
+    d.pfix.forEach(x=>{if(hideS.has('FIX'))return;const f=PIPE_FIX[x.t];h+=`<div class="pp-fx" style="left:${x.p[0]*baseW}px;top:${x.p[1]*baseH}px;transform:translate(-50%,-50%) scale(${k})">${esc(f?f.short:x.t)}</div>`;});
+    labels.innerHTML=h;}
+  function refresh(){if(!viewer.isConnected)return;renderInk();drawLabels();chrome();}
+  function sheetSum(x){let L=0;pipeRunsOf(x).forEach(r=>L+=pipeRunLen(r,x));pipePts(x,'prisers').forEach(r=>L+=+r.ft||0);return {L,fx:pipePts(x,'pfix').length,n:pipeRunsOf(x).length+pipePts(x,'prisers').length+pipePts(x,'pfix').length+pipePts(x,'pvalves').length};}
+  function chrome(){const t=sheetSum(d);app.querySelector('#evSub').textContent=d.cal?`${PIPE_DISC_LABEL[disc]} · ${ft1(t.L)} lf · ${t.fx} fixture${t.fx!==1?'s':''}`:'No scale yet — set one first';
+    document.documentElement.classList.toggle('placing',mode!=='view');renderHint();renderRib();renderSide();renderStat();renderBar();}
+  function renderHint(){const s=pipeSysOf(cur.sys);
+    hint.innerHTML=!d.cal?`${I.info}<span>Set the scale to start — Scale on the toolbar</span>`
+      :mode==='pipe'?`${I.pen}<span><b style="color:${s.color}">${esc(cur.size)}″ ${esc(s.short)}</b> · click each turn · double-click or Enter to finish${tieSnap?' · start on a pipe to tee off it':''}</span>`
+      :mode==='riser'?`${I.plus}<span>Click where a <b>${esc(s.short)}</b> pipe goes ${cur.rdir==='dn'?'down':'up'} a wall or between floors · ${ft1(cur.rft)} ft</span>`
+      :mode==='fix'?`${I.plus}<span>Click each <b>${esc(PIPE_FIX[cur.fix].label)}</b> · its pipe connections are counted for you</span>`
+      :mode==='valve'?`${I.plus}<span>Click on a pipe to place a <b>${esc(PIPE_SPEC[cur.valve].label)}</b> — it takes that pipe's size</span>`
+      :mode==='cal'?`${I.ruler}<span>Click both ends of a dimension you know</span>`:mode==='ruler'?`${I.ruler}<span>Click to measure — nothing is saved</span>`
+      :selId?`${I.move}<span>${esc(markName(findMark(selId)))} · double-click for properties · Delete removes it · Esc</span>`:`${I.move}<span>Scroll to zoom · drag to pan · pick a tool above</span>`;}
+  function markName(m){if(!m)return '';const x=m.x;if(m.k==='run'){const s=pipeSysOf(x.sys);return `${x.label?x.label+' · ':''}${x.size}″ ${s.short} · ${pipeMatOf(x.mat).short} ${pipeConnOf(connOf(x.mat,x.size,x.conn)).label.toLowerCase()} · ${ft1(runLen(x))} lf`;}
+    if(m.k==='riser')return `Riser ${x.dir==='dn'?'down':'up'} · ${x.size}″ ${pipeSysOf(x.sys).short} · ${ft1(+x.ft||0)} ft`;
+    if(m.k==='fix'){const f=PIPE_FIX[x.t];return (f?f.label:x.t)+(x.loop&&PIPE_LOOPS[x.loop]?' · '+PIPE_LOOPS[x.loop][2]:'');}
+    const v=PIPE_SPEC[x.t];return (v?v.label:x.t)+(v&&!v.u?' · '+x.size+'″':'')+' · '+pipeSysOf(x.sys).short;}
+  const TOOLS=[['view',I.move,'Select'],['ruler',I.ruler,'Measure'],['cal',I.ruler,'Scale'],['pipe',I.pen,'Pipe'],['riser',I.layers||I.plus,'Riser'],['fix',I.grid||I.plus,'Fixture'],['valve',I.tie||I.plus,'Valve']];
+  function tool(t){if(t!=='view'&&t!=='cal'&&!d.cal){toast('Set the scale first');scaleSheet();return;}
+    if(mode==='pipe'&&temp.length>=4)finishRun();temp=[];tempTie=null;
+    if(t==='cal'){mode='view';scaleSheet();refresh();return;}mode=t;if(t!=='view')selId=null;refresh();}
+  function scaleSheet(){estScaleSheet(d,{onApply:()=>refresh(),onMeasure:()=>{mode='cal';temp=[];refresh();}});}
+  const opt=(v,l,on)=>`<option value="${esc(v)}"${on?' selected':''}>${esc(l)}</option>`;
+  function renderRib(){const rib=app.querySelector('#tkRib');if(!rib||!PRO())return;
+    const tb=([t,ic,lab])=>`<button type="button" class="tk-tool${(t==='cal'?false:mode===t)?' on':''}" data-pt="${t}"${t!=='view'&&t!=='cal'&&!d.cal?' disabled':''}>${ic}<span>${t==='cal'&&!d.cal?'Set scale':lab}</span></button>`;
+    const sizes=pipeSizesFor(cur.mat),mats=PIPE_MAT_LIST.map(m=>m[0]),conns=pipeMatOf(cur.mat).conns;
+    const ctx=mode==='fix'?`<div class="tk-grp"><div class="tk-row"><select class="pp-sel pp-wide" id="ppFix">${PIPE_FIX_LIST.filter(f=>f[3]===disc).map(f=>opt(f[0],f[1],f[0]===cur.fix)).join('')}</select></div><div class="tk-gl">Fixture / equipment</div></div>`
+      :mode==='valve'?`<div class="tk-grp"><div class="tk-row"><select class="pp-sel pp-wide" id="ppVal">${PIPE_SPEC_LIST.filter(v=>v[7]===disc||v[7]==='both').map(v=>opt(v[0],v[1],v[0]===cur.valve)).join('')}</select></div><div class="tk-gl">Valve / specialty</div></div>`
+      :mode==='riser'?`<div class="tk-grp"><div class="tk-row"><input class="pp-sel pp-num" id="ppRft" inputmode="decimal" value="${ft1(cur.rft)}" title="Vertical feet"><span class="pp-u">ft</span><div class="tk-row tk-seg" style="flex:none"><button type="button" data-rd="up" class="${cur.rdir==='up'?'on':''}">↑ Up</button><button type="button" data-rd="dn" class="${cur.rdir==='dn'?'on':''}">↓ Down</button></div></div><div class="tk-gl">Riser height</div></div>`:'';
+    rib.innerHTML=`<div class="tk-grp"><div class="tk-row">${TOOLS.slice(0,2).map(tb).join('')}</div><div class="tk-gl">Navigate</div></div>
+      <div class="tk-grp"><div class="tk-row">${tb(TOOLS[2])}</div><div class="tk-gl">Calibrate</div></div>
+      <div class="tk-grp"><div class="tk-row">${TOOLS.slice(3).map(tb).join('')}</div><div class="tk-gl">Take off</div></div>
+      <div class="tk-grp"><div class="tk-kinds pp-sys">${SYSK.map(k=>{const s=PIPE_SYS[k];return `<button type="button" data-ps="${k}" class="${k===cur.sys?'on':''}" style="--kc:${s.color}" title="${esc(s.label)}"><i></i>${esc(s.short)}</button>`;}).join('')}</div><div class="tk-gl">System</div></div>
+      <div class="tk-grp"><div class="tk-row"><select class="pp-sel" id="ppSize" title="Pipe size">${sizes.map(z=>opt(z,z+'″',z===cur.size)).join('')}</select>
+        <select class="pp-sel" id="ppMat" title="Material">${mats.map(m=>opt(m,PIPE_MATS[m].short,m===cur.mat)).join('')}</select>
+        <select class="pp-sel" id="ppConn" title="How it is joined">${opt('auto','Joint: auto ('+pipeConnOf(pipeAutoConn(cur.mat,cur.size)).label.split(' ')[0]+')',cur.conn==='auto')}${conns.map(c=>opt(c,PIPE_CONNS[c].label,c===cur.conn)).join('')}</select></div><div class="tk-gl">Size · material · joint</div></div>
+      ${ctx}
+      <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm${straight?' on':''}" data-psn="straight" title="Every point horizontal, vertical or 45°">${I.rule45}<span>Straight</span></button><button type="button" class="tk-tool sm${tieSnap?' on':''}" data-psn="tie" title="Starting or ending on a pipe tees into it">${I.tie}<span>Tee-in</span></button><button type="button" class="tk-tool sm${showTags?' on':''}" data-psn="tags" title="Size tags on the plan">${I.note||I.list}<span>Tags</span></button></div><div class="tk-gl">Snap · show</div></div>
+      <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm" id="ppUndo">${I.undo}<span>Undo</span></button><button type="button" class="tk-tool sm tkredo" id="ppRedo">${I.undo}<span>Redo</span></button><button type="button" class="tk-tool sm" id="ppEst">${I.list}<span>Estimate</span></button></div><div class="tk-gl">Edit</div></div>`;
+    rib.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>tool(b.dataset.pt));
+    rib.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>setSys(b.dataset.ps));
+    rib.querySelector('#ppSize').onchange=ev=>{cur.size=ev.target.value;saveCur();applyPick();};
+    rib.querySelector('#ppMat').onchange=ev=>{cur.mat=ev.target.value;const sz=pipeSizesFor(cur.mat);if(sz.indexOf(cur.size)<0)cur.size=sz[Math.min(2,sz.length-1)];if(pipeMatOf(cur.mat).conns.indexOf(cur.conn)<0)cur.conn='auto';saveCur();applyPick();};
+    rib.querySelector('#ppConn').onchange=ev=>{cur.conn=ev.target.value;saveCur();applyPick();};
+    {const f=rib.querySelector('#ppFix');if(f)f.onchange=()=>{cur.fix=f.value;saveCur();refresh();};const v=rib.querySelector('#ppVal');if(v)v.onchange=()=>{cur.valve=v.value;saveCur();refresh();};
+     const rf=rib.querySelector('#ppRft');if(rf)rf.onchange=()=>{const x=parseFeet(rf.value);if(x>0){cur.rft=x;saveCur();}refresh();};}
+    rib.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{cur.rdir=b.dataset.rd;saveCur();refresh();});
+    rib.querySelectorAll('[data-psn]').forEach(b=>b.onclick=()=>{const k=b.dataset.psn;
+      if(k==='straight'){straight=!straight;try{localStorage.setItem('ductpro-est-straight',straight?'1':'0');}catch(err){}}
+      else if(k==='tie'){tieSnap=!tieSnap;try{localStorage.setItem('ductpro-est-tie',tieSnap?'1':'0');}catch(err){}}
+      else{showTags=!showTags;try{localStorage.setItem('ductpro-pipe-tags',showTags?'1':'0');}catch(err){}}refresh();});
+    rib.querySelector('#ppUndo').onclick=undo;rib.querySelector('#ppRedo').onclick=redo;rib.querySelector('#ppEst').onclick=()=>app.querySelector('#back').click();}
+  // the size / material / joint you pick also changes the picked run (like a properties bar)
+  function applyPick(){const m=selId&&findMark(selId);if(m&&(m.k==='run'||m.k==='riser')){mutate(()=>{m.x.size=cur.size;m.x.mat=cur.mat;m.x.conn=cur.conn==='auto'?'':cur.conn;});toast('Picked '+(m.k==='run'?'run':'riser')+' changed');}else refresh();}
+  function setSys(k){cur.sys=k;cur.mat=sysM(k);const sz=pipeSizesFor(cur.mat);cur.size=sz.indexOf(pipeSysOf(k).size)>=0?pipeSysOf(k).size:sz[2];cur.conn='auto';saveCur();
+    const m=selId&&findMark(selId);if(m&&m.k!=='fix'){mutate(()=>{m.x.sys=k;});toast('Picked markup moved to '+pipeSysOf(k).label);}else refresh();}
+  function renderSide(){if(!PRO())return;const sh=app.querySelector('#tkSheets'),mk=app.querySelector('#tkMarks');
+    const list=estDrawsOf(d.estId),keepS=(sh.querySelector('.tk-list')||{}).scrollTop||0,nChk=list.filter(x=>x.done).length;
+    sh.innerHTML=`<div class="tk-ph"><b>Sheets</b><span>${nChk}/${list.length} checked</span></div><div class="tk-list">${list.map((x,i)=>{const t=sheetSum(x);
+      return `<button type="button" class="tk-sheet${x.id===d.id?' on':''}${x.done?' st-'+x.done:''}" data-sh="${x.id}"><span class="tk-thumb"><img src="${esc(x.img)}" alt="" loading="lazy" draggable="false">${x.done?`<i class="tk-badge">${x.done==='done'?'✓ Done':'No piping'}</i>`:''}${estRep(x)>1?`<i class="tk-badge rep">×${estRep(x)}</i>`:''}</span>
+        <span class="tk-sn"><span class="tk-si">${i+1}</span>${esc(x.name||'Sheet '+(i+1))}</span><span class="tk-sm">${x.cal?(t.n?`${ft1(t.L)} lf · ${t.fx} fix`:'No markups'):'No scale'}</span></button>`;}).join('')}</div>`;
+    {const tl=sh.querySelector('.tk-list');if(tl&&keepS)tl.scrollTop=keepS;}
+    sh.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{if(b.dataset.sh!==d.id)openSheet(b.dataset.sh);});
+    // markups, grouped by system
+    const keepM=(mk.querySelector('.tk-tblw')||{}).scrollTop||0,bySys={};let TL=0;
+    d.pruns.forEach(r=>{(bySys[r.sys]=bySys[r.sys]||{runs:[],ris:[],L:0}).runs.push(r);});d.prisers.forEach(r=>{(bySys[r.sys]=bySys[r.sys]||{runs:[],ris:[],L:0}).ris.push(r);});
+    const order=PIPE_SYS_LIST.map(x=>x[0]).filter(k=>bySys[k]);
+    let rows='';order.forEach(k=>{const g=bySys[k],s=PIPE_SYS[k],off=hideS.has(k);g.runs.forEach(r=>g.L+=runLen(r));g.ris.forEach(r=>g.L+=+r.ft||0);if(!off)TL+=g.L;
+      rows+=`<tr class="pp-gh${off?' off':''}"><td><i class="tk-dot" style="background:${s.color}"></i></td><td class="tk-subj" colspan="2"><b>${esc(s.label)}</b></td><td class="num"><b>${ft1(g.L)}</b></td></tr>`;
+      g.runs.forEach(r=>{rows+=`<tr class="tk-mr${off?' off':''}${r.id===selId?' sel':''}" data-mr="${r.id}"><td></td><td class="tk-subj">${r.label?esc(r.label):'Run'}<small> ${esc(pipeMatOf(r.mat).short)} ${esc(pipeConnOf(connOf(r.mat,r.size,r.conn)).label.split(' ')[0].toLowerCase())}${r.tie||r.tie2?' · tee':''}</small></td><td class="num">${esc(r.size)}″</td><td class="num">${ft1(runLen(r))}</td></tr>`;});
+      g.ris.forEach(r=>{rows+=`<tr class="tk-mr${off?' off':''}${r.id===selId?' sel':''}" data-mr="${r.id}"><td></td><td class="tk-subj">Riser ${r.dir==='dn'?'↓':'↑'}<small> vertical</small></td><td class="num">${esc(r.size)}″</td><td class="num">${ft1(+r.ft||0)}</td></tr>`;});});
+    const fc={};d.pfix.forEach(x=>{const k=x.t+'|'+(x.loop||'');(fc[k]=fc[k]||{t:x.t,loop:x.loop,ids:[]}).ids.push(x.id);});
+    const vc={};d.pvalves.forEach(x=>{const k=x.t+'|'+(PIPE_SPEC[x.t]&&PIPE_SPEC[x.t].u?'':x.size);(vc[k]=vc[k]||{t:x.t,size:x.size,ids:[]}).ids.push(x.id);});
+    const cnt=Object.values(fc).map(o=>`<tr class="tk-mr${o.ids.indexOf(selId)>=0?' sel':''}${hideS.has('FIX')?' off':''}" data-mr="${o.ids[0]}"><td><i class="tk-dot sq" style="background:#7c3aed"></i></td><td class="tk-subj">${esc(PIPE_FIX[o.t]?PIPE_FIX[o.t].label:o.t)}${o.loop&&PIPE_LOOPS[o.loop]?`<small> ${esc(PIPE_LOOPS[o.loop][2])}</small>`:''}</td><td class="num" colspan="2">${o.ids.length}</td></tr>`).join('')
+      +Object.values(vc).map(o=>{const v=PIPE_SPEC[o.t];return `<tr class="tk-mr${o.ids.indexOf(selId)>=0?' sel':''}" data-mr="${o.ids[0]}"><td><i class="tk-dot sq" style="background:#111827"></i></td><td class="tk-subj">${esc(v?v.label:o.t)}</td><td class="num">${v&&!v.u?esc(o.size)+'″':''}</td><td class="num">${o.ids.length}</td></tr>`;}).join('');
+    mk.innerHTML=`<div class="tk-ph"><b>Markups</b><span>${allMarks().length} on this sheet</span></div>
+      ${order.length||d.pfix.length?`<div class="tk-filt">${order.map(k=>`<button type="button" data-fs="${k}" class="${hideS.has(k)?'':'on'}"><i style="background:${PIPE_SYS[k].color}"></i>${esc(PIPE_SYS[k].short)}</button>`).join('')}${d.pfix.length?`<button type="button" data-fs="FIX" class="${hideS.has('FIX')?'':'on'}"><i style="background:#7c3aed"></i>Fixtures</button>`:''}</div>`:''}
+      <div class="tk-tblw"><table class="tk-tbl"><thead><tr><th></th><th>Pipe</th><th class="num">Size</th><th class="num">LF</th></tr></thead><tbody>${rows||`<tr><td></td><td colspan="3" class="tk-empty">${d.cal?'Nothing taken off yet. Pick a <b>system</b>, then <b>Pipe</b>, and click along the line.':'Set the scale to start.'}</td></tr>`}</tbody></table>
+      ${cnt?`<table class="tk-tbl tk-cnt"><thead><tr><th></th><th>Counts</th><th class="num" colspan="2">Qty</th></tr></thead><tbody>${cnt}</tbody></table>`:''}</div>
+      <div class="tk-foot">${order.map(k=>hideS.has(k)?'':`<div class="tk-fr pp-fr"><i class="tk-dot" style="background:${PIPE_SYS[k].color}"></i><span>${esc(PIPE_SYS[k].label)}</span><b>${ft1(bySys[k].L)} lf</b></div>`).join('')}
+        <div class="tk-fr tk-ft pp-fr"><span>Sheet total${estRep(d)>1?' × '+estRep(d)+' typical':''}</span><b>${ft1(TL*estRep(d))} lf</b></div></div>`;
+    {const tw=mk.querySelector('.tk-tblw');if(tw&&keepM)tw.scrollTop=keepM;}
+    mk.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const k=b.dataset.fs;if(hideS.has(k))hideS.delete(k);else hideS.add(k);refresh();});
+    mk.querySelectorAll('[data-mr]').forEach(tr=>{tr.onclick=()=>{pick(tr.dataset.mr);focus(tr.dataset.mr);};tr.ondblclick=()=>props(tr.dataset.mr);});}
+  function renderStat(){const st=app.querySelector('#tkStat');if(!st||!PRO())return;const t=sheetSum(d);
+    st.innerHTML=`<button type="button" class="tk-sb" id="ppSc">${I.ruler}<span>${d.cal?esc(estScaleLabel(d)):'No scale'}</span></button>
+      <button type="button" class="tk-sb tk-st${d.done==='done'?' on':''}" id="ppDone" title="Mark this sheet taken off">✓ DONE</button><button type="button" class="tk-sb tk-st nd${d.done==='none'?' on':''}" id="ppNone" title="No piping on this sheet">NO PIPING</button><button type="button" class="tk-sb" id="ppNext" title="Next sheet not marked">NEXT ›</button><button type="button" class="tk-sb tk-rep${estRep(d)>1?' on':''}" id="ppRep" title="Typical sheet: identical floors">×${estRep(d)}</button>
+      <span class="tk-sb tk-live" id="tkLive"></span><span class="tk-grow"></span>
+      <span class="tk-sb"><b>${ft1(t.L)}</b> lf · ${d.prisers.length} riser${d.prisers.length!==1?'s':''} · ${t.fx} fixture${t.fx!==1?'s':''} · ${d.pvalves.length} valve${d.pvalves.length!==1?'s':''}</span>
+      <span class="tk-zm"><button type="button" id="ppZo">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="ppZi">+</button><button type="button" id="ppZf">Fit</button></span>`;
+    st.querySelector('#ppSc').onclick=scaleSheet;
+    const done=v=>{d.done=d.done===v?null:v;if(!d.done)delete d.done;pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));refresh();};
+    st.querySelector('#ppDone').onclick=()=>done('done');st.querySelector('#ppNone').onclick=()=>done('none');
+    st.querySelector('#ppNext').onclick=()=>{const L=estDrawsOf(d.estId),i=L.findIndex(x=>x.id===d.id);for(let k=1;k<L.length;k++){const x=L[(i+k)%L.length];if(!x.done){openSheet(x.id);return;}}toast('Every sheet is checked');};
+    st.querySelector('#ppRep').onclick=repSheet;
+    st.querySelector('#ppZo').onclick=()=>zoomBy(1/1.4);st.querySelector('#ppZi').onclick=()=>zoomBy(1.4);st.querySelector('#ppZf').onclick=fit;}
+  function renderBar(){if(PRO()){vbar.innerHTML='';vbar.classList.add('tk-idle');return;}vbar.classList.remove('tk-idle');
+    vbar.innerHTML=`<p class="cl-note" style="margin:0;font-size:13px;text-align:center;flex:1">Piping takeoff is set up for a computer screen. You can look here; measure on a wider screen.</p>`;}
+  function repSheet(){const body=document.createElement('div');body.innerHTML=`<p class="cl-note">Is this a typical floor? Everything on this sheet is counted this many times.</p><div class="field" style="margin-top:12px"><label>Times</label><input class="inp" id="ppRepN" inputmode="numeric" value="${estRep(d)}"></div>`;
+    const foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Save';const ctl=sheetShell({title:'Typical sheet',bodyNode:body,footNode:foot});
+    foot.onclick=()=>{const n=Math.round(+body.querySelector('#ppRepN').value||1);if(n>=2&&n<=99)d.rep=n;else delete d.rep;pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));ctl.close();refresh();};}
+  function openSheet(id){window.removeEventListener('keydown',onKey);go('estmeasure',{estDrawId:id,replace:true});}
+  function zoomBy(f){const vw=viewer.clientWidth/2,vh=viewer.clientHeight/2,ax=(vw-tx)/scale,ay=(vh-ty)/scale;scale=Math.max(0.2,Math.min(16,scale*f));tx=vw-ax*scale;ty=vh-ay*scale;apply();}
+  function pick(id){selId=id;mode='view';const m=findMark(id);if(m&&(m.k==='run'||m.k==='riser')){cur.sys=m.x.sys;cur.size=m.x.size;cur.mat=m.x.mat;cur.conn=m.x.conn||'auto';}refresh();}
+  function focus(id){const m=findMark(id);if(!m)return;let bb;if(m.k==='run'){let x0=1,y0=1,x1=0,y1=0;for(let i=0;i<m.x.pts.length;i+=2){x0=Math.min(x0,m.x.pts[i]);x1=Math.max(x1,m.x.pts[i]);y0=Math.min(y0,m.x.pts[i+1]);y1=Math.max(y1,m.x.pts[i+1]);}bb=[x0,y0,x1,y1];}
+    else bb=[m.x.p[0]-0.01,m.x.p[1]-0.01,m.x.p[0]+0.01,m.x.p[1]+0.01];
+    const vw=viewer.clientWidth,vh=viewer.clientHeight,w=Math.max(bb[2]-bb[0],0.02)*1.6,ht=Math.max(bb[3]-bb[1],0.02)*1.6;
+    scale=Math.max(0.2,Math.min(8,Math.min(vw/(w*baseW),vh/(ht*baseH))));tx=vw/2-(bb[0]+bb[2])/2*baseW*scale;ty=vh/2-(bb[1]+bb[3])/2*baseH*scale;apply();
+    hlId=id;clearTimeout(hlT);hlT=setTimeout(()=>{hlId=null;if(viewer.isConnected)renderInk();},2200);renderInk();}
+  // ---- placing ----
+  function snapPt(nx,ny,shift){if((straight||shift)&&temp.length>=2){const lx=temp[temp.length-2],ly=temp[temp.length-1],W=d.w||1,H=d.h||1,ax=(nx-lx)*W,ay=(ny-ly)*H,an=Math.round(Math.atan2(ay,ax)/(Math.PI/4))*(Math.PI/4),L=Math.hypot(ax,ay);
+      return [lx+Math.cos(an)*L/W,ly+Math.sin(an)*L/H];}return [nx,ny];}
+  function tap(cx,cy,shift){const {nx,ny}=toNorm(cx,cy);
+    if(mode==='pipe'){if(!temp.length){const p=nearPoint(cx,cy,12);if(p&&p.x.p){temp=[p.x.p[0],p.x.p[1]];refresh();return;}
+        if(tieSnap){const r=nearRun(cx,cy,10);if(r){temp=[r.nx,r.ny];tempTie=r.r.id;toast('Tees off the '+pipeSysOf(r.r.sys).short+' pipe');refresh();return;}}
+        temp=[nx,ny];refresh();return;}
+      const [sx,sy]=snapPt(nx,ny,shift),[lx,ly]=toScr(temp[temp.length-2],temp[temp.length-1]);if(Math.hypot(cx-lx,cy-ly)<5)return;   // the 2nd click of a double-click
+      temp.push(sx,sy);refresh();return;}
+    if(mode==='cal'||mode==='ruler'){const [sx,sy]=snapPt(nx,ny,shift);temp.push(sx,sy);if(mode==='cal'&&temp.length===4)askLength();refresh();return;}
+    if(mode==='riser'){let p=[nx,ny];for(const r of d.pruns){for(const i of [0,r.pts.length-2]){const [sx,sy]=toScr(r.pts[i],r.pts[i+1]);if(Math.hypot(cx-sx,cy-sy)<12){p=[r.pts[i],r.pts[i+1]];break;}}}
+      mutate(()=>d.prisers.push({id:uid(),p,sys:cur.sys,size:cur.size,mat:cur.mat,conn:cur.conn==='auto'?'':cur.conn,ft:cur.rft,dir:cur.rdir}));return;}
+    if(mode==='fix'){const f=PIPE_FIX[cur.fix];const loop=f.loop?(pipeLoopOfSys(cur.sys)||f.loop):'';mutate(()=>d.pfix.push({id:uid(),p:[nx,ny],t:cur.fix,loop}));return;}
+    if(mode==='valve'){const r=nearRun(cx,cy,12);const x={id:uid(),p:r?[r.nx,r.ny]:[nx,ny],t:cur.valve,sys:r?r.r.sys:cur.sys,size:r?r.r.size:cur.size};mutate(()=>d.pvalves.push(x));
+      if(!r)toast('Not on a pipe — sized '+cur.size+'″ '+pipeSysOf(cur.sys).short);return;}
+    const id=markAt(cx,cy);if(id)pick(id);else if(selId){selId=null;refresh();}}
+  function finishRun(){if(temp.length<4){temp=[];tempTie=null;refresh();return;}
+    const pts=temp.slice(),r={id:uid(),pts,sys:cur.sys,size:cur.size,mat:cur.mat,conn:cur.conn==='auto'?'':cur.conn,at:now()};if(tempTie)r.tie=tempTie;
+    if(tieSnap){const [ex,ey]=toScr(pts[pts.length-2],pts[pts.length-1]),hit=nearRun(ex,ey,10,tempTie);if(hit){r.pts[r.pts.length-2]=hit.nx;r.pts[r.pts.length-1]=hit.ny;r.tie2=hit.r.id;}}
+    temp=[];tempTie=null;mutate(()=>d.pruns.push(r));toast(`${ft1(runLen(r))} lf of ${r.size}″ ${pipeSysOf(r.sys).short}`);}
+  function askLength(){const body=document.createElement('div');body.innerHTML=`<p class="cl-note">How long is the line you just drew?</p><div class="field" style="margin-top:12px"><label>Length</label><input class="inp" id="calLen" inputmode="decimal" placeholder="e.g. 20 or 20' 6&quot;"></div>`;
+    const foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Set scale';const ctl=sheetShell({title:'Set scale',bodyNode:body,footNode:foot});
+    const inp=body.querySelector('#calLen');setTimeout(()=>inp.focus(),250);inp.onkeydown=ev=>{if(ev.key==='Enter')foot.click();};
+    ctl.scrim.addEventListener('click',ev=>{if(ev.target===ctl.scrim){mode='view';temp=[];refresh();}});
+    foot.onclick=async()=>{const ft=parseFeet(inp.value);if(!ft||ft<=0){toast('Enter a length in feet');return;}d.cal={a:[temp[0],temp[1]],b:[temp[2],temp[3]],ft};
+      await pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));ctl.close();mode='view';temp=[];refresh();toast('Scale set');offerScaleToOthers(d);};}
+  // ---- properties of one markup ----
+  function props(id){const m=findMark(id);if(!m)return;const x=m.x,body=document.createElement('div');
+    const sysSel=v=>`<select class="inp" id="pSys">${SYSK.concat(SYSK.indexOf(v)<0&&v?[v]:[]).map(k=>opt(k,PIPE_SYS[k].label,k===v)).join('')}</select>`;
+    const matSel=v=>`<select class="inp" id="pMat">${PIPE_MAT_LIST.map(q=>opt(q[0],q[1],q[0]===v)).join('')}</select>`;
+    const szSel=(mat,v)=>`<select class="inp" id="pSize">${pipeSizesFor(mat).map(z=>opt(z,z+'″',z===v)).join('')}</select>`;
+    const cnSel=(mat,v)=>`<select class="inp" id="pConn">${opt('','Auto ('+pipeConnOf(pipeAutoConn(mat,x.size)).label+')',!v)}${pipeMatOf(mat).conns.map(c=>opt(c,PIPE_CONNS[c].label,c===v)).join('')}</select>`;
+    const f=(l,h)=>`<div class="field"><label>${l}</label>${h}</div>`;
+    let h='';if(m.k==='run'){const t=pipeTurns(x.pts,d.w||1,d.h||1);
+      h=`<div class="stats" style="margin-bottom:12px"><div class="s"><b>${ft1(runLen(x))}</b><span>Linear ft</span></div><div class="s"><b>${t.e90}</b><span>90° ells</span></div><div class="s"><b>${t.e45}</b><span>45° ells</span></div><div class="s"><b>${(x.tie?1:0)+(x.tie2?1:0)}</b><span>Tees</span></div></div>`
+        +f('System',sysSel(x.sys))+f('Size',szSel(x.mat,x.size))+f('Material',matSel(x.mat))+f('Joint',cnSel(x.mat,x.conn))+f('Label (optional)',`<input class="inp" id="pLab" value="${esc(x.label||'')}" placeholder="e.g. Main to 2nd floor">`);}
+    else if(m.k==='riser')h=f('System',sysSel(x.sys))+f('Vertical feet',`<input class="inp" id="pFt" inputmode="decimal" value="${ft1(+x.ft||0)}">`)+f('Direction',`<select class="inp" id="pDir">${opt('up','Up',x.dir!=='dn')}${opt('dn','Down',x.dir==='dn')}</select>`)+f('Size',szSel(x.mat,x.size))+f('Material',matSel(x.mat))+f('Joint',cnSel(x.mat,x.conn))
+      +`<p class="cl-note" style="font-size:12.5px">Each riser counts 2 ells; every ${ft1(pipeStdFor(e).floorH)} ft adds a floor penetration (sleeve + firestop) and a riser clamp.</p>`;
+    else if(m.k==='fix'){const fx=PIPE_FIX[x.t];h=f('Type',`<select class="inp" id="pFx">${PIPE_FIX_LIST.filter(q=>q[3]===disc||q[0]===x.t).map(q=>opt(q[0],q[1],q[0]===x.t)).join('')}</select>`)
+      +(fx&&fx.loop?f('Piped to',`<select class="inp" id="pLoop">${Object.keys(PIPE_LOOPS).map(k=>opt(k,PIPE_LOOPS[k][2],k===(x.loop||fx.loop))).join('')}</select>`):'')
+      +(fx?`<p class="cl-note" style="font-size:12.5px">Connects: ${fx.conns.map(([s,z])=>`${z}″ ${s==='S'?'supply':s==='R'?'return':pipeSysOf(s).short}`).join(' · ')}${fx.dfu?` · ${fx.dfu} DFU`:''}${fx.wsfu?` · ${fx.wsfu} WSFU`:''}</p>`:'');}
+    else h=f('Type',`<select class="inp" id="pVt">${PIPE_SPEC_LIST.filter(q=>q[7]===disc||q[7]==='both'||q[0]===x.t).map(q=>opt(q[0],q[1],q[0]===x.t)).join('')}</select>`)+f('System',sysSel(x.sys))+f('Size',`<select class="inp" id="pSize">${PIPE_SIZES.map(z=>opt(z,z+'″',z===x.size)).join('')}</select>`);
+    body.innerHTML=h+`<button type="button" class="btn block danger" id="pDel" style="margin-top:10px">${I.trash} Delete</button>`;
+    const ctl=sheetShell({title:markName(m)||'Markup',bodyNode:body});
+    const q=s=>body.querySelector(s),ch=(fn)=>{mutate(fn);};
+    if(q('#pSys'))q('#pSys').onchange=ev=>ch(()=>{x.sys=ev.target.value;});
+    if(q('#pSize'))q('#pSize').onchange=ev=>ch(()=>{x.size=ev.target.value;});
+    if(q('#pMat'))q('#pMat').onchange=ev=>{ch(()=>{x.mat=ev.target.value;const sz=pipeSizesFor(x.mat);if(sz.indexOf(x.size)<0)x.size=sz[2];if(x.conn&&pipeMatOf(x.mat).conns.indexOf(x.conn)<0)x.conn='';});ctl.close();setTimeout(()=>props(id),220);};
+    if(q('#pConn'))q('#pConn').onchange=ev=>ch(()=>{x.conn=ev.target.value;});
+    if(q('#pLab'))q('#pLab').onchange=ev=>ch(()=>{x.label=ev.target.value.trim();});
+    if(q('#pFt'))q('#pFt').onchange=ev=>{const v=parseFeet(ev.target.value);if(v>0)ch(()=>{x.ft=v;});else toast('Enter feet');};
+    if(q('#pDir'))q('#pDir').onchange=ev=>ch(()=>{x.dir=ev.target.value;});
+    if(q('#pFx'))q('#pFx').onchange=ev=>ch(()=>{x.t=ev.target.value;const fx=PIPE_FIX[x.t];x.loop=fx&&fx.loop?(x.loop||fx.loop):'';});
+    if(q('#pLoop'))q('#pLoop').onchange=ev=>ch(()=>{x.loop=ev.target.value;});
+    if(q('#pVt'))q('#pVt').onchange=ev=>ch(()=>{x.t=ev.target.value;});
+    q('#pDel').onclick=()=>{ctl.close();del(id);};}
+  function del(id){const m=findMark(id);if(!m)return;mutate(()=>{const k={run:'pruns',riser:'prisers',fix:'pfix',valve:'pvalves'}[m.k];d[k]=d[k].filter(y=>y.id!==id);
+      if(m.k==='run')d.pruns.forEach(r=>{if(r.tie===id)delete r.tie;if(r.tie2===id)delete r.tie2;});});if(selId===id)selId=null;refresh();toast('Deleted · Undo brings it back');}
+  // ---- keys (the usual ones only: finish, cancel, back up a point, delete, undo / redo) ----
+  const onKey=ev=>{if(S.route[S.route.length-1]!=='estmeasure'||!viewer.isConnected){window.removeEventListener('keydown',onKey);return;}
+    const tg=ev.target,typing=tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable);if(typing||document.querySelector('.scrim.open'))return;
+    if((ev.ctrlKey||ev.metaKey)&&((ev.key==='z'||ev.key==='Z')&&ev.shiftKey||ev.key==='y'||ev.key==='Y')){ev.preventDefault();redo();return;}
+    if((ev.ctrlKey||ev.metaKey)&&(ev.key==='z'||ev.key==='Z')){ev.preventDefault();undo();return;}
+    if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+    if(ev.key==='Enter'&&mode==='pipe'){ev.preventDefault();finishRun();}
+    else if(ev.key==='Escape'){if(mode==='pipe'&&temp.length>=4)finishRun();else{temp=[];tempTie=null;mode='view';selId=null;refresh();}}
+    else if(ev.key==='Backspace'||ev.key==='Delete'){if(temp.length){ev.preventDefault();temp.length-=2;if(!temp.length)tempTie=null;refresh();}else if(mode==='view'&&selId){ev.preventDefault();del(selId);}}};
+  if(window.__estKey)window.removeEventListener('keydown',window.__estKey);window.__estKey=onKey;window.addEventListener('keydown',onKey);
+  // ---- pan / zoom / tap ----
+  const ptrs=new Map();let panStart=null,pinch=null,moved=0,downXY=null,midPan=null,clickT=null;
+  viewer.addEventListener('mousedown',ev=>{if(ev.button===1)ev.preventDefault();});
+  viewer.addEventListener('pointerdown',ev=>{if(ev.button===1&&ev.pointerType==='mouse'){ev.preventDefault();viewer.setPointerCapture(ev.pointerId);midPan={id:ev.pointerId,x:ev.clientX,y:ev.clientY,tx,ty};return;}
+    viewer.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+    if(ptrs.size===1){panStart={x:ev.clientX,y:ev.clientY,tx,ty};downXY={x:ev.clientX,y:ev.clientY};moved=0;}
+    else if(ptrs.size===2){const p=[...ptrs.values()],mx=(p[0].x+p[1].x)/2,my=(p[0].y+p[1].y)/2,r=viewer.getBoundingClientRect();
+      pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),scale,cx:mx-r.left,cy:my-r.top,ax:((mx-r.left)-tx)/scale,ay:((my-r.top)-ty)/scale};panStart=null;}});
+  viewer.addEventListener('pointermove',ev=>{if(midPan&&ev.pointerId===midPan.id){tx=midPan.tx+(ev.clientX-midPan.x);ty=midPan.ty+(ev.clientY-midPan.y);apply();return;}
+    if(ev.pointerType==='mouse')live(ev);if(!ptrs.has(ev.pointerId))return;ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+    if(pinch&&ptrs.size>=2){const p=[...ptrs.values()],nd=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1;scale=Math.max(0.2,Math.min(16,pinch.scale*(nd/pinch.d)));tx=pinch.cx-pinch.ax*scale;ty=pinch.cy-pinch.ay*scale;apply();}
+    else if(panStart&&ptrs.size===1){tx=panStart.tx+(ev.clientX-panStart.x);ty=panStart.ty+(ev.clientY-panStart.y);moved=Math.max(moved,Math.hypot(ev.clientX-downXY.x,ev.clientY-downXY.y));apply();}});
+  const up=ev=>{if(midPan&&ev.pointerId===midPan.id){midPan=null;return;}if(!ptrs.has(ev.pointerId))return;const was1=ptrs.size===1;ptrs.delete(ev.pointerId);if(ptrs.size<2)pinch=null;
+    if(ptrs.size===0&&was1&&moved<6&&ev.button!==1){tap(ev.clientX,ev.clientY,ev.shiftKey);}};
+  viewer.addEventListener('pointerup',up);viewer.addEventListener('pointercancel',up);
+  viewer.addEventListener('dblclick',ev=>{if(mode==='pipe'){ev.preventDefault();finishRun();return;}if(mode!=='view')return;const id=markAt(ev.clientX,ev.clientY);if(id){ev.preventDefault();props(id);}});
+  viewer.addEventListener('wheel',ev=>{ev.preventDefault();const r=viewer.getBoundingClientRect(),cx=ev.clientX-r.left,cy=ev.clientY-r.top,ax=(cx-tx)/scale,ay=(cy-ty)/scale;
+    scale=Math.max(0.2,Math.min(16,scale*Math.exp(-ev.deltaY*0.0015)));tx=cx-ax*scale;ty=cy-ay*scale;apply();},{passive:false});
+  viewer.addEventListener('pointerleave',()=>live(null));
+  let hovT=0;
+  function live(ev){const lv=app.querySelector('#tkLive');if(!lv||!d.cal)return;let rb=ink.querySelector('#tkRub');
+    if(!ev){lv.innerHTML='';if(rb)rb.remove();return;}
+    if(mode==='view'){const x=ev.clientX,y=ev.clientY;if(!hovT)hovT=requestAnimationFrame(()=>{hovT=0;if(mode!=='view'||!viewer.isConnected)return;const id=markAt(x,y);lv.innerHTML=id?esc(markName(findMark(id))):'';viewer.classList.toggle('tk-hov',!!id);});return;}
+    if(!temp.length||!(mode==='pipe'||mode==='cal'||mode==='ruler')){if(rb)rb.remove();lv.textContent='';return;}
+    const {nx,ny}=toNorm(ev.clientX,ev.clientY),[sx,sy]=snapPt(nx,ny,ev.shiftKey),lx=temp[temp.length-2],ly=temp[temp.length-1],seg=estLenFt([lx,ly,sx,sy],d),tot=temp.length>=4?estLenFt(temp,d):0;
+    if(!rb){rb=document.createElementNS('http://www.w3.org/2000/svg','line');rb.id='tkRub';rb.setAttribute('class','tk-rub');}if(rb.parentNode!==ink)ink.appendChild(rb);
+    const [x1,y1]=toPx(lx,ly),[x2,y2]=toPx(sx,sy);rb.setAttribute('x1',x1);rb.setAttribute('y1',y1);rb.setAttribute('x2',x2);rb.setAttribute('y2',y2);
+    rb.style.stroke=mode==='cal'?'var(--warn)':mode==='ruler'?'#0284c7':pipeSysOf(cur.sys).color;
+    lv.innerHTML=`Segment <b>${ftIn(seg)}</b>${mode==='cal'?'':` · ${mode==='ruler'?'Total':'Run'} <b>${ft1(tot+seg)} ft</b>`}`;}
+  app.querySelector('#ezin').onclick=()=>zoomBy(1.4);app.querySelector('#ezout').onclick=()=>zoomBy(1/1.4);app.querySelector('#ezfit').onclick=fit;
+  app.querySelector('#back').onclick=()=>{window.removeEventListener('keydown',onKey);if(mode==='pipe'&&temp.length>=4)finishRun();clearTimeout(saveT);pPut('estdrawings',d).catch(()=>{});back();};
+  wirePager(app,estDrawsOf(d.estId),d.id,openSheet);
+  {let rzT=null;const onRz=()=>{if(!viewer.isConnected){window.removeEventListener('resize',onRz);return;}clearTimeout(rzT);rzT=setTimeout(()=>{if(viewer.isConnected){fit();refresh();}},120);};
+    if(window.__tkRz)window.removeEventListener('resize',window.__tkRz);window.__tkRz=onRz;window.addEventListener('resize',onRz);}
+  window.__pipeView={get mode(){return mode;},tool,tap:(nx,ny,shift)=>{const [sx,sy]=toScr(nx,ny);tap(sx,sy,shift);},finish:finishRun,undo,redo,props,del,pick,setSys,get cur(){return cur;},get sel(){return selId;}};
+  requestAnimationFrame(()=>{if(!viewer.isConnected)return;fit();refresh();
+    if(estCalOnOpen){estCalOnOpen=false;mode='cal';temp=[];refresh();}
+    estImage(d).then(img=>{if(img&&img.url&&S.estDrawId===d.id){const pl=app.querySelector('#eplan');if(pl&&pl.isConnected)pl.src=img.url;}}).catch(()=>{});
+    loadPdf().then(pg=>{if(pg)renderHires();}).catch(()=>{});});
+}
 function viewEstMeasure(app){
   const estS=()=>estLockS(estFind(d&&d.estId));   // the drawing's estimate may be locked to older standards
   const d=estDrawFind(S.estDrawId);if(!d){S.route=['jobs','estimates','estimate'];return render();}
   const e=estFind(d.estId)||{};
+  if(estIsPiping(e))return viewPipeMeasure(app,d,e);
   const inst=estIsInstall(e);   // install estimates take new duct and demo off the same sheets
   let demoMode=false;try{demoMode=inst&&localStorage.getItem('ductpro-est-demo')==='1';}catch(err){}
   const setDemo=v=>{demoMode=!!v;try{localStorage.setItem('ductpro-est-demo',demoMode?'1':'0');}catch(err){}};
@@ -8402,7 +9283,7 @@ async function makeExportPdf(PDFLib,{job,company,plans,looseReports,logoPng,cont
 
 /* ============================ theme ============================ */
 // a one-time card on the home screen listing what changed (dismissed per phone)
-const WHATSNEW={id:'2026-12-19b',items:['<b>Takeoff:</b> click a markup to pick it (Shift-click or Ctrl+A for more) — Delete, Shift+1–4 retype, Ctrl+C / Ctrl+V to copy it onto another sheet in place; double-click for properties',
+const WHATSNEW={id:'2026-12-19p',items:['<b>Piping estimates:</b> New estimate → Piping → Plumbing or Mechanical. Trace pipe by system, size, material and joint; add risers, fixtures and valves; fittings, hangers, rough-ins and hours are counted for you. Open “How to take off” on the estimate for a step-by-step guide','<b>Takeoff:</b> click a markup to pick it (Shift-click or Ctrl+A for more) — Delete, Shift+1–4 retype, Ctrl+C / Ctrl+V to copy it onto another sheet in place; double-click for properties',
   '<b>Typical sheets:</b> the ×1 button in the status bar counts a sheet several times (identical floors) — lf, sf, doors, grilles, hours and material all follow',
   'Mark sheets <b>Done</b> or <b>No duct</b>; <b>N</b> jumps to the next unchecked sheet; find-a-sheet box; <b>M</b> measures a length without saving',
   '<b>Ctrl+Z</b> undoes deletes, pastes and type changes; press <b>?</b> in the takeoff for every shortcut',
@@ -8425,7 +9306,7 @@ function homeMenu(){const body=document.createElement('div');const cur=document.
   rs.onclick=()=>rsIn.click();rsIn.onchange=async()=>{const f=rsIn.files&&rsIn.files[0];rsIn.value='';if(!f)return;ctl.close();restoreBackup(f);};}
 // put back what a backup holds that the database no longer has (matched by id); nothing that exists is overwritten
 const BACKUP_STORES=[['jobs','jobs','jobs'],['drawings','drawings','drawings'],['reports','reports','reports'],['markers','markers','markers'],['strokes','strokes',null],
-  ['users','users','users'],['mkgroups','mkgroups','groups'],['checklist','checklist','checklist'],['estimates','estimates','estimates'],['estdrawings','estdrawings','estdraws'],['estruns','estruns','estruns'],['estsettings','estsettings','estsetArr']];
+  ['users','users','users'],['mkgroups','mkgroups','groups'],['checklist','checklist','checklist'],['estimates','estimates','estimates'],['estdrawings','estdrawings','estdraws'],['estruns','estruns','estruns'],['estsettings','estsettings','estsetArr'],['pipesettings','pipesettings','pipeSet']];
 async function restoreBackup(file){let data;try{data=JSON.parse(await file.text());}catch(e){toast('That file isn’t a backup');return;}
   if(!data||data.app!=='Arctic Duct Cleaning'){toast('That file isn’t an Arctic backup');return;}
   let strokesNow=[];try{strokesNow=(await fdb.collection('strokes').get()).docs.map(d=>d.data());}catch(e){}
@@ -8442,7 +9323,7 @@ async function downloadBackup(){const strip=(a,keys)=>(a||[]).map(x=>{const o=Ob
   let strokes=[];try{const sn=await fdb.collection('strokes').get();strokes=sn.docs.map(d=>d.data());}catch(e){}
   const data={app:'Arctic Duct Cleaning',version:BUILD,exportedAt:new Date().toISOString(),
     jobs:S.jobs,drawings:strip(S.drawings,['pdfData']),reports:S.reports,markers:S.markers,strokes,users:S.users,mkgroups:S.groups,checklist:S.checklist,
-    estimates:S.estimates,estdrawings:strip(S.estdraws,['pdfData']),estruns:S.estruns,estsettings:S.estsetArr};
+    estimates:S.estimates,estdrawings:strip(S.estdraws,['pdfData']),estruns:S.estruns,estsettings:S.estsetArr,pipesettings:S.pipeSet};
   const fname='Arctic backup '+new Date().toISOString().slice(0,10)+'.json',blob=new Blob([JSON.stringify(data)],{type:'application/json'});
   let file=null;try{file=new File([blob],fname,{type:'application/json'});}catch(e){}
   if(file&&navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fname});return;}catch(e){if(e&&e.name==='AbortError')return;}}
@@ -8469,7 +9350,7 @@ function bootError(msg){
 // what the app loads at startup: [state key, Firestore collection]
 const BOOT_STORES=[['jobs','jobs'],['drawings','drawings'],['reports','reports'],['markers','markers'],
   ['users','users'],['groups','mkgroups'],['checklist','checklist'],
-  ['estimates','estimates'],['estdraws','estdrawings'],['estruns','estruns'],['estsetArr','estsettings']];
+  ['estimates','estimates'],['estdraws','estdrawings'],['estruns','estruns'],['estsetArr','estsettings'],['pipeSet','pipesettings']];
 // all collections at once. source 'cache' = what this phone already saved (instant, works with no signal)
 async function loadStores(source){
   const out={};
