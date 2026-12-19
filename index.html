@@ -493,6 +493,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 11px/1.1 var(--font-body);cursor:pointer;white-space:nowrap}
   .tk-tool svg{width:19px;height:19px}
   .tk-tool.tkredo svg{transform:scaleX(-1)}
+.keys-sheet .ks-h{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}.keys-sheet .ks-h:first-child{margin-top:2px}
+.keys-sheet .ks-r{display:flex;justify-content:space-between;gap:14px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.keys-sheet .ks-r>span:last-child{color:var(--muted);text-align:right}
+.keys-sheet kbd{display:inline-block;min-width:22px;padding:2px 6px;margin-right:4px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface-2);font:600 12px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center}
+.keys-sheet i{font-style:normal;color:var(--muted);margin:0 6px 0 2px;font-size:12px}
 .mat-cut{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.mat-cut summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
 .mc-g{margin:8px 0 4px}.mc-h{font-size:13px;color:var(--muted);margin-bottom:4px}.mc-r{display:grid;grid-template-columns:42px 1fr auto;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .mc-n{font-weight:700;font-variant-numeric:tabular-nums}.mc-d{color:var(--muted);white-space:nowrap}
@@ -1242,7 +1246,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612190154';
+const BUILD='202612190402';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -5835,16 +5839,16 @@ function estTableHtml(list){const st=S.estSort||{k:'date',d:-1},kf=S.estKindF||'
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*st.d;});
   const th=(k,l,n)=>`<th class="${n?'n ':''}${st.k===k?'on':''}" data-sort="${k}">${l}${st.k===k?(st.d>0?' ▲':' ▼'):''}</th>`;
   const tot=rows.reduce((t,r)=>{t.L+=r.L;t.A+=r.A;t.h+=r.hrs||0;t.m+=r.mat||0;return t;},{L:0,A:0,h:0,m:0});
-  const nI=list.filter(estIsInstall).length;
+  const nI=list.filter(estIsInstall).length,mc=rows.some(r=>estIsInstall(r.e));
   return `<div class="estfilt">${[['all','All',list.length],['clean','Cleaning',list.length-nI],['install','Install',nI]].map(([k,l,n])=>`<button type="button" data-kf="${k}" class="${kf===k?'on':''}">${l} <span>${n}</span></button>`).join('')}</div>
-    <div class="card esttbl-wrap"><table class="esttbl" id="estTbl"><thead><tr>${th('name','Estimate')}${th('num','No.')}${th('nd','Sheets',1)}${th('lf','Linear ft',1)}${th('sf','Sq ft',1)}${th('hrs','Labor hrs',1)}${th('mat','Material',1)}<th>Status</th>${th('date','Created',1)}</tr></thead>
+    <div class="card esttbl-wrap"><table class="esttbl" id="estTbl"><thead><tr>${th('name','Estimate')}${th('num','No.')}${th('nd','Sheets',1)}${th('lf','Linear ft',1)}${th('sf','Sq ft',1)}${th('hrs','Labor hrs',1)}${mc?th('mat','Material',1):''}<th>Status</th>${th('date','Created',1)}</tr></thead>
     <tbody>${rows.map(r=>{const e=r.e,act=e.actual&&Object.values(e.actual).some(v=>+v>0);
       return `<tr data-est="${e.id}" tabindex="0"><td><b>${esc(e.name)}</b><span class="esttag">${estIsInstall(e)?'Install':'Cleaning'}</span></td><td class="mono">${esc(e.number||'—')}</td>
         <td class="n">${r.nd}</td><td class="n">${r.L>0?Math.round(r.L).toLocaleString():'—'}</td><td class="n">${r.A>0&&!e.lfOnly?Math.round(r.A).toLocaleString():'—'}</td>
-        <td class="n"><b>${r.hrs!=null?fh(r.hrs):'—'}</b></td><td class="n">${r.mat!=null?fmMoney(r.mat):'<span class="faint">—</span>'}</td>
+        <td class="n"><b>${r.hrs!=null?fh(r.hrs):'—'}</b></td>${mc?`<td class="n">${r.mat!=null?fmMoney(r.mat):'<span class="faint">—</span>'}</td>`:''}
         <td><span class="eststat">${estLocked(e)?'<span class="lk">Locked</span>':'<span class="lv">Live</span>'}${act?'<span class="ac" title="Actual hours logged'+(e.tuneUse?' — used for fine-tuning':'')+'">Actuals</span>':''}</span></td>
         <td class="n faint">${e.createdAt?esc(fmtDay(e.createdAt)):''}</td></tr>`;}).join('')}</tbody>
-    ${rows.length>1?`<tfoot><tr><td>${rows.length} estimates</td><td></td><td class="n">${rows.reduce((t,r)=>t+r.nd,0)}</td><td class="n">${Math.round(tot.L).toLocaleString()}</td><td class="n">${Math.round(tot.A).toLocaleString()}</td><td class="n">${fh(tot.h)}</td><td class="n">${tot.m>0?fmMoney(tot.m):''}</td><td></td><td></td></tr></tfoot>`:''}</table></div>`;}
+    ${rows.length>1?`<tfoot><tr><td>${rows.length} estimates</td><td></td><td class="n">${rows.reduce((t,r)=>t+r.nd,0)}</td><td class="n">${Math.round(tot.L).toLocaleString()}</td><td class="n">${Math.round(tot.A).toLocaleString()}</td><td class="n">${fh(tot.h)}</td>${mc?`<td class="n">${tot.m>0?fmMoney(tot.m):''}</td>`:''}<td></td><td></td></tr></tfoot>`:''}</table></div>`;}
 function viewEstimates(app){
   const ests=[...S.estimates].sort((a,b)=>b.createdAt-a.createdAt);
   const q=(S.estQuery||'').trim().toLowerCase(),shown=q?ests.filter(e=>[e.name,e.number].some(x=>String(x||'').toLowerCase().includes(q))):ests;
@@ -5977,8 +5981,8 @@ function viewEstimate(app){
         const when=lk&&e.lock.at?new Date(e.lock.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
         return `<button type="button" class="lockchip${lk?' on':''}" id="estLock" title="${lk?'Locked'+(when?' '+esc(when):'')+' — these rates stay put. Tap to let it follow the standards again.':'Following the standards — tap to lock today\u2019s rates in.'}"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"10\" width=\"16\" height=\"11\" rx=\"2\"/>${lk?'<path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/>':'<path d=\"M8 10V7a4 4 0 0 1 7.5-2\"/>'}</svg> ${lk?'Locked':'Live'}</button>`;})()}</h2>
         <div class="stats"><div class="s"><b>${draws.length}</b><span>Drawings</span></div>
-          <div class="s"><b>${ft1(totL)}</b><span>${inst?'New lin ft':'Linear ft'}</span></div>
-          ${e.lfOnly?'':`<div class="s"><b>${Math.round(totA)}</b><span>${inst?'New sq ft':'Sq ft'}</span></div>`}
+          <div class="s"><b>${(+ft1(totL)).toLocaleString()}</b><span>${inst?'New lin ft':'Linear ft'}</span></div>
+          ${e.lfOnly?'':`<div class="s"><b>${Math.round(totA).toLocaleString()}</b><span>${inst?'New sq ft':'Sq ft'}</span></div>`}
           ${inst&&demL>0?`<div class="s"><b>${ft1(demL)}</b><span>Demo lin ft</span></div>`:''}
           ${totG?`<div class="s"><b>${totG}</b><span>Grilles</span></div>`:''}</div></div>
       <div class="est-cols"><aside class="est-side">${P0.side}</aside><div class="est-main">${P0.main}
@@ -6035,7 +6039,7 @@ function estDaysHtml(R){return R.days!=null&&R.total>0?`${R.crew}-person crew ·
 const estBdRow=(label,detail,val,cls)=>`<div class="ib-row${cls?' '+cls:''}"><span class="ib-l">${label}${detail?`<small>${detail}</small>`:''}</span><span class="ib-v">${val}</span></div>`;
 // the rows every job has around its duct: equipment, units, allowances, conditions, contingency
 function estBdTail(R){let rows='';const P=R.PR;
-  rows+=estBdRow('Equipment',R.nEq?R.nEq+' item'+(R.nEq!==1?'s':''):'None added',fh(R.equip));
+  rows+=estBdRow('Equipment',R.nEq?R.nEq+' item'+(R.nEq!==1?'s':'')+(R.equip>0?'':' · no hours set yet'):'None added',fh(R.equip));
   if(R.zones)rows+=estBdRow(P.unit,R.zones+' × '+fq(R.zoneHr)+' h',fh(R.zoneHrs));
   const al=R.allowRows.filter(a=>a.hr>0).length;if(R.allow>0)rows+=estBdRow('Allowances',al+' line'+(al!==1?'s':''),fh(R.allow));
   if(Math.abs(R.cf-1)>1e-6)rows+=estBdRow('Job conditions','×'+R.cf.toFixed(2)+' on field labor','+'+fh(R.condAdd),'ib-adj');
@@ -6094,7 +6098,7 @@ function estCleanTotalHtml(e,R){
   let rows=estBdRow('Duct cleaning',ft1(H.L)+' lf'+(inc.length?' · '+inc.join(', ').replace(/, ([^,]*)$/,' and $1')+' in it':''),noRate?(H.L>0?`<button type="button" class="linkbtn ib-set" data-std="clean">Set cleaning rates</button>`:'—'):fh(R.duct));
   rows+=estBdTail(R);
   const days=estDaysHtml(R);
-  return `<div class="card ins-card ins-sum" id="cleanTotal"><div class="ins-top"><span class="eyebrow">Whole job</span><span class="ins-links ins-faint">${R.any?'':'add equipment, systems or conditions below'}</span></div>
+  return `<div class="card ins-card ins-sum" id="cleanTotal"><div class="ins-top"><span class="eyebrow">Whole job</span><span class="ins-links ins-faint">${R.any?'':'add equipment, systems or conditions'}</span></div>
       <div class="ins-hero"><div><b class="ins-total">${fh(R.total)}</b><span class="ins-unit">labor hours</span></div>${days?`<div class="ins-days">${days}</div>`:''}</div>
       ${estRangeHtml(e,'clean',R.total)}
       <div class="ins-bd">${rows}${estBdRow('Total labor','',fh(R.total)+' h','ib-tot')}</div></div>`;}
@@ -6571,15 +6575,38 @@ async function estExportDrawings(e,btn){
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);toast('Bid PDF downloaded');
   }catch(err){console.error(err);boot.style.display='none';if(btn){btn.disabled=false;btn.innerHTML=old;}toast('Export failed — try again');}
 }
+/* A multi-page PDF is stored once and shared by its pages — and by any duplicated estimate. Its chunks
+   are only removed when the last drawing using them goes (skipping drawings of an estimate being deleted). */
+function estPdfShared(d,goingEstId){return !!d.pdfKey&&S.estdraws.some(x=>x.id!==d.id&&x.pdfKey===d.pdfKey&&(!goingEstId||x.estId!==goingEstId));}
+/* Duplicate an estimate — a revision or an alternate: same sheets (the PDF isn't copied, it's shared),
+   scales, runs, fills, counts and job settings. Actual hours and fine-tune use stay with the original
+   so a finished job is never counted twice. The lock is kept, so the copy prices exactly the same. */
+async function estDuplicate(e){
+  const cl=o=>JSON.parse(JSON.stringify(o)),base=String(e.name||'Estimate').replace(/\s*\(Rev \d+\)$/,'');
+  let k=2;while(S.estimates.some(x=>x.name===base+' (Rev '+k+')'))k++;
+  const c=cl(e);c.id=uid();c.name=base+' (Rev '+k+')';c.createdAt=now();c.copyOf=e.id;delete c.actual;delete c.tuneUse;
+  const draws=estDrawsOf(e.id),dm={},nd=[],nr=[];
+  draws.forEach(d=>{const x=cl(d);x.id=uid();x.estId=c.id;dm[d.id]=x.id;nd.push(x);});
+  draws.forEach(d=>{const rs=estRunsOf(d.id),rm={};rs.forEach(r=>rm[r.id]=uid());
+    rs.forEach(r=>{const x=cl(r);x.id=rm[r.id];x.drawId=dm[d.id];if(x.groupId)x.groupId=rm[x.groupId]||x.groupId;nr.push(x);});});
+  const boot=document.getElementById('boot');boot.style.display='grid';
+  try{await pPut('estimates',c);for(const x of nd)await pPut('estdrawings',x);for(const x of nr)await pPut('estruns',x);}
+  catch(err){console.error(err);boot.style.display='none';toast('Copy not finished — check connection');return;}
+  S.estimates.push(c);nd.forEach(x=>S.estdraws.push(x));nr.forEach(x=>S.estruns.push(x));
+  try{const k0=localStorage.getItem('ductpro-estkinds-'+e.id);if(k0)localStorage.setItem('ductpro-estkinds-'+c.id,k0);}catch(x){}
+  boot.style.display='none';go('estimate',{estId:c.id,estDrawId:null,replace:true});
+  toast('Copied — '+nd.length+' sheet'+(nd.length!==1?'s':'')+', '+nr.length+' markup'+(nr.length!==1?'s':''));}
 function estMenu(e){
   const body=document.createElement('div');body.className='actionlist';
   const ren=mkAction(I.edit,'Rename estimate');const del=mkAction(I.trash,'Delete estimate','danger');
+  const dup=mkAction(I.plus,'Duplicate — a revision or alternate');
   const tk=mkAction(I.list,'Takeoff — quantities, sizes, hours');
   const cal=mkAction(I.ruler,'Set standards from this job (target hours)');
   const exp=mkAction(I.share,'Export drawings (PDF) — bid exhibit');
   const scl=mkAction(I.ruler,'Drawing scales');
   const adj=mkAction(I.edit,'Numbers for this job'+(estHasAdj(e)?' · adjusted':''));
-  body.append(ren,tk,scl,adj,exp,cal,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
+  body.append(ren,dup,tk,scl,adj,exp,cal,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
+  dup.onclick=async()=>{ctl.close();if(!await confirmDialog({title:'Duplicate estimate?',message:`A copy of “${e.name}” with all ${estDrawsOf(e.id).length} sheets, their scales and markups. Actual hours stay with this one.`,confirmText:'Duplicate',danger:false}))return;estDuplicate(e);};
   ren.onclick=()=>{ctl.close();estForm(e);};
   exp.onclick=()=>{ctl.close();estExportDrawings(e);};
   scl.onclick=()=>{ctl.close();setTimeout(()=>estScalesSheet(e),200);};
@@ -6589,7 +6616,7 @@ function estMenu(e){
   del.onclick=async()=>{ctl.close();
     if(!await confirmDialog({title:'Delete estimate?',message:`“${e.name}” and its drawings, scale and measured runs will be removed.`,confirmText:'Delete'}))return;
     for(const d of estDrawsOf(e.id)){for(const r of estRunsOf(d.id)){await pDel('estruns',r.id).catch(()=>{});}
-      try{const ch=await pdfChunksByKey(d.pdfKey);for(const c of ch)await pDel('pdfchunks',c.id);}catch(x){}
+      if(!estPdfShared(d,e.id))try{const ch=await pdfChunksByKey(d.pdfKey);for(const c of ch)await pDel('pdfchunks',c.id);}catch(x){}
       await pDel('estdrawings',d.id).catch(()=>{});}
     S.estruns=S.estruns.filter(r=>!estDrawsOf(e.id).some(d=>d.id===r.drawId));
     S.estdraws=S.estdraws.filter(d=>d.estId!==e.id);
@@ -6949,8 +6976,8 @@ function viewEstMeasure(app){
       <button type="button" class="tk-sb tk-tg${straight?' on':''}" data-tsnap="straight">STRAIGHT</button><button type="button" class="tk-sb tk-tg${tieSnap?' on':''}" data-tsnap="tie">TIE-IN</button>
       <span class="tk-sb tk-live" id="tkLive"></span><span class="tk-grow"></span>
       <span class="tk-sb">${rs.length} markup${rs.length!==1?'s':''} · <b>${ft1(TL)}</b> lf · <b>${fmtS(TA)}</b> sf</span>
-      <span class="tk-zm"><button type="button" id="tkZo" title="Zoom out">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="tkZi" title="Zoom in">+</button><button type="button" id="tkZf" title="Fit the sheet">Fit</button></span>`;
-    st.querySelector('#tkSc').onclick=scaleSheet;
+      <button type="button" class="tk-sb" id="tkKeys" title="Keyboard shortcuts (?)">?</button><span class="tk-zm"><button type="button" id="tkZo" title="Zoom out">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="tkZi" title="Zoom in">+</button><button type="button" id="tkZf" title="Fit the sheet">Fit</button></span>`;
+    st.querySelector('#tkSc').onclick=scaleSheet;st.querySelector('#tkKeys').onclick=keysSheet;
     st.querySelectorAll('[data-tsnap]').forEach(b=>b.onclick=()=>rib.querySelector(`[data-tsnap="${b.dataset.tsnap}"]`).click());
     st.querySelector('#tkZo').onclick=()=>app.querySelector('#ezout').click();st.querySelector('#tkZi').onclick=()=>app.querySelector('#ezin').click();st.querySelector('#tkZf').onclick=fit;
   }
@@ -7713,7 +7740,7 @@ function viewEstMeasure(app){
     rl.onclick=()=>{c.close();runsListSheet();};
     del.onclick=async()=>{c.close();if(!await confirmDialog({title:'Delete drawing?',message:'This drawing, its scale and its runs will be removed.',confirmText:'Delete'}))return;
       for(const r of estRunsOf(d.id))await pDel('estruns',r.id).catch(()=>{});S.estruns=S.estruns.filter(r=>r.drawId!==d.id);
-      try{const ch=await pdfChunksByKey(d.pdfKey);for(const x of ch)await pDel('pdfchunks',x.id);}catch(x){}
+      if(!estPdfShared(d))try{const ch=await pdfChunksByKey(d.pdfKey);for(const x of ch)await pDel('pdfchunks',x.id);}catch(x){}
       S.estdraws=S.estdraws.filter(x=>x.id!==d.id);await pDel('estdrawings',d.id).catch(()=>{});
       EVW=null;S.route=['jobs','estimates','estimate'];render();toast('Drawing deleted');};
   };
@@ -7754,6 +7781,12 @@ function viewEstMeasure(app){
     if(!last){toast('Nothing to undo');return;}
     HIST.r.push({k:'add',runs:[histClone(last)]});dropRuns([last.id]);
     refresh();toast('Removed last '+(last.widthMode==='fill'?'fill':'run'));}
+  // Delete key on the markup picked in the list: a fill or branch goes on its own, a main takes its whole run (as the run sheet does)
+  function delMarkup(id){const cur=S.estruns.find(x=>x.id===id);if(!cur)return;
+    const isFill=estIsFill(cur),isBranch=cur.role==='branch'||(!cur.role&&cur.tieStart&&!isFill);
+    const gid=estGroupOf(cur),ids=(isFill||isBranch)?[id]:estRunsOf(d.id).filter(x=>estGroupOf(x)===gid).map(x=>x.id);
+    histDel(S.estruns.filter(x=>ids.indexOf(x.id)>=0));dropRuns(ids);refresh();
+    toast((ids.length>1?'Run deleted ('+ids.length+' parts)':isFill?'Fill deleted':isBranch?'Branch deleted':'Run deleted')+' · Ctrl+Z to undo');}
   function redoLast(){
     if(mode!=='view'){toast('Finish or cancel first');return;}
     const t=HIST.r.pop();if(!t){toast('Nothing to redo');return;}
@@ -7761,6 +7794,15 @@ function viewEstMeasure(app){
     else{putBack(t.runs);toast('Put back '+(t.runs[0].widthMode==='fill'?'fill':'run'));}
     refresh();}
   app.querySelector('#evUndo').onclick=undoLast;
+  function keysSheet(){const kinds=Object.keys(DUCT_KINDS);
+    const sec=(t,rows)=>`<div class="ks-h">${t}</div>`+rows.map(([k,v])=>`<div class="ks-r"><span>${k.split(' ').map(x=>x==='/'||x==='or'?`<i>${x}</i>`:`<kbd>${x}</kbd>`).join('')}</span><span>${v}</span></div>`).join('');
+    const body=document.createElement('div');body.className='keys-sheet';
+    body.innerHTML=sec('Tools',[['V','Select / pan'],['K','Set or change the scale'],['R','Run'],['F','Fill'],['G','Grilles'],['T','TU boxes']].concat(inst?[]:[['D','Access doors']]))
+      +sec('Duct type',kinds.map((k,i)=>[String(i+1),DUCT_KINDS[k].label]))
+      +sec('While measuring',[['Enter','Add the run / done'],['Esc','Finish / cancel'],['Backspace','Remove the last point'],['Delete','Delete the markup picked in the list'],['Shift','Hold for straight (0° / 45° / 90°)']])
+      +sec('Edit',[['Ctrl Z','Undo — also brings back a deleted run'],['Ctrl Shift Z or Ctrl Y','Redo']])
+      +sec('View',[['+ / −','Zoom in / out'],['0','Fit the sheet'],['PgUp / PgDn','Previous / next sheet'],['Wheel','Zoom at the pointer'],['Middle-drag','Pan, in any tool'],['?','This list']]);
+    sheetShell({title:'Keyboard shortcuts',bodyNode:body});}
   const onKey=e=>{if(S.route[S.route.length-1]!=='estmeasure'){window.removeEventListener('keydown',onKey);return;}
     if((e.ctrlKey||e.metaKey)&&((e.key==='z'||e.key==='Z')&&e.shiftKey||e.key==='y'||e.key==='Y')){if(mode==='filledit')return;e.preventDefault();redoLast();return;}
     if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoLast();return;}
@@ -7770,9 +7812,23 @@ function viewEstMeasure(app){
     const vis=sel=>{const b=app.querySelector(sel);return b&&!b.disabled&&b.offsetParent?b:null;};
     const press=(...sels)=>{for(const q of sels){const b=vis(q);if(b){e.preventDefault();b.click();return true;}}return false;};
     if(PRO()&&!e.shiftKey&&TOOLKEYS[e.key]&&mode!=='filledit'){e.preventDefault();pickTool(TOOLKEYS[e.key]);return;}
+    if(PRO()){
+      if(e.key==='?'){e.preventDefault();keysSheet();return;}
+      const ki=Object.keys(DUCT_KINDS)[(+e.key)-1];
+      if(/^[1-9]$/.test(e.key)&&ki){const b=app.querySelector(`#tkRib [data-tk="${ki}"]`);if(b){e.preventDefault();b.click();toast(DUCT_KINDS[ki].label);}return;}
+      if(e.key==='+'||e.key==='='){e.preventDefault();app.querySelector('#ezin').click();return;}
+      if(e.key==='-'||e.key==='_'){e.preventDefault();app.querySelector('#ezout').click();return;}
+      if(e.key==='0'){e.preventDefault();fit();return;}
+      if(e.key==='PageDown'||e.key==='PageUp'){e.preventDefault();
+        if(mode!=='view'){toast('Finish or cancel first');return;}
+        const L=estDrawsOf(d.estId),i=L.findIndex(x=>x.id===d.id),j=i+(e.key==='PageDown'?1:-1);
+        if(j<0||j>=L.length){toast(j<0?'First sheet':'Last sheet');return;}
+        EVW=null;window.removeEventListener('keydown',onKey);go('estmeasure',{estDrawId:L[j].id,replace:true});return;}}
     if(e.key==='Enter')press('#eDone','#efDone','#eFillDone');
     else if(e.key==='Escape')press('#eFinish','#efCancel','#eCancel');
-    else if(e.key==='Backspace'||e.key==='Delete'){if(mode==='filledit'){e.preventDefault();undoLast();}else press('#eUndo','#eFillUndo');}};
+    else if(e.key==='Backspace'||e.key==='Delete'){if(mode==='filledit'){e.preventDefault();undoLast();}
+      else if(mode==='view'&&PRO()){const sel=app.querySelector('#tkMarks .tk-mr.sel');if(sel&&sel.dataset.mr){e.preventDefault();delMarkup(sel.dataset.mr);}}
+      else press('#eUndo','#eFillUndo');}};
   if(window.__estKey)window.removeEventListener('keydown',window.__estKey);window.__estKey=onKey;   // one listener, however often this screen redraws
   window.addEventListener('keydown',onKey);
 
@@ -8224,11 +8280,11 @@ async function makeExportPdf(PDFLib,{job,company,plans,looseReports,logoPng,cont
 
 /* ============================ theme ============================ */
 // a one-time card on the home screen listing what changed (dismissed per phone)
-const WHATSNEW={id:'2026-12-18',items:['<b>Reports are kept as you type</b> — if the phone reloads after the camera or you close by mistake, it opens right back where you were',
-  'Closing a report with unsaved changes asks first',
-  '<b>Take photo</b> opens the camera in one tap (Library picks several); type is one tap; your common items are one-tap chips',
-  '<b>New report</b> on the job screen: pick the plan and tap to place it, or Not on a plan; <b>Save + next</b> for reports with no plan',
-  'Open reports: <b>Mark completed</b> straight from the report, no editing needed']};
+const WHATSNEW={id:'2026-12-19',items:['<b>Estimates:</b> install material is the only price — new duct, top and bottom panels nested on 5′ × 10′ sheets by gauge, with a <b>shop cut list</b>',
+  'Finished jobs calibrate the multipliers from even one job — and the app’s starting figures are never blended in unless you say so',
+  'Takeoff: <b>Ctrl+Z</b> brings back a deleted run, <b>Ctrl+Shift+Z</b> / <b>Ctrl+Y</b> redo; press <b>?</b> for every shortcut (1–4 duct type, PgUp/PgDn sheets)',
+  '<b>Duplicate</b> an estimate (⋯ menu) for a revision or alternate — sheets, scales and markups come along',
+  'Phone reports are kept as you type, and <b>Mark completed</b> works straight from an open report']};
 function whatsNewHtml(){let seen='';try{seen=localStorage.getItem('ductpro-whatsnew')||'';}catch(e){return '';}if(seen===WHATSNEW.id)return '';
   return `<div class="card" id="wnCard" style="padding:12px 14px;margin-bottom:16px;border-color:var(--accent)"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><b style="font-size:14px">What’s new</b><button type="button" class="linkbtn" id="wnDone">Got it</button></div>
     <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.45;color:var(--muted)">${WHATSNEW.items.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;}
