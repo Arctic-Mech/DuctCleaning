@@ -492,7 +492,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
   .tk-tool{appearance:none;border:1px solid transparent;background:none;color:var(--tk-tx);border-radius:6px;min-width:52px;height:44px;padding:3px 7px;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 11px/1.1 var(--font-body);cursor:pointer;white-space:nowrap}
   .tk-tool svg{width:19px;height:19px}
-  .tk-tool.sm{min-width:48px}
+  .tk-tool.tkredo svg{transform:scaleX(-1)}
+.mat-cut{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.mat-cut summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
+.mc-g{margin:8px 0 4px}.mc-h{font-size:13px;color:var(--muted);margin-bottom:4px}.mc-r{display:grid;grid-template-columns:42px 1fr auto;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.mc-n{font-weight:700;font-variant-numeric:tabular-nums}.mc-d{color:var(--muted);white-space:nowrap}
+.tk-tool.sm{min-width:48px}
   .tk-tool:hover:not(:disabled){background:var(--tk-hl)}
   .tk-tool.on{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--fg)}
   .tk-tool:disabled{opacity:.4;cursor:default}
@@ -1238,7 +1242,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612190139';
+const BUILD='202612190154';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3704,8 +3708,17 @@ const estMatIsStart=M=>M.gauges.every((g,i)=>g.price===EST_GAUGE_START[i][2]);
 const estGaugeOf=(M,w)=>{for(let i=0;i<M.gauges.length;i++){const g=M.gauges[i];if(!g.max||w<=g.max)return i;}return M.gauges.length-1;};
 const estGaugeLabel=(M,i)=>{const g=M.gauges[i],lo=i?M.gauges[i-1].max:0;return g.max?(lo?`${lo}–${g.max}″`:`up to ${g.max}″`):`over ${lo}″`;};
 // sheets needed for strips cut across a sheet `bin` inches long: first-fit decreasing, offcuts reused
-function estNestStrips(widths,bin){const W=widths.slice().sort((a,b)=>b-a),free=[];
-  for(const w of W){let i=0;for(;i<free.length;i++)if(free[i]>=w-1e-9)break;if(i<free.length)free[i]-=w;else free.push(bin-w);}return free.length;}
+function estNestStrips(widths,bin){return estNestPlan(widths,bin).length;}
+// first-fit decreasing: which strips come off which sheet. A strip is a width in inches, or {w,lab}.
+function estNestPlan(items,bin){const W=items.map(x=>typeof x==='number'?{w:x,lab:''}:x).sort((a,b)=>b.w-a.w),bins=[];
+  for(const it of W){let i=0;for(;i<bins.length;i++)if(bins[i].free>=it.w-1e-9)break;
+    if(i<bins.length){bins[i].free-=it.w;bins[i].cuts.push(it);}else bins.push({free:bin-it.w,cuts:[it]});}
+  return bins;}
+// the same sheets cut the same way, counted together: [{n,cuts:[{n,w,lab}],drop}]
+function estCutGroups(bins){const m=new Map();
+  bins.forEach(b=>{const cuts=[];b.cuts.forEach(c=>{const l=cuts[cuts.length-1];if(l&&Math.abs(l.w-c.w)<1e-6&&l.lab===c.lab)l.n++;else cuts.push({n:1,w:c.w,lab:c.lab});});
+    const key=cuts.map(c=>c.n+'x'+c.w.toFixed(2)+c.lab).join('|');const g=m.get(key);if(g)g.n++;else m.set(key,{n:1,cuts,drop:Math.max(0,b.free)});});
+  return [...m.values()].sort((a,b)=>b.n-a.n);}
 const EST_PROF={
   install:{key:'inst',equip:EST_EQUIP,auto:EST_EQUIP_AUTO,conds:EST_CONDS,allow:EST_ALLOW,unitHr:4,cont:5,crew:2,
     unit:'Zones',unit1:'zone',unitHelp:'A zone is one thermostat and what it controls — zone damper or VAV — wired, balanced and started up.',
@@ -3774,15 +3787,17 @@ function estCleanBuild(e){const P=estInstParts(e),H=estCatHours(e,'clean'),duct=
 function estMatFrom(e,sizes){if(!estIsInstall(e))return null;const M=estInstStdFor(e).mat;if(!M||!M.gauges)return null;
   const G=M.gauges.map((g,i)=>({i,ga:g.ga,price:g.price,label:estGaugeLabel(M,i),lf:0,metal:0,w:[],A:[],B:[]}));
   // one strip per panel per section: 5′ sections cut across the 10′ length, or 10′ sections cut across the 5′ width — whichever takes fewer sheets
-  const strips=(arr,pw,n,bin)=>{const k=Math.ceil(pw/bin),w=k>1?pw/k+M.seam:pw;for(let i=0;i<n*k;i++)arr.push(Math.min(w,bin));};
+  const strips=(arr,pw,n,bin,lab)=>{const k=Math.ceil(pw/bin),w=k>1?pw/k+M.seam:pw;for(let i=0;i<n*k;i++)arr.push({w:Math.min(w,bin),lab});};
   const rows=(sizes||[]).filter(z=>!z.demo&&z.lf>0).map(z=>{const g=G[estGaugeOf(M,z.win)],pw=z.win+M.seam,dp=M.depth>0?M.depth+M.seam:0;
     const metal=2*z.win/12*z.lf+(M.depth>0?2*M.depth/12*z.lf:0);g.lf+=z.lf;g.metal+=metal;if(g.w.indexOf(z.win)<0)g.w.push(z.win);
     const nA=Math.ceil(z.lf/(EST_SHEET_W/12)-1e-9),nB=Math.ceil(z.lf/(EST_SHEET_L/12)-1e-9);
-    strips(g.A,pw,2*nA,EST_SHEET_L);strips(g.B,pw,2*nB,EST_SHEET_W);if(dp){strips(g.A,dp,2*nA,EST_SHEET_L);strips(g.B,dp,2*nB,EST_SHEET_W);}
+    const lt=z.win+'″ duct',ls=z.win+'″ duct side';
+    strips(g.A,pw,2*nA,EST_SHEET_L,lt);strips(g.B,pw,2*nB,EST_SHEET_W,lt);if(dp){strips(g.A,dp,2*nA,EST_SHEET_L,ls);strips(g.B,dp,2*nB,EST_SHEET_W,ls);}
     return {type:z.type,k:z.k,win:z.win,lf:z.lf,ga:g.ga,metal};});
   const sheetSf=EST_SHEET_W*EST_SHEET_L/144;
-  const gauges=G.filter(g=>g.lf>0).map(g=>{const sheets=Math.min(estNestStrips(g.A,EST_SHEET_L),estNestStrips(g.B,EST_SHEET_W));
-    return {ga:g.ga,label:g.label,price:g.price,lf:g.lf,metal:g.metal,w:g.w.sort((a,b)=>a-b),sheets,used:sheets?g.metal/(sheets*sheetSf):0,cost:sheets*g.price};});
+  const gauges=G.filter(g=>g.lf>0).map(g=>{const pA=estNestPlan(g.A,EST_SHEET_L),pB=estNestPlan(g.B,EST_SHEET_W),useA=pA.length<=pB.length,sheets=useA?pA.length:pB.length;
+    return {ga:g.ga,label:g.label,price:g.price,lf:g.lf,metal:g.metal,w:g.w.sort((a,b)=>a-b),sheets,used:sheets?g.metal/(sheets*sheetSf):0,cost:sheets*g.price,
+      cut:{piece:useA?5:10,groups:estCutGroups(useA?pA:pB)}};});
   const sum=k=>gauges.reduce((t,g)=>t+g[k],0),sub=sum('cost'),extra=sub*M.extra/100,tax=(sub+extra)*M.tax/100;
   return {rows,gauges,lf:sum('lf'),metal:sum('metal'),sheets:sum('sheets'),sub,extra,tax,total:sub+extra+tax,M,start:estMatIsStart(M)};}
 function estMaterials(e){return estIsInstall(e)?estTakeoff(e).mat:null;}
@@ -6054,13 +6069,21 @@ function estInstallHtml(e){
       ${acts.map(([c,l,sub])=>`<div class="ins-line"><label class="ins-lab" for="act_${c}">${l}${sub?`<small>${sub}</small>`:''}${cmp(c)}</label><input class="inp eq-hr ins-act" id="act_${c}" inputmode="decimal" value="${+a[c]>0?+a[c]:''}" placeholder="hours"></div>`).join('')}
       <label class="ins-chk" style="margin-top:6px"><input type="checkbox" id="actTune"${e.tuneUse?' checked':''}><span>Use this job to fine-tune the install rates</span></label></div>`;
   return {side:summary+estMatHtml(e),main:estBuildCards(e,R)+actual};}
+// shop cut list: how each 5′ × 10′ sheet is cut, identical sheets counted together
+const estCutFmt=c=>(c.n>1?c.n+' × ':'')+fq(Math.round(c.w*8)/8)+'″'+(c.lab?' ('+c.lab+')':'');
+function estCutLines(g){return g.cut.groups.map(x=>({n:x.n,txt:x.cuts.map(estCutFmt).join(' + '),drop:x.drop}));}
+function estCutText(m){if(!m||!m.gauges.length)return '';
+  return m.gauges.map(g=>g.ga+' ga — '+g.sheets+' sheet'+(g.sheets!==1?'s':'')+', cut '+g.cut.piece+'′ pieces\n'+estCutLines(g).map(l=>'  '+l.n+' sheet'+(l.n!==1?'s':'')+': '+l.txt+(l.drop>=0.5?'  (drop '+fq(Math.round(l.drop))+'″)':'')).join('\n')).join('\n');}
+function estCutHtml(m){if(!m||!m.gauges.length)return '';
+  return `<details class="mat-cut"><summary>Shop cut list</summary>${m.gauges.map(g=>`<div class="mc-g"><div class="mc-h"><b>${g.ga} ga</b> · ${g.sheets} sheet${g.sheets!==1?'s':''} · cut ${g.cut.piece}′ pieces ${g.cut.piece===5?'across the 10′ length':'the full 10′ length'}</div>
+    ${estCutLines(g).map(l=>`<div class="mc-r"><span class="mc-n">${l.n}×</span><span class="mc-t">${esc(l.txt)}</span><span class="mc-d">${l.drop>=0.5?'drop '+fq(Math.round(l.drop))+'″':''}</span></div>`).join('')}</div>`).join('')}</details>`;}
 function estMatHtml(e){const m=estMaterials(e);if(!m)return '';const M=m.M;
   const sizes=w=>w.length>4?w[0]+'–'+w[w.length-1]+'″ ('+w.length+' sizes)':w.map(x=>x+'″').join(', ');
   const body=m.rows.length?`<div class="ins-bd mat-bd">${m.gauges.map(g=>estBdRow(g.ga+' ga <span class="mat-rng">'+g.label+'</span>',`${ft1(g.lf)} lf · ${sizes(g.w)}<br>${Math.round(g.metal).toLocaleString()} sq ft of metal → <b>${g.sheets}</b> sheet${g.sheets!==1?'s':''} (${Math.round(g.used*100)}% used) × $${fq(g.price)}`,fmMoney(g.cost))).join('')}
       ${m.extra>0?estBdRow('Fittings, hangers &amp; sealant',fq(M.extra)+'%','+'+fmMoney(m.extra),'ib-adj'):''}
       ${m.tax>0?estBdRow('Sales tax',fq(M.tax)+'%','+'+fmMoney(m.tax),'ib-adj'):''}
       ${estBdRow('Duct material','',fmMoney(m.total),'ib-tot')}</div>
-      <p class="cl-note mat-note">${M.depth>0?`Top, bottom and sides — sides at an assumed ${fq(M.depth)}″ depth.`:'Top and bottom only — the drawings don’t show depth, so sides aren’t included.'} Panels are duct width + ${fq(M.seam)}″ seam, nested on 5′ × 10′ sheets.${m.start?' <b>Sheet prices are still the starting placeholders — set yours under Prices.</b>':''}</p>`
+      <p class="cl-note mat-note">${M.depth>0?`Top, bottom and sides — sides at an assumed ${fq(M.depth)}″ depth.`:'Top and bottom only — the drawings don’t show depth, so sides aren’t included.'} Panels are duct width + ${fq(M.seam)}″ seam, nested on 5′ × 10′ sheets.${m.start?' <b>Sheet prices are still the starting placeholders — set yours under Prices.</b>':''}</p>${estCutHtml(m)}`
     :'<p class="cl-note" style="margin:6px 0 0">Measure new duct on the drawings to price its material.</p>';
   return `<div class="card ins-card" id="estMat"><div class="ins-top"><span class="eyebrow">Duct material</span><span class="ins-links"><button type="button" class="linkbtn ib-set" data-std="mat">Prices</button></span></div>
     ${m.rows.length?`<div class="mat-hero"><b>${fmMoney(m.total)}</b><span><b>${m.sheets}</b> sheets 5′ × 10′ · ${Math.round(m.metal).toLocaleString()} sq ft of metal · ${ft1(m.lf)} lf new duct</span></div>`:''}${body}</div>`;}
@@ -6205,7 +6228,8 @@ function estTakeoffText(e){const t=estTakeoff(e),f1=x=>x==null?'—':(Math.round
     out.push('',`Duct material (new duct, ${m.M.depth>0?'top, bottom and sides at '+fq(m.M.depth)+'″ depth':'top and bottom'}, 5′×10′ sheets):`);
     m.gauges.forEach(g=>out.push(`  ${g.ga} ga (${g.label}): ${f1(g.lf)} lf · ${f0(g.metal)} sq ft of metal → ${g.sheets} sheets × ${$(g.price)} = ${$(g.cost)}`));
     if(m.extra)out.push(`  Fittings, hangers & sealant ${fq(m.M.extra)}%: +${$(m.extra)}`);if(m.tax)out.push(`  Sales tax ${fq(m.M.tax)}%: +${$(m.tax)}`);
-    out.push(`  Total material: ${$(m.total)} · ${m.sheets} sheets`);}
+    out.push(`  Total material: ${$(m.total)} · ${m.sheets} sheets`);
+    out.push('','Shop cut list (5′×10′ sheets):',estCutText(m));}
   if(t.cb){const P=t.cb;out.push('','Whole job:');out.push(`  Duct cleaning: ${f1(P.duct||0)} h`);
     P.eqRows.filter(r=>r.qty>0&&r.hr>0).forEach(r=>out.push(`  ${r.name} × ${r.qty} @ ${fq(r.hr)} h: ${f1(r.qty*r.hr)} h`));
     if(P.zones)out.push(`  Systems × ${P.zones} @ ${fq(P.zoneHr)} h: ${f1(P.zoneHrs)} h`);
@@ -6306,7 +6330,10 @@ function estTakeoffSheet(e){
           tbl+=`<div class="cl-subhead" style="margin-top:18px">Duct material</div><table class="tkt" style="margin-top:6px"><tbody>
           ${m.gauges.map(g=>ln(g.ga+' ga · '+g.label,fmMoney(g.cost),`${f1(g.lf)} lf · ${f0(g.metal)} sq ft → ${g.sheets} sheets × $${fq(g.price)}`)).join('')}
           ${m.extra?ln('Fittings, hangers &amp; sealant','+'+fmMoney(m.extra),fq(m.M.extra)+'%'):''}${m.tax?ln('Sales tax','+'+fmMoney(m.tax),fq(m.M.tax)+'%'):''}
-          </tbody><tfoot><tr><td>Total material<span class="sub">${m.sheets} sheets 5′×10′ · ${m.M.depth>0?'top, bottom &amp; sides':'top &amp; bottom'} · demo not priced</span></td><td class="n">${fmMoney(m.total)}</td></tr></tfoot></table>`;}}
+          </tbody><tfoot><tr><td>Total material<span class="sub">${m.sheets} sheets 5′×10′ · ${m.M.depth>0?'top, bottom &amp; sides':'top &amp; bottom'} · demo not priced</span></td><td class="n">${fmMoney(m.total)}</td></tr></tfoot></table>`;
+          tbl+=`<div class="cl-subhead" style="margin-top:18px">Shop cut list</div><table class="tkt" style="margin-top:6px"><tbody>
+          ${m.gauges.map(g=>estCutLines(g).map((l,i)=>`<tr><td>${i?'':'<b>'+g.ga+' ga</b> · cut '+g.cut.piece+'′ pieces<br>'}${l.n} sheet${l.n!==1?'s':''}: ${esc(l.txt)}</td><td class="n">${l.drop>=0.5?'drop '+fq(Math.round(l.drop))+'″':''}</td></tr>`).join('')).join('')}
+          </tbody></table>`;}}
       else{if(t.cb){const P=t.cb,ln=(l,v,sub)=>`<tr><td>${l}${sub?`<span class="sub">${sub}</span>`:''}</td><td class="n">${v}</td></tr>`;
         tbl+=`<div class="cl-subhead" style="margin-top:18px">Whole job</div><table class="tkt" style="margin-top:6px"><tbody>
           ${ln('Duct cleaning',f1(P.duct||0),'grilles, TU boxes and branches in it')}
@@ -6872,14 +6899,14 @@ function viewEstMeasure(app){
       <div class="tk-grp"><div class="tk-kinds">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-tk="${k}" class="${k===estKind?'on':''}" style="--kc:${DUCT_KINDS[k].color}" title="${DUCT_KINDS[k].label}"><i></i>${DUCT_KINDS[k].short}</button>`).join('')}</div><div class="tk-gl">Duct type</div></div>
       ${inst?`<div class="tk-grp"><div class="tk-row tk-seg"><button type="button" data-tsc="new" class="${demoMode?'':'on'}">New</button><button type="button" data-tsc="demo" class="${demoMode?'on':''}">Demo</button></div><div class="tk-gl">Scope</div></div>`:''}
       <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm${straight?' on':''}" data-tsnap="straight" title="Snap every point horizontal, vertical or 45° (or hold Shift)">${I.rule45}<span>Straight</span></button><button type="button" class="tk-tool sm${tieSnap?' on':''}" data-tsnap="tie" title="Starting on a run ties onto it as a branch">${I.tie}<span>Tie-in</span></button></div><div class="tk-gl">Snap</div></div>
-      <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm" id="tkUndo" title="Undo (Ctrl+Z)">${I.undo}<span>Undo</span></button><button type="button" class="tk-tool sm" id="tkBack" title="Back to the estimate">${I.list}<span>Estimate</span></button></div><div class="tk-gl">Edit</div></div>`;
+      <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm" id="tkUndo" title="Undo (Ctrl+Z)">${I.undo}<span>Undo</span></button><button type="button" class="tk-tool sm tkredo" id="tkRedo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)">${I.undo}<span>Redo</span></button><button type="button" class="tk-tool sm" id="tkBack" title="Back to the estimate">${I.list}<span>Estimate</span></button></div><div class="tk-gl">Edit</div></div>`;
     rib.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>pickTool(b.dataset.tool));
     rib.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{estKind=b.dataset.tk;try{localStorage.setItem('ductpro-est-kind',estKind);}catch(e){}
       if(mode==='fill'&&fillTarget&&fillTarget.mode==='new'&&!fillGroupId)fillTarget.kind=estKind;refresh();});
     rib.querySelectorAll('[data-tsc]').forEach(b=>b.onclick=()=>{setDemo(b.dataset.tsc==='demo');refresh();});
     rib.querySelectorAll('[data-tsnap]').forEach(b=>b.onclick=()=>{if(b.dataset.tsnap==='straight'){straight=!straight;try{localStorage.setItem('ductpro-est-straight',straight?'1':'0');}catch(e){}}
       else{tieSnap=!tieSnap;try{localStorage.setItem('ductpro-est-tie',tieSnap?'1':'0');}catch(e){}}refresh();});
-    rib.querySelector('#tkUndo').onclick=undoLast;rib.querySelector('#tkBack').onclick=()=>app.querySelector('#back').click();
+    rib.querySelector('#tkUndo').onclick=undoLast;rib.querySelector('#tkRedo').onclick=()=>redoLast();rib.querySelector('#tkBack').onclick=()=>app.querySelector('#back').click();
     // sheets
     const list=estDrawsOf(d.estId);
     sh.innerHTML=`<div class="tk-ph"><b>Sheets</b><span>${list.length}</span></div><div class="tk-list">${list.map((x,i)=>{const cur=x.id===d.id;
@@ -7666,9 +7693,9 @@ function viewEstMeasure(app){
       const wi=body.querySelector('#rWidth');if(wi)wi.onchange=ev=>{const c=S.estruns.find(x=>x.id===id);if(!c)return;const ft=parseFeet(ev.target.value);if(ft&&ft>0){c.manualWidthFt=ft;pPut('estruns',c).catch(()=>{});draw();refresh();}else{toast('Enter a width');}};
       {const bb=body.querySelector('#rBranch');if(bb)bb.onclick=()=>{const c=S.estruns.find(x=>x.id===id);ctl.close();if(c&&c.kind)estKind=c.kind;startRun(estGroupOf(c));toast('Tap on the main to start the branch');};}
       {const one=body.querySelector('#rDelOne');if(one)one.onclick=async()=>{if(!await confirmDialog({title:'Delete '+(isFill?'fill':(isBranch?'branch':'run'))+'?',message:'This '+(isFill?'fill':(isBranch?'branch':'run'))+' will be removed.',confirmText:'Delete'}))return;
-        S.estruns=S.estruns.filter(x=>x.id!==id);pDel('estruns',id).catch(()=>{});ctl.close();refresh();toast((isFill?'Fill':(isBranch?'Branch':'Run'))+' deleted');};}
+        histDel(S.estruns.filter(x=>x.id===id));dropRuns([id]);ctl.close();refresh();toast((isFill?'Fill':(isBranch?'Branch':'Run'))+' deleted · Ctrl+Z to undo');};}
       {const all=body.querySelector('#rDelAll');if(all)all.onclick=async()=>{if(!await confirmDialog({title:'Delete whole run?',message:'“'+glabel+'” and all its branches and fills ('+members.length+' part'+(members.length!==1?'s':'')+') will be removed.',confirmText:'Delete all'}))return;
-        const ids=members.map(m=>m.id);S.estruns=S.estruns.filter(x=>ids.indexOf(x.id)<0);ids.forEach(mid=>pDel('estruns',mid).catch(()=>{}));ctl.close();refresh();toast('Run deleted');};}
+        const ids=members.map(m=>m.id);histDel(S.estruns.filter(x=>ids.indexOf(x.id)>=0));dropRuns(ids);ctl.close();refresh();toast('Run deleted · Ctrl+Z to undo');};}
     };
     const ctl=sheetShell({title:'Measured run',bodyNode:body});draw();
   }
@@ -7711,15 +7738,31 @@ function viewEstMeasure(app){
   app.querySelector('#ezfit').onclick=fit;
   totBtn.onclick=runsListSheet;
   app.querySelector('#evCalT').onclick=()=>{showCal=!showCal;refresh();};
+  // takeoff history for this screen: deletions can be undone, and every undo can be redone
+  const HIST={u:[],r:[]},histClone=o=>JSON.parse(JSON.stringify(o));
+  function histDel(runs){if(runs.length){HIST.u.push({k:'del',runs:runs.map(histClone),at:now()});HIST.r=[];}}
+  function dropRuns(ids){S.estruns=S.estruns.filter(x=>ids.indexOf(x.id)<0);ids.forEach(i=>pDel('estruns',i).catch(()=>{}));}
+  function putBack(runs){runs.forEach(r=>{const c=histClone(r);if(!S.estruns.some(x=>x.id===c.id))S.estruns.push(c);pPut('estruns',c).catch(()=>{});});}
   function undoLast(){
     if(mode==='filledit'){   // while editing an area, Undo belongs to the paint — not to the runs
       if(editUndoOne()){updateChrome();toast('Undid the last change');}else toast('Nothing to undo');return;}
     if(mode!=='view'&&temp.length){if(mode==='run')undoTap();else temp=temp.slice(0,-2);refresh();return;}
-    const rs=estRunsOf(d.id);if(!rs.length){toast('Nothing to undo');return;}
-    const last=rs[rs.length-1];S.estruns=S.estruns.filter(x=>x.id!==last.id);pDel('estruns',last.id).catch(()=>{});
+    const rs=estRunsOf(d.id),last=rs[rs.length-1],top=HIST.u[HIST.u.length-1];
+    // undo whichever happened last: a deletion from the run sheet, or the newest run added
+    if(top&&(!last||top.at>=(+last.createdAt||0))){HIST.u.pop();putBack(top.runs);HIST.r.push({k:'del',runs:top.runs});refresh();
+      toast('Restored '+(top.runs.length>1?top.runs.length+' parts':(top.runs[0].widthMode==='fill'?'fill':'run')));return;}
+    if(!last){toast('Nothing to undo');return;}
+    HIST.r.push({k:'add',runs:[histClone(last)]});dropRuns([last.id]);
     refresh();toast('Removed last '+(last.widthMode==='fill'?'fill':'run'));}
+  function redoLast(){
+    if(mode!=='view'){toast('Finish or cancel first');return;}
+    const t=HIST.r.pop();if(!t){toast('Nothing to redo');return;}
+    if(t.k==='del'){dropRuns(t.runs.map(r=>r.id));HIST.u.push({k:'del',runs:t.runs,at:now()});toast('Deleted again');}
+    else{putBack(t.runs);toast('Put back '+(t.runs[0].widthMode==='fill'?'fill':'run'));}
+    refresh();}
   app.querySelector('#evUndo').onclick=undoLast;
   const onKey=e=>{if(S.route[S.route.length-1]!=='estmeasure'){window.removeEventListener('keydown',onKey);return;}
+    if((e.ctrlKey||e.metaKey)&&((e.key==='z'||e.key==='Z')&&e.shiftKey||e.key==='y'||e.key==='Y')){if(mode==='filledit')return;e.preventDefault();redoLast();return;}
     if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoLast();return;}
     // desktop shortcuts while measuring: Enter = Add run / Done, Esc = Finish / Cancel, Backspace = remove the last tap
     const tg=e.target,typing=tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable);
