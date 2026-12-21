@@ -589,7 +589,20 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
   .est-side{grid-column:2;grid-row:1;position:sticky;top:12px;max-height:calc(100vh - 96px);overflow:auto;border-radius:16px}
   .est-main>.card:first-child,.est-side>.card:first-child{margin-top:12px}
   .est-add2{display:inline-flex}
-  .content.est-page+.est-bar{display:none}}
+  .content.est-page+.est-bar{display:none}
+  .content.est-page:has(.est-3){padding-left:max(20px,calc((100% - 1760px)/2));padding-right:max(20px,calc((100% - 1760px)/2))}
+  .est-cols.est-3{grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(380px,430px)}
+  .est-3>.est-draws{grid-column:1;grid-row:1;position:sticky;top:12px;max-height:calc(100vh - 96px);overflow:auto}
+  .est-3>.est-main{grid-column:2}.est-3>.est-side{grid-column:3}
+  .est-draws>.section-head{margin-top:12px;flex-wrap:wrap;gap:8px}
+  .est-draws .row .meta{white-space:normal}
+  .est-tail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+  .est-tail>.ins-fold{margin-top:0}}
+details.ins-fold>summary.ins-h{cursor:pointer;list-style:none;border-bottom:none;padding-bottom:0}
+details.ins-fold>summary.ins-h::-webkit-details-marker{display:none}
+details.ins-fold>summary.ins-h>span:first-child::before{content:'';display:inline-block;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);margin:0 10px 2px 2px;transition:transform .15s}
+details.ins-fold[open]>summary.ins-h{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:4px}
+details.ins-fold[open]>summary.ins-h>span:first-child::before{transform:rotate(45deg)}
 .ins-days b{color:var(--fg);font-variant-numeric:tabular-nums}
 .ib-row{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
 .ib-row:last-child{border-bottom:none}
@@ -1278,7 +1291,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612190809';
+const BUILD='202612211459';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -6291,7 +6304,7 @@ function viewPipeEstimate(app,e){
         <div class="stats"><div class="s"><b>${draws.length}</b><span>Drawings</span></div><div class="s"><b>${pipeF0(R.lf+R.vlf)}</b><span>Pipe lf${R.vlf>0?' ('+pipeF0(R.vlf)+' vertical)':''}</span></div>
           <div class="s"><b>${pipeF0(R.fixN)}</b><span>${disc==='mech'?'Equipment':'Fixtures'}</span></div><div class="s"><b>${pipeF1(hb.total)}</b><span>Labor hrs</span></div><div class="s"><b>${fmMoney(mt.total)}</b><span>Material</span></div></div></div>
       ${R.warn.map(w=>`<div class="pkgbanner" style="margin:0 0 12px">${I.info}<div>${esc(w)}</div></div>`).join('')}
-      <div class="est-cols"><aside class="est-side">
+      <div class="est-cols est-3"><aside class="est-side">
         <div class="card est-card" style="padding:14px 16px;margin-top:12px">
           <div class="eyebrow" style="margin-bottom:10px">Estimate${hb.tune!==1?` <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted)">· tuned ×${hb.tune.toFixed(2)}</span>`:''}</div>
           <div class="stats"><div class="s"><b>${pipeF1(hb.total)}</b><span>Labor hours</span></div><div class="s"><b>${pipeF1(R.days)}</b><span>Crew-days (${R.std.crew} × ${R.std.day} h)</span></div><div class="s"><b>${fmMoney(mt.total)}</b><span>Material</span></div></div>
@@ -6325,12 +6338,12 @@ function viewPipeEstimate(app,e){
         <div class="card pp-fixq" style="padding:12px 16px;margin-top:12px"><div class="eyebrow" style="margin-bottom:8px">${disc==='mech'?'Equipment':'Fixture'} counts not on a drawing</div>
           <div class="pp-fq">${fixAll.map(f=>`<label><span>${esc(f[1])}</span><input class="inp" data-fq="${f[0]}" inputmode="numeric" value="${+o.fixq[f[0]]||''}" placeholder="0"></label>`).join('')}</div>
           <p class="cl-note" style="margin:8px 0 0;font-size:12.5px">Each one brings its own connections${o.rough?' and rough-in pipe':''} — see <button type="button" class="linkbtn" id="ppGuide2" style="padding:0">what each fixture connects</button>.</p></div>
-        <div class="section-head"><h2>Drawings${draws.length>1&&draws.some(x=>x.done)?` <span class="dchk">${draws.filter(x=>x.done).length} of ${draws.length} checked</span>`:''}</h2><button type="button" class="act est-add2" id="addEst2">${I.upload} Add drawing</button></div>
-        ${draws.length?`<div class="card" style="padding:0">${dl}</div>`:`<div class="empty"><div class="ic">${I.plan}</div><h2>No drawings yet</h2><p>Upload the plumbing or mechanical PDF to trace pipe on it — or add everything by hand above.</p></div>`}
         <div class="card pp-howto" style="padding:14px 16px;margin-top:16px"><div class="eyebrow" style="margin-bottom:6px">New to piping takeoff?</div>
           <p style="margin:0 0 10px;font-size:14px;line-height:1.5">Take it off one system at a time — mains first, then branches, risers, ${disc==='mech'?'equipment':'fixtures'}, then valves. The guide explains every system, material, joint and ${disc==='mech'?'hook-up':'fixture connection'} in plain words.</p>
           <button type="button" class="btn block" id="ppGuide">${I.info} How to take off ${disc==='mech'?'mechanical piping':'plumbing'}</button></div>
-      </div></div></div>
+      </div><aside class="est-draws">        <div class="section-head"><h2>Drawings${draws.length>1&&draws.some(x=>x.done)?` <span class="dchk">${draws.filter(x=>x.done).length} of ${draws.length} checked</span>`:''}</h2><button type="button" class="act est-add2" id="addEst2">${I.upload} Add drawing</button></div>
+        ${draws.length?`<div class="card" style="padding:0">${dl}</div>`:`<div class="empty"><div class="ic">${I.plan}</div><h2>No drawings yet</h2><p>Upload the plumbing or mechanical PDF to trace pipe on it — or add everything by hand.</p></div>`}
+      </aside></div></div>
     <div class="bottombar est-bar"><button class="btn primary block" id="addEst">${I.upload} Add drawing (PDF)</button></div>
     <input type="file" id="estInput" accept="application/pdf" class="sr">`;
   app.querySelectorAll('.content .card').forEach(card=>{if(card.querySelector('.row'))[...card.children].forEach((c,i)=>{if(i)c.style.borderTop='1px solid var(--line)';});});
@@ -6557,7 +6570,7 @@ function viewEstimate(app){
             <button type="button" data-bm="flat"${bmode!=='none'?' class="on"':''}>On</button>
             <button type="button" data-bm="none"${bmode==='none'?' class="on"':''}>Off</button></div></div>`:''}
         ${sh.factors&&facLine.length?`<div class="cl-statrow" id="estFac" style="margin-top:10px;font-size:12.5px"><span>${facLine.join('<br>')}</span></div>`:''}
-        ${sh.note?(dv.any?`<p class="cl-note" style="margin:10px 0 0;font-size:12.5px">Hrs by lf and hrs by sf each already include branch time${facOn?' and your duct-type / size factors':''} — pick whichever your crew prices by. Branch load adds ${noteAdd}.</p>`:'<p class="cl-note" style="margin:10px 0 0">Set your standards (hours per lf and/or sf, access door spacing, branch load) to estimate labor and doors.</p>'):''}</div>`+estCleanTotalHtml(e,Rc),main:estBuildCards(e,Rc)+`${sh.actuals?(()=>{const a=e.actual||{};const cats=EST_CATS.filter(([c])=>c==='clean'||sh[c+'Lf']||sh[c+'Sf']||+a[c]>0);
+        ${sh.note?(dv.any?`<p class="cl-note" style="margin:10px 0 0;font-size:12.5px">Hrs by lf and hrs by sf each already include branch time${facOn?' and your duct-type / size factors':''} — pick whichever your crew prices by. Branch load adds ${noteAdd}.</p>`:'<p class="cl-note" style="margin:10px 0 0">Set your standards (hours per lf and/or sf, access door spacing, branch load) to estimate labor and doors.</p>'):''}</div>`+estCleanTotalHtml(e,Rc),tail:estBuildCards(e,Rc),main:`${sh.actuals?(()=>{const a=e.actual||{};const cats=EST_CATS.filter(([c])=>c==='clean'||sh[c+'Lf']||sh[c+'Sf']||+a[c]>0);
           const cmp=c=>{const act=+a[c];if(!(act>0))return '';const h=H[c],parts=[];if(c==='clean'&&Rc.any&&Rc.sub>0)parts.push(`whole job ${ft1(Rc.sub)}h (${Rc.sub>=act?'+':''}${((Rc.sub/act-1)*100).toFixed(0)}%)`);if(h.lf!=null)parts.push(`by lf ${ft1(h.lf)}h (${h.lf>=act?'+':''}${((h.lf/act-1)*100).toFixed(0)}%)`);if(h.sf!=null)parts.push(`by sf ${ft1(h.sf)}h (${h.sf>=act?'+':''}${((h.sf/act-1)*100).toFixed(0)}%)`);return parts.length?`<div style="font-size:12px;color:var(--muted);margin-top:2px">Estimated ${parts.join(' · ')}</div>`:'';};
           return `<div class="card" id="estActual" style="padding:14px 16px;margin-top:12px"><div class="eyebrow" style="margin-bottom:8px">Actual hours (after the job)</div>
           ${cats.map(([c,l])=>`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><label for="act_${c}" style="flex:1">${l}<span>${cmp(c)}</span></label><input class="inp" id="act_${c}" inputmode="decimal" style="width:96px" value="${+a[c]>0?+a[c]:''}" placeholder="hours"></div>`).join('')}
@@ -6580,22 +6593,24 @@ function viewEstimate(app){
           ${e.lfOnly?'':`<div class="s"><b>${Math.round(totA).toLocaleString()}</b><span>${inst?'New sq ft':'Sq ft'}</span></div>`}
           ${inst&&demL>0?`<div class="s"><b>${ft1(demL)}</b><span>Demo lin ft</span></div>`:''}
           ${totG?`<div class="s"><b>${totG}</b><span>Grilles</span></div>`:''}</div></div>
-      <div class="est-cols"><aside class="est-side">${P0.side}</aside><div class="est-main">${P0.main}
+      <div class="est-cols est-3"><aside class="est-side">${P0.side}</aside><div class="est-main">${P0.main}
       <div class="card" style="padding:12px 16px;margin-top:12px">
         <div class="eyebrow" style="margin-bottom:6px">Measuring</div>
         <label class="cl-row" style="display:flex;align-items:center;gap:10px;padding:7px 0"><input type="checkbox" id="estLfOnly"${e.lfOnly?' checked':''} style="width:20px;height:20px"><span>Linear feet only — single-line drawings (no square feet)</span></label>
         <p class="cl-note" style="margin:6px 0 0;font-size:12.5px">Lines always follow your taps — tap at each turn.</p>
-      </div>
-      <div class="section-head"><h2>Drawings${draws.length>1&&draws.some(x=>x.done)?` <span class="dchk">${draws.filter(x=>x.done).length} of ${draws.length} checked</span>`:''}</h2><button type="button" class="act est-add2" id="addEst2">${I.upload} Add drawing</button></div>
+      </div></div>
+      <aside class="est-draws"><div class="section-head"><h2>Drawings${draws.length>1&&draws.some(x=>x.done)?` <span class="dchk">${draws.filter(x=>x.done).length} of ${draws.length} checked</span>`:''}</h2><button type="button" class="act est-add2" id="addEst2">${I.upload} Add drawing</button></div>
       ${draws.length?`<div class="card" style="padding:0">${list}</div>`
         :`<div class="empty"><div class="ic">${I.plan}</div><h2>No drawings yet</h2><p>Upload a PDF to measure.</p></div>`}
-    </div></div></div>
+      </aside></div>
+      ${P0.tail?`<div class="section-head est-tailh"><h2>Equipment, conditions &amp; allowances</h2></div><div class="est-tail">${P0.tail}</div>`:''}
+    </div>
     <div class="bottombar est-bar"><button class="btn primary block" id="addEst">${I.upload} Add drawing (PDF)</button></div>
     <input type="file" id="estInput" accept="application/pdf" class="sr">`;
   app.querySelectorAll('.content .card:not(.ins-card)').forEach(card=>{[...card.children].forEach((c,i)=>{if(i)c.style.borderTop='1px solid var(--line)';});});
   app.querySelector('#back').onclick=back;
   app.querySelector('#estMenu').onclick=()=>estMenu(e);
-  estInstallWire(app,e);
+  estInstallWire(app,e);estFoldWire(app);
   app.querySelectorAll('#eKindSel [data-k]').forEach(b=>b.onclick=()=>{
     const used=estKindsUsed(e),unused=EST_KINDS.map(([x])=>x).filter(x=>used.indexOf(x)<0),k=b.dataset.k;
     let on=estKindsOn(e.id).filter(x=>used.indexOf(x)>=0);
@@ -6667,7 +6682,7 @@ function estInstallHtml(e){
   const actual=`<div class="card ins-card" id="estActual"><div class="ins-h"><span>Actual hours</span><span class="ins-hv ins-faint">after the job</span></div>
       ${acts.map(([c,l,sub])=>`<div class="ins-line"><label class="ins-lab" for="act_${c}">${l}${sub?`<small>${sub}</small>`:''}${cmp(c)}</label><input class="inp eq-hr ins-act" id="act_${c}" inputmode="decimal" value="${+a[c]>0?+a[c]:''}" placeholder="hours"></div>`).join('')}
       <label class="ins-chk" style="margin-top:6px"><input type="checkbox" id="actTune"${e.tuneUse?' checked':''}><span>Use this job to fine-tune the install rates</span></label></div>`;
-  return {side:summary+estMatHtml(e),main:estBuildCards(e,R)+actual};}
+  return {side:summary+estMatHtml(e),main:actual,tail:estBuildCards(e,R)};}
 // shop cut list: how each 5′ × 10′ sheet is cut, identical sheets counted together
 const estCutFmt=c=>(c.n>1?c.n+' × ':'')+fq(Math.round(c.w*8)/8)+'″'+(c.lab?' ('+c.lab+')':'');
 function estCutLines(g){return g.cut.groups.map(x=>({n:x.n,txt:x.cuts.map(estCutFmt).join(' + '),drop:x.drop}));}
@@ -6693,22 +6708,26 @@ function estCleanTotalHtml(e,R){
   let rows=estBdRow('Duct cleaning',ft1(H.L)+' lf'+(inc.length?' · '+inc.join(', ').replace(/, ([^,]*)$/,' and $1')+' in it':''),noRate?(H.L>0?`<button type="button" class="linkbtn ib-set" data-std="clean">Set cleaning rates</button>`:'—'):fh(R.duct));
   rows+=estBdTail(R);
   const days=estDaysHtml(R);
-  return `<div class="card ins-card ins-sum" id="cleanTotal"><div class="ins-top"><span class="eyebrow">Whole job</span><span class="ins-links ins-faint">${R.any?'':'add equipment, systems or conditions'}</span></div>
+  return `<div class="card ins-card ins-sum" id="cleanTotal"><div class="ins-top"><span class="eyebrow">Whole job</span><span class="ins-links ins-faint">${R.any?'':'<button type="button" class="linkbtn" id="estToTail">add equipment, systems or conditions ↓</button>'}</span></div>
       <div class="ins-hero"><div><b class="ins-total">${fh(R.total)}</b><span class="ins-unit">labor hours</span></div>${days?`<div class="ins-days">${days}</div>`:''}</div>
       ${estRangeHtml(e,'clean',R.total)}
       <div class="ins-bd">${rows}${estBdRow('Total labor','',fh(R.total)+' h','ib-tot')}</div></div>`;}
 // equipment, zones or systems, height, conditions, crew, contingency and allowances: the parts set per job
+const EST_FOLD=(()=>{try{return JSON.parse(localStorage.getItem('ductpro-estfold')||'{}')||{};}catch(e){return {};}})();
+function estFoldWire(app){{const t=app.querySelector('#estToTail');if(t)t.onclick=()=>{const ds=[...app.querySelectorAll('details.ins-fold')];ds.slice(0,2).forEach(d=>{d.open=true;});if(ds[0])ds[0].scrollIntoView({behavior:'smooth',block:'start'});};}
+  app.querySelectorAll('details.ins-fold').forEach(d=>d.addEventListener('toggle',()=>{EST_FOLD[d.dataset.fold]=d.open;try{localStorage.setItem('ductpro-estfold',JSON.stringify(EST_FOLD));}catch(e){}}));}
 function estBuildCards(e,R){const P=R.PR,T=R.T,x=R.x,isI=R.pk==='install';
+  const fo=k=>`<details class="card ins-card ins-fold" data-fold="${k}"${EST_FOLD[k]?' open':''}><summary class="ins-h">`;
   const eqRows=R.eqRows.map(q=>`<div class="eq-row" data-key="${q.key}">
       <div class="eq-top"><span class="eq-name">${esc(q.name)}</span><span class="eq-tot">${fh(q.qty*q.hr)} h</span></div>
       <div class="eq-bot">${q.auto?`<span class="eq-count"><b>${q.qty}</b></span>`:`<span class="stepper"><button type="button" data-dq="-1" aria-label="One fewer">−</button><input class="mono" data-q inputmode="numeric" value="${q.qty}" aria-label="Quantity"><button type="button" data-dq="1" aria-label="One more">+</button></span>`}
         <span class="eq-mul">×</span><input class="inp eq-hr" data-h inputmode="decimal" value="${fq(q.hr)}" aria-label="Hours each"><span class="eq-unit">h each</span>
         <span class="eq-foot"><span class="eq-meta">${q.auto?(q.id==='door'?'Counted on the drawings at your door spacing':'Counted on the drawings'):esc(q.group)}${q.std!=null&&Math.abs(q.hr-q.std)>1e-9?` · standard ${fq(q.std)} h`:''}</span>
         ${q.auto?'':`<button type="button" class="linkbtn eq-rm" data-rm>Remove</button>`}</span></div></div>`).join('');
-  const equipment=`<div class="card ins-card"><div class="ins-h"><span>${isI?'Equipment':'Equipment & extras'}</span><span class="ins-hv">${fh(R.equip)} h</span></div>
+  const equipment=`${fo('eq')}<span>${isI?'Equipment':'Equipment & extras'}</span><span class="ins-hv">${fh(R.equip)} h</span></summary>
       ${eqRows||`<p class="cl-note ins-empty">${P.eqEmpty}</p>`}
-      <button type="button" class="addrow" id="insAddEq">${I.plus} Add ${isI?'equipment':'equipment or extras'}</button></div>`;
-  const conds=`<div class="card ins-card"><div class="ins-h"><span>${P.unit} &amp; job conditions</span>${Math.abs(R.cf-1)>1e-6?`<span class="ins-hv">×${R.cf.toFixed(2)}</span>`:''}</div>
+      <button type="button" class="addrow" id="insAddEq">${I.plus} Add ${isI?'equipment':'equipment or extras'}</button></details>`;
+  const conds=`${fo('cond')}<span>${P.unit} &amp; job conditions</span>${Math.abs(R.cf-1)>1e-6?`<span class="ins-hv">×${R.cf.toFixed(2)}</span>`:''}</summary>
       <div class="ins-line"><span class="ins-lab">${P.unit}</span><span class="stepper" id="insZones"><button type="button" data-dz="-1" aria-label="One fewer ${P.unit1}">−</button><input class="mono" inputmode="numeric" value="${R.zones}" aria-label="${P.unit}"><button type="button" data-dz="1" aria-label="One more ${P.unit1}">+</button></span>
         <span class="eq-mul">×</span><input class="inp eq-hr" id="insZoneHr" inputmode="decimal" value="${fq(R.zoneHr)}" aria-label="Hours per ${P.unit1}"><span class="eq-unit">h per ${P.unit1}</span></div>
       <p class="cl-note ins-help">${P.unitHelp}</p>
@@ -6719,12 +6738,12 @@ function estBuildCards(e,R){const P=R.PR,T=R.T,x=R.x,isI=R.pk==='install';
       <p class="cl-note ins-help">Height and conditions multiply the field labor — ${P.field}. ${P.left}</p>
       <div class="ins-two">
         <div><div class="ins-sub" style="margin-top:0">Crew</div><span class="stepper" id="insCrew"><button type="button" data-dc="-1" aria-label="Smaller crew">−</button><input class="mono" inputmode="numeric" value="${R.crew}" aria-label="Crew size"><button type="button" data-dc="1" aria-label="Bigger crew">+</button></span></div>
-        <div><div class="ins-sub" style="margin-top:0">Contingency</div><span class="ins-pct"><input class="inp" id="insPct" inputmode="decimal" value="${fq(R.pct)}" aria-label="Contingency percent"><span>%</span></span></div></div></div>`;
+        <div><div class="ins-sub" style="margin-top:0">Contingency</div><span class="ins-pct"><input class="inp" id="insPct" inputmode="decimal" value="${fq(R.pct)}" aria-label="Contingency percent"><span>%</span></span></div></div></details>`;
   const have=new Set(R.allowRows.map(a=>a.name));
-  const allow=`<div class="card ins-card"><div class="ins-h"><span>Allowances</span><span class="ins-hv">${fh(R.allow)} h</span></div>
+  const allow=`${fo('allow')}<span>Allowances</span><span class="ins-hv">${fh(R.allow)} h</span></summary>
       ${R.allowRows.map(a=>`<div class="al-row" data-i="${a.i}"><input class="inp" data-an value="${esc(a.name)}" placeholder="Description" aria-label="Allowance"><input class="inp eq-hr" data-ah inputmode="decimal" value="${a.hr?fq(a.hr):''}" placeholder="0" aria-label="Hours"><span class="eq-unit">h</span><button type="button" class="ib al-x" data-ax aria-label="Remove">${I.x}</button></div>`).join('')}
       <div class="al-quick">${P.allow.filter(n=>!have.has(n)).map(n=>`<button type="button" data-aq="${esc(n)}">${I.plus}${esc(n)}</button>`).join('')}</div>
-      <button type="button" class="addrow" id="insAddAl">${I.plus} Add allowance</button></div>`;
+      <button type="button" class="addrow" id="insAddAl">${I.plus} Add allowance</button></details>`;
   return equipment+conds+allow;}
 function estInstallWire(app,e){
   const key=EST_PROF[estProfKey(e)].key,X=()=>(e[key]=e[key]||{});
