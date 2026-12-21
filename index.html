@@ -689,6 +689,7 @@ details.ins-fold[open]>summary.ins-h>span:first-child::before{transform:rotate(4
 .eqp-n{min-width:22px;height:22px;border-radius:11px;background:var(--fg);color:var(--bg);font:700 12px/22px var(--font-body);text-align:center;padding:0 6px}
 .lib-row{display:flex;align-items:center;gap:8px;padding:6px 0}
 .lib-row .lib-name{flex:1;min-width:0;padding:8px 10px;min-height:0}
+.ins-edit{display:block;margin:10px 0 0;font-size:13px}.ib-was{color:var(--faint);font-weight:500;margin-right:2px}
 .lib-auto{font-size:11.5px;color:var(--faint);width:52px;text-align:center}
 @media (max-width:420px){.ins-total{font-size:34px}.ins-card{padding:14px}.eq-meta{flex-basis:100%;text-align:left}}
 .estgate{max-width:340px;margin:8vh auto 0;text-align:center;padding:0 4px}
@@ -1291,7 +1292,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612211531';
+const BUILD='202612211547';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3784,8 +3785,11 @@ function estBuildStd(s,pk){const P=EST_PROF[pk],v=(s&&s[P.key])||{},num=(x,f)=>(
     :P.equip.map(([id,name,group,hr])=>({id,name,group,hr}));
   P.auto.forEach(id=>{if(!eq.some(q=>q.id===id)){const d=P.equip.find(x=>x[0]===id);eq.push({id,name:d[1],group:d[2],hr:d[3]});}});
   const hf=Array.isArray(v.heightF)?v.heightF:[],cf=(v.condF&&typeof v.condF==='object')?v.condF:{},condF={};
-  P.conds.forEach(([k,,f])=>{condF[k]=num(cf[k],f)||f;});
-  return {pk,equip:eq,zoneHr:num(v.zoneHr,P.unitHr),heightF:EST_HEIGHTS.map(([,f],i)=>num(hf[i],f)||f),condF,
+  const conds=Array.isArray(v.conds)?v.conds.filter(c=>c&&c.k).map(c=>({k:String(c.k),label:String(c.label||'Condition'),f:num(+c.f,1)||1}))
+    :P.conds.map(([k,l,f])=>({k,label:l,f:num(cf[k],f)||f}));
+  conds.forEach(c=>{condF[c.k]=c.f;});
+  const allowList=Array.isArray(v.allowList)?v.allowList.map(x=>String(x||'').trim()).filter(Boolean):P.allow.slice();
+  return {pk,conds,allowList,equip:eq,zoneHr:num(v.zoneHr,P.unitHr),heightF:EST_HEIGHTS.map(([,f],i)=>num(hf[i],f)||f),condF,
     contingency:num(v.contingency,P.cont),crew:num(v.crew,P.crew)||P.crew,dayHr:num(v.dayHr,8)||8,
     ...(pk==='install'?{mat:estMatStd(v)}:{})};}
 function estInstStd(s){return estBuildStd(s,'install');}
@@ -3801,7 +3805,7 @@ function estInstStdFor(e,live){const pk=estProfKey(e),key=EST_PROF[pk].key;
 function estInstParts(e,live){const T=estInstStdFor(e,live),pk=T.pk,PR=EST_PROF[pk],x=(e&&e[PR.key])||{},lib={};T.equip.forEach(q=>lib[q.id]=q);
   const F=estKindFilt(e),hrOf=(v,f)=>(typeof v==='number'&&isFinite(v)&&v>=0)?v:f;
   const hi=Math.max(0,Math.min(EST_HEIGHTS.length-1,(+x.height)|0));let cf=T.heightF[hi];
-  PR.conds.forEach(([k])=>{if(x.cond&&x.cond[k])cf*=T.condF[k];});
+  T.conds.forEach(c=>{if(x.cond&&x.cond[c.k])cf*=c.f;});
   const ah=x.autoHr||{},eqRows=[];
   const autoN=pk==='install'?[['grille',estGrilleCount(e.id,F)],['tu',estTusOn(F)?estTuCount(e.id):0]]
     :[['door',(()=>{const per=estLockS(e).lfPerDoor;return per>0?estDoorCount(e.id,per,F):0;})()]];
@@ -4232,6 +4236,8 @@ function estStandardsSheet(tab0){
     <div style="margin-top:10px">${EST_SHOW.map(([k,l])=>`<label class="cl-row" style="display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)"><input type="checkbox" id="sh_${k}"${cur.show[k]?' checked':''} style="width:20px;height:20px"><span>${l}</span></label>`).join('')}</div>`;
   const fx=x=>(+x).toFixed(2);
   // zones (install) or systems (cleaning), height, site conditions and each new estimate's crew and contingency
+  const condRow=c=>`<div class="lib-row cond-row" data-k="${esc(c.k)}"><input class="inp lib-name cn" value="${esc(c.label)}" placeholder="Condition" aria-label="Condition"><span class="eq-unit">×</span><input class="inp eq-hr cfv" inputmode="decimal" value="${fx(c.f)}" aria-label="Multiplier"><button type="button" class="ib" data-cdel aria-label="Delete">${I.trash}</button></div>`;
+  const alwRow=n=>`<div class="lib-row alw-row"><input class="inp lib-name an" value="${esc(n)}" placeholder="Allowance" aria-label="Allowance"><button type="button" class="ib" data-cdel aria-label="Delete">${I.trash}</button></div>`;
   const buildHtml=(pk,pre)=>{const T=T0[pk],P=EST_PROF[pk],what=pk==='install'?'install':'cleaning';return `
     <div class="cl-subhead" style="margin-top:22px">${P.unit}</div>
     <div class="field" style="margin-top:8px"><label>Hours per ${P.unit1}</label><input class="inp" id="${pre}Zone" inputmode="decimal" value="${T.zoneHr}" placeholder="${P.unitHr}"></div>
@@ -4239,7 +4245,12 @@ function estStandardsSheet(tab0){
     <div class="cl-subhead">Working height — × field labor</div>
     <div class="facgrid">${EST_HEIGHTS.map(([l],i)=>`<div class="field"><label>${l} ×</label><input class="inp" id="${pre}H${i}" inputmode="decimal" value="${fx(T.heightF[i])}"></div>`).join('')}</div>
     <div class="cl-subhead">Site conditions — × field labor</div>
-    <div class="facgrid">${P.conds.map(([k,l])=>`<div class="field"><label>${l} ×</label><input class="inp" id="${pre}C_${k}" inputmode="decimal" value="${fx(T.condF[k])}"></div>`).join('')}</div>
+    <div class="cond-list" data-pk="${pk}">${T.conds.map(c=>condRow(c)).join('')}</div>
+    <button type="button" class="addrow" data-cadd="${pk}">${I.plus} Add site condition</button>
+    <div class="cl-subhead">Allowance quick-add list</div>
+    <p class="cl-note" style="margin-top:-2px;font-size:12.5px">The one-tap names under Allowances on each estimate.</p>
+    <div class="alw-list" data-pk="${pk}">${T.allowList.map(n=>alwRow(n)).join('')}</div>
+    <button type="button" class="addrow" data-aadd="${pk}">${I.plus} Add allowance name</button>
     <div class="cl-subhead">Starting point for each ${what} estimate</div>
     <div class="facgrid" style="grid-template-columns:repeat(3,1fr)">
       <div class="field"><label>Contingency %</label><input class="inp" id="${pre}Cont" inputmode="decimal" value="${T.contingency}"></div>
@@ -4294,12 +4305,21 @@ function estStandardsSheet(tab0){
     pane.querySelector('#libAdd').onclick=()=>{const nm=pane.querySelector('#libName').value.trim(),hr=parseFloat(pane.querySelector('#libHr').value);
       if(!nm){toast('Name the item');return;}lib.push({id:'u_'+uid(),name:nm,group:'Your items',hr:hr>=0?hr:0});paintLib();};}
   paintLib();
+  body.addEventListener('click',ev=>{const t=ev.target.closest('[data-cdel],[data-cadd],[data-aadd]');if(!t)return;
+    if(t.dataset.cdel!==undefined){t.closest('.lib-row').remove();return;}
+    const tmp=document.createElement('div');
+    if(t.dataset.cadd){tmp.innerHTML=condRow({k:'u_'+uid(),label:'',f:1.1});body.querySelector(`.cond-list[data-pk="${t.dataset.cadd}"]`).appendChild(tmp.firstElementChild);}
+    else{tmp.innerHTML=alwRow('');body.querySelector(`.alw-list[data-pk="${t.dataset.aadd}"]`).appendChild(tmp.firstElementChild);}
+    const ins=body.querySelectorAll(t.dataset.cadd?`.cond-list[data-pk="${t.dataset.cadd}"] .cn`:`.alw-list[data-pk="${t.dataset.aadd}"] .an`);if(ins.length)ins[ins.length-1].focus();});
   const numOr=(id,f)=>{const el=body.querySelector(id),x=el?parseFloat(el.value):NaN;return isNaN(x)||x<0?f:x;};
-  const readBuild=(pk,pre)=>{const T=T0[pk],condF={};EST_PROF[pk].conds.forEach(([k])=>{condF[k]=numOr('#'+pre+'C_'+k,T.condF[k])||T.condF[k];});
+  const readBuild=(pk,pre)=>{const T=T0[pk],condF={};
+    const conds=[...body.querySelectorAll(`.cond-list[data-pk="${pk}"] .cond-row`)].map(r=>{const l=r.querySelector('.cn').value.trim(),f=parseFloat(r.querySelector('.cfv').value);return l?{k:r.dataset.k,label:l,f:f>0&&f<5?f:1}:null;}).filter(Boolean);
+    conds.forEach(c=>{condF[c.k]=c.f;});
+    const allowList=[...body.querySelectorAll(`.alw-list[data-pk="${pk}"] .an`)].map(i=>i.value.trim()).filter(Boolean);
     const mat=pk==='install'?{gauges:T.mat.gauges.map((g,i)=>({max:g.max?numOr('#m_gmax_'+i,g.max):0,price:numOr('#m_gpr_'+i,g.price)})),seam:Math.min(12,numOr('#m_seam',T.mat.seam)),
       depth:Math.min(120,numOr('#m_depth',0)),extra:Math.min(100,numOr('#m_extra',T.mat.extra)),tax:Math.min(50,numOr('#m_tax',T.mat.tax))}:undefined;
     return {...(mat?{mat}:{}),equip:LIB[pk].map(q=>({id:q.id,name:q.name,group:q.group,hr:q.hr})),zoneHr:numOr('#'+pre+'Zone',T.zoneHr),
-      heightF:EST_HEIGHTS.map((_,i)=>numOr('#'+pre+'H'+i,T.heightF[i])||T.heightF[i]),condF,
+      heightF:EST_HEIGHTS.map((_,i)=>numOr('#'+pre+'H'+i,T.heightF[i])||T.heightF[i]),condF,conds,allowList,
       contingency:Math.min(100,numOr('#'+pre+'Cont',T.contingency)),crew:Math.max(1,Math.round(numOr('#'+pre+'Crew',T.crew))||1),dayHr:numOr('#'+pre+'Day',T.dayHr)||8};};
   const tabs=[...body.querySelectorAll('#stdTabs [data-tab]')];
   const showTab=k=>{tabs.forEach(b=>b.classList.toggle('on',b.dataset.tab===k));body.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==k);if(k==='tune')renderTune();else markInUse();};
@@ -6657,12 +6677,15 @@ const estBdRow=(label,detail,val,cls)=>`<div class="ib-row${cls?' '+cls:''}"><sp
 // the rows every job has around its duct: equipment, units, allowances, conditions, contingency
 function estContParts(R){const i=R.pk==='install';return [['duct',i?'New duct':'Duct cleaning'],...(i?[['demo','Demo'],['fab','Shop fab']]:[]),['equip','Equipment'],['zones',R.PR.unit],['allow','Allowances']];}
 function estContNote(R){const off=estContParts(R).filter(([k])=>R.contEx[k]).map(([,l])=>l);return off.length?'not on '+off.join(', '):'';}
+// a line's hours with its share of the contingency: field lines carry their conditions share too
+function estBdHrs(R,k,h,field){const c=(R.pct>0&&!R.contEx[k]&&h>0)?h*(field?R.cf:1)*R.pct/100:0;
+  return {c,val:c>0?`<span class="ib-was">${fh(h)}</span> → ${fh(h+c)}`:fh(h),note:c>0?`+${fq(R.pct)}% contingency${field&&Math.abs(R.cf-1)>1e-6?` on ${fh(h*R.cf)} h with conditions`:''} (+${fh(c)} h)`:''};}
+const estBdJoin=(...a)=>a.filter(Boolean).join(' · ');
 function estBdTail(R){let rows='';const P=R.PR;
-  rows+=estBdRow('Equipment',R.nEq?R.nEq+' item'+(R.nEq!==1?'s':'')+(R.equip>0?'':' · no hours set yet'):'None added',fh(R.equip));
-  if(R.zones)rows+=estBdRow(P.unit,R.zones+' × '+fq(R.zoneHr)+' h',fh(R.zoneHrs));
-  const al=R.allowRows.filter(a=>a.hr>0).length;if(R.allow>0)rows+=estBdRow('Allowances',al+' line'+(al!==1?'s':''),fh(R.allow));
+  {const b=estBdHrs(R,'equip',R.equip,true);rows+=estBdRow('Equipment',estBdJoin(R.nEq?R.nEq+' item'+(R.nEq!==1?'s':'')+(R.equip>0?'':' · no hours set yet'):'None added',b.note),b.val);}
+  if(R.zones){const b=estBdHrs(R,'zones',R.zoneHrs,true);rows+=estBdRow(P.unit,estBdJoin(R.zones+' × '+fq(R.zoneHr)+' h',b.note),b.val);}
+  const al=R.allowRows.filter(a=>a.hr>0).length;if(R.allow>0){const b=estBdHrs(R,'allow',R.allow,false);rows+=estBdRow('Allowances',estBdJoin(al+' line'+(al!==1?'s':''),b.note),b.val);}
   if(Math.abs(R.cf-1)>1e-6)rows+=estBdRow('Job conditions','×'+R.cf.toFixed(2)+' on field labor','+'+fh(R.condAdd),'ib-adj');
-  if(R.pct>0)rows+=estBdRow('Contingency',fq(R.pct)+'% of '+fh(R.contBase)+' h'+(estContNote(R)?' · '+estContNote(R):''),'+'+fh(R.cont),'ib-adj');
   return rows;}
 function estInstallHtml(e){
   const R=estInstall(e),sfOff=!!e.lfOnly,tunedN=Math.max(0,...['install','demo','fab'].map(c=>{const h=R['H'+{install:'d',demo:'m',fab:'f'}[c]];return (h&&h.m.tunedJobs)||0;}));
@@ -6671,9 +6694,9 @@ function estInstallHtml(e){
   const rateLink=w=>`<button type="button" class="linkbtn ib-set" data-std="${w}">Set ${w} rates</button>`;
   const both=h=>(!sfOff&&h.lf!=null&&h.sf!=null&&h.L>0)?`by lf ${fh(h.lf)} · by sf ${fh(h.sf)}`:'';
   let rows='';
-  rows+=estBdRow('New duct',[qty(R.Hd,true),both(R.Hd)].filter(Boolean).join('<br>'),noRate(R.Hd)?(R.Hd.L>0?rateLink('install'):'—'):fh(R.duct));
-  if(R.Hm.L>0||(R.demo||0)>0)rows+=estBdRow('Demo',[qty(R.Hm,false),both(R.Hm)].filter(Boolean).join('<br>'),noRate(R.Hm)?rateLink('demo'):fh(R.demo));
-  if(!noRate(R.Hf)&&R.Hf.L>0)rows+=estBdRow('Shop fab',qty(R.Hf,false),fh(R.fab));
+  {const b=estBdHrs(R,'duct',noRate(R.Hd)?0:(R.duct||0),true);rows+=estBdRow('New duct',[qty(R.Hd,true),both(R.Hd),b.note].filter(Boolean).join('<br>'),noRate(R.Hd)?(R.Hd.L>0?rateLink('install'):'—'):b.val);}
+  if(R.Hm.L>0||(R.demo||0)>0){const b=estBdHrs(R,'demo',noRate(R.Hm)?0:(R.demo||0),true);rows+=estBdRow('Demo',[qty(R.Hm,false),both(R.Hm),b.note].filter(Boolean).join('<br>'),noRate(R.Hm)?rateLink('demo'):b.val);}
+  if(!noRate(R.Hf)&&R.Hf.L>0){const b=estBdHrs(R,'fab',R.fab||0,false);rows+=estBdRow('Shop fab',estBdJoin(qty(R.Hf,false),b.note),b.val);}
   rows+=estBdTail(R);
   const days=estDaysHtml(R);
   const head=`<div class="ins-top"><span class="eyebrow">Install estimate${tunedN?` <span class="ins-tuned">· tuned from ${tunedN} job${tunedN>1?'s':''}</span>`:''}${estHasAdj(e)?` <button type="button" class="linkbtn" id="estAdjChip">· adjusted for this job</button>`:''}</span>
@@ -6714,7 +6737,8 @@ function estMatHtml(e){const m=estMaterials(e);if(!m)return '';const M=m.M;
 function estCleanTotalHtml(e,R){
   const H=R.H,noRate=H.lf==null&&H.sf==null;
   const inc=[H.grilles?'grilles':'',H.tus?'TU boxes':'',H.branches&&e.branchMode!=='none'?'branches':''].filter(Boolean);
-  let rows=estBdRow('Duct cleaning',ft1(H.L)+' lf'+(inc.length?' · '+inc.join(', ').replace(/, ([^,]*)$/,' and $1')+' in it':''),noRate?(H.L>0?`<button type="button" class="linkbtn ib-set" data-std="clean">Set cleaning rates</button>`:'—'):fh(R.duct));
+  const bd=estBdHrs(R,'duct',noRate?0:(R.duct||0),true);
+  let rows=estBdRow('Duct cleaning',estBdJoin(ft1(H.L)+' lf'+(inc.length?' · '+inc.join(', ').replace(/, ([^,]*)$/,' and $1')+' in it':''),bd.note),noRate?(H.L>0?`<button type="button" class="linkbtn ib-set" data-std="clean">Set cleaning rates</button>`:'—'):bd.val);
   rows+=estBdTail(R);
   const days=estDaysHtml(R);
   return `<div class="card ins-card ins-sum" id="cleanTotal"><div class="ins-top"><span class="eyebrow">Whole job</span><span class="ins-links ins-faint">${R.any?'':'<button type="button" class="linkbtn" id="estToTail">add equipment, systems or conditions ↓</button>'}</span></div>
@@ -6735,7 +6759,8 @@ function estBuildCards(e,R){const P=R.PR,T=R.T,x=R.x,isI=R.pk==='install';
         ${q.auto?'':`<button type="button" class="linkbtn eq-rm" data-rm>Remove</button>`}</span></div></div>`).join('');
   const equipment=`${fo('eq')}<span>${isI?'Equipment':'Equipment &amp; Extras'}</span><span class="ins-hv">${fh(R.equip)} h</span></summary>
       ${eqRows||`<p class="cl-note ins-empty">${P.eqEmpty}</p>`}
-      <button type="button" class="addrow" id="insAddEq">${I.plus} Add ${isI?'equipment':'equipment or extras'}</button></details>`;
+      <button type="button" class="addrow" id="insAddEq">${I.plus} Add ${isI?'equipment':'equipment or extras'}</button>
+      <button type="button" class="linkbtn ins-edit" data-stdeq="1">Edit equipment list</button></details>`;
   const conds=`${fo('cond')}<span>${P.unit} &amp; Job Conditions</span>${Math.abs(R.cf-1)>1e-6?`<span class="ins-hv">×${R.cf.toFixed(2)}</span>`:''}</summary>
       <div class="ins-line"><span class="ins-lab">${P.unit}</span><span class="stepper" id="insZones"><button type="button" data-dz="-1" aria-label="One fewer ${P.unit1}">−</button><input class="mono" inputmode="numeric" value="${R.zones}" aria-label="${P.unit}"><button type="button" data-dz="1" aria-label="One more ${P.unit1}">+</button></span>
         <span class="eq-mul">×</span><input class="inp eq-hr" id="insZoneHr" inputmode="decimal" value="${fq(R.zoneHr)}" aria-label="Hours per ${P.unit1}"><span class="eq-unit">h per ${P.unit1}</span></div>
@@ -6743,7 +6768,8 @@ function estBuildCards(e,R){const P=R.PR,T=R.T,x=R.x,isI=R.pk==='install';
       <div class="ins-sub">Working height</div>
       <div class="seg ins-seg" id="insHeight">${EST_HEIGHTS.map(([l],i)=>`<button type="button" data-h="${i}"${i===R.hi?' class="on"':''}>${l}<small>×${T.heightF[i].toFixed(2)}</small></button>`).join('')}</div>
       <div class="ins-sub">Site conditions</div>
-      ${P.conds.map(([k,l])=>`<label class="ins-chk"><input type="checkbox" data-c="${k}"${x.cond&&x.cond[k]?' checked':''}><span>${l}</span><span class="ins-f">×${T.condF[k].toFixed(2)}</span></label>`).join('')}
+      ${T.conds.map(c=>`<label class="ins-chk"><input type="checkbox" data-c="${esc(c.k)}"${x.cond&&x.cond[c.k]?' checked':''}><span>${esc(c.label)}</span><span class="ins-f">×${c.f.toFixed(2)}</span></label>`).join('')||'<p class="cl-note">No site conditions in your list.</p>'}
+      <button type="button" class="linkbtn ib-set ins-edit" data-std="${isI?'install':'clean'}">Edit site conditions</button>
       <p class="cl-note ins-help">Height and conditions multiply the field labor — ${P.field}. ${P.left}</p>
       <div class="ins-two">
         <div><div class="ins-sub" style="margin-top:0">Crew</div><span class="stepper" id="insCrew"><button type="button" data-dc="-1" aria-label="Smaller crew">−</button><input class="mono" inputmode="numeric" value="${R.crew}" aria-label="Crew size"><button type="button" data-dc="1" aria-label="Bigger crew">+</button></span></div>
@@ -6754,14 +6780,16 @@ function estBuildCards(e,R){const P=R.PR,T=R.T,x=R.x,isI=R.pk==='install';
   const have=new Set(R.allowRows.map(a=>a.name));
   const allow=`${fo('allow')}<span>Allowances</span><span class="ins-hv">${fh(R.allow)} h</span></summary>
       ${R.allowRows.map(a=>`<div class="al-row" data-i="${a.i}"><input class="inp" data-an value="${esc(a.name)}" placeholder="Description" aria-label="Allowance"><input class="inp eq-hr" data-ah inputmode="decimal" value="${a.hr?fq(a.hr):''}" placeholder="0" aria-label="Hours"><span class="eq-unit">h</span><button type="button" class="ib al-x" data-ax aria-label="Remove">${I.x}</button></div>`).join('')}
-      <div class="al-quick">${P.allow.filter(n=>!have.has(n)).map(n=>`<button type="button" data-aq="${esc(n)}">${I.plus}${esc(n)}</button>`).join('')}</div>
-      <button type="button" class="addrow" id="insAddAl">${I.plus} Add allowance</button></details>`;
+      <div class="al-quick">${T.allowList.filter(n=>!have.has(n)).map(n=>`<button type="button" data-aq="${esc(n)}">${I.plus}${esc(n)}</button>`).join('')}</div>
+      <button type="button" class="addrow" id="insAddAl">${I.plus} Add allowance</button>
+      <button type="button" class="linkbtn ib-set ins-edit" data-std="${isI?'install':'clean'}">Edit quick-add list</button></details>`;
   return equipment+conds+allow;}
 function estInstallWire(app,e){
   const key=EST_PROF[estProfKey(e)].key,X=()=>(e[key]=e[key]||{});
   const save=()=>{pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();};
   const num=(v,f)=>{const x=parseFloat(String(v).replace(/[^\d.]/g,''));return isNaN(x)?f:x;};
   app.querySelectorAll('.ib-set').forEach(b=>b.onclick=()=>estStandardsSheet(b.dataset.std));
+  app.querySelectorAll('[data-stdeq]').forEach(b=>b.onclick=()=>estStandardsSheet('equip'));
   if(!app.querySelector('#insAddEq'))return;
   // equipment
   app.querySelectorAll('.eq-row').forEach(rw=>{const k=rw.dataset.key,auto=k.indexOf('auto:')===0,i=auto?-1:+k.split(':')[1];
