@@ -690,6 +690,9 @@ details.ins-fold[open]>summary.ins-h>span:first-child::before{transform:rotate(4
 .lib-row{display:flex;align-items:center;gap:8px;padding:6px 0}
 .lib-row .lib-name{flex:1;min-width:0;padding:8px 10px;min-height:0}
 .ins-edit{display:block;margin:10px 0 0;font-size:13px}.ib-was{color:var(--faint);font-weight:500;margin-right:2px}
+.tk-notips #evHint{display:none!important}
+.grdef{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.grdef .inp{width:auto;min-height:36px;padding:6px 10px;font-size:13px}.grdef label{display:inline-flex;align-items:center;gap:6px;font-size:13px}.grdef #eGrWt{width:64px}.grdef-n{font-size:12px;color:var(--muted)}
+.tk-ck{color:#dc2626;font-weight:800;font-size:14px;line-height:1}.tk-cg{cursor:pointer}.tk-ced td{padding:6px 4px 10px!important}.tk-ced .inp{width:auto;min-height:32px;padding:4px 8px;font-size:12.5px;margin:0 4px 4px 0}.tk-ced small{display:block;color:var(--muted);font-size:11.5px}.ced-w{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;margin-right:6px}.ced-w .inp{width:60px}
 .lib-auto{font-size:11.5px;color:var(--faint);width:52px;text-align:center}
 @media (max-width:420px){.ins-total{font-size:34px}.ins-card{padding:14px}.eq-meta{flex-basis:100%;text-align:left}}
 .estgate{max-width:340px;margin:8vh auto 0;text-align:center;padding:0 4px}
@@ -1292,7 +1295,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612211547';
+const BUILD='202612222355';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3709,7 +3712,7 @@ const EST_EQUIP=[
   ['cond','Condensing unit / heat pump','Air handling',6],
   ['erv','ERV / HRV','Air handling',10],
   ['mini','Ductless indoor head','Air handling',5],
-  ['tu','VAV / TU box','Terminal units',3],
+  ['tu','Equipment (counted on drawings)','Equipment',3],
   ['fcu','Fan coil unit','Terminal units',6],
   ['dheat','Duct heater / reheat coil','Terminal units',3],
   ['efin','Exhaust fan · inline','Fans',4],
@@ -3772,7 +3775,7 @@ function estCutGroups(bins){const m=new Map();
 const EST_PROF={
   install:{key:'inst',equip:EST_EQUIP,auto:EST_EQUIP_AUTO,conds:EST_CONDS,allow:EST_ALLOW,unitHr:4,cont:5,crew:2,
     unit:'Zones',unit1:'zone',unitHelp:'A zone is one thermostat and what it controls — zone damper or VAV — wired, balanced and started up.',
-    eqEmpty:'Add the units, fans, dampers and terminals this job sets. Grilles and TU boxes you count on the drawings show up here on their own.',
+    eqEmpty:'Add the units, fans, dampers and terminals this job sets. Grilles and equipment you count on the drawings show up here on their own.',
     field:'duct, demo, equipment and zones',left:'Shop fab and allowances are left as they are.'},
   clean:{key:'cbuild',equip:EST_CLEAN_EQUIP,auto:['door'],conds:EST_CLEAN_CONDS,allow:EST_CLEAN_ALLOW,unitHr:2,cont:0,crew:3,
     unit:'Systems',unit1:'system',unitHelp:'Each air system is cleaned on its own: negative-air hook-up, containment, and the start-up check after.',
@@ -3807,10 +3810,10 @@ function estInstParts(e,live){const T=estInstStdFor(e,live),pk=T.pk,PR=EST_PROF[
   const hi=Math.max(0,Math.min(EST_HEIGHTS.length-1,(+x.height)|0));let cf=T.heightF[hi];
   T.conds.forEach(c=>{if(x.cond&&x.cond[c.k])cf*=c.f;});
   const ah=x.autoHr||{},eqRows=[];
-  const autoN=pk==='install'?[['grille',estGrilleCount(e.id,F)],['tu',estTusOn(F)?estTuCount(e.id):0]]
+  const autoN=pk==='install'?[['grille',estGrilleCount(e.id,F),estGrilleUnits(e,F)],['tu',estTusOn(F)?estTuCount(e.id):0,estTusOn(F)?estTuUnits(e):0]]
     :[['door',(()=>{const per=estLockS(e).lfPerDoor;return per>0?estDoorCount(e.id,per,F):0;})()]];
-  autoN.forEach(([id,n])=>{if(!n)return;const L=lib[id];if(!L)return;
-    eqRows.push({key:'auto:'+id,id,name:L.name,group:L.group,qty:n,hr:hrOf(ah[id],L.hr),std:L.hr,auto:true});});
+  autoN.forEach(([id,n,u])=>{if(!n)return;const L=lib[id];if(!L)return;const fac=u>0?u/n:1;
+    eqRows.push({key:'auto:'+id,id,name:L.name,group:L.group,qty:n,hr:hrOf(ah[id],L.hr)*fac,std:L.hr*fac,fac,auto:true});});
   (Array.isArray(x.equip)?x.equip:[]).forEach((q,i)=>{if(!q)return;const L=q.id?lib[q.id]:null;
     eqRows.push({key:'eq:'+i,i,id:q.id||null,name:String(q.name||(L?L.name:'Item')),group:L?L.group:'Custom',qty:Math.max(0,+q.qty||0),hr:hrOf(q.hr,L?L.hr:0),std:L?L.hr:null,custom:!L});});
   const equip=eqRows.reduce((t,r)=>t+r.qty*r.hr,0),nEq=eqRows.reduce((t,r)=>t+r.qty,0);
@@ -3866,7 +3869,7 @@ function estMissOf(e,c){const m=estCatFor(e,c);return (m&&m.tunedJobs>=3&&m.loo>
    divides the rest by. Cleaning: grille and TU time. Install: equipment, zones and allowances, then the
    job conditions, so the duct rates describe duct alone at normal height in an empty building. */
 function estFixedFor(e,c,s){
-  if(c==='clean'){const g=estGrilleCount(e.id)*(+s.hrPerGrille||0)+estTuCount(e.id)*(+s.hrPerTu||0);
+  if(c==='clean'){const g=estGrilleUnits(e)*(+s.hrPerGrille||0)+estTuUnits(e)*(+s.hrPerTu||0);
     if(estIsInstall(e))return {xtra:g,div:1};
     const P=estInstParts(e,true);   // equipment, systems and allowances come off; height and conditions are divided out
     return {xtra:(g+P.equip+P.zoneHrs)*P.cf+P.allow,div:P.cf};}
@@ -3878,14 +3881,14 @@ const EST_BANDS=[6,10,14,20,28,40,Infinity];   // duct width bands, inches: ≤6
 const estBandOf=w=>{for(let i=0;i<EST_BANDS.length;i++)if((w||0)<=EST_BANDS[i])return i;return EST_BANDS.length-1;};
 const estBandLabel=i=>i===0?'≤ 6″':i===EST_BANDS.length-1?`over ${EST_BANDS[i-1]}″`:`${EST_BANDS[i-1]}–${EST_BANDS[i]}″`;
 // what the estimate card shows (chosen in Standards → Display)
-const EST_SHOW=[['cleanLf','Cleaning hrs by lf',true],['cleanSf','Cleaning hrs by sf',true],['branches','Branch count / load',true],['doors','Access doors',true],['grilles','Grilles',true],['tus','TU boxes',true],
+const EST_SHOW=[['cleanLf','Cleaning hrs by lf',true],['cleanSf','Cleaning hrs by sf',true],['branches','Branch count / load',true],['doors','Access doors',true],['grilles','Grilles',true],['tus','Equipment',true],
   ['installLf','Install hrs by lf',false],['installSf','Install hrs by sf',false],['fabLf','Shop fab hrs by lf',false],['fabSf','Shop fab hrs by sf',false],
   ['branchToggle','Branch load On/Off switch',true],['factors','Multipliers line',true],['note','Explanation note',false],['actuals','Actual hours (after the job)',true]];
 function estSettings(){const d={hrPerLf:0,hrPerSf:0,lfPerDoor:0,hrPerBranch:0,hrPerGrille:0,hrPerTu:0,fMps:0,fLps:0,fRet:0,fExh:0,wideIn:0,wideF:0,narrowIn:0,narrowF:0,cats:{},show:{}};const v=S.estsetArr&&S.estsetArr[0];
   if(v){['hrPerLf','hrPerSf','lfPerDoor','hrPerBranch','hrPerGrille','hrPerTu','fMps','fLps','fRet','fExh','wideIn','wideF','narrowIn','narrowF'].forEach(k=>{if(typeof v[k]==='number')d[k]=v[k];});
     if(v.cats&&typeof v.cats==='object')d.cats=v.cats;if(v.show&&typeof v.show==='object')d.show=v.show;
     if(v.tuned&&typeof v.tuned==='object')d.tuned=v.tuned;if(typeof v.tunedSig==='string')d.tunedSig=v.tunedSig;
-    if(v.inst&&typeof v.inst==='object')d.inst=v.inst;if(v.cbuild&&typeof v.cbuild==='object')d.cbuild=v.cbuild;}
+    if(v.inst&&typeof v.inst==='object')d.inst=v.inst;if(v.cbuild&&typeof v.cbuild==='object')d.cbuild=v.cbuild;if(v.cnt&&typeof v.cnt==='object')d.cnt=v.cnt;}
   // a brand-new set of standards starts from typical commercial cleaning figures instead of blanks
   if(!v||(typeof v.hrPerLf!=='number'&&typeof v.hrPerSf!=='number'))Object.assign(d,EST_CLEAN_START);
   d.autoTune=!(v&&v.autoTune===false);d.oneNumber=!(v&&v.oneNumber===false);d.tuned=d.tuned||{};
@@ -3942,7 +3945,7 @@ function estHasAdj(e){return EST_CATS.some(([c])=>{const a=estAdjOf(e,c);if(!a)r
    shows, however the standards move afterwards. Estimates lock themselves the first time they are
    opened, dated, and one tap by the name lets them follow the standards again. */
 // only what moves the numbers; how they are laid out (one figure or two, which tiles show) stays live
-const EST_LOCK_S=['hrPerGrille','hrPerTu','lfPerDoor','wideIn','wideF','narrowIn','narrowF'];
+const EST_LOCK_S=['hrPerGrille','hrPerTu','lfPerDoor','wideIn','wideF','narrowIn','narrowF','cnt'];
 function estLockSnap(){const s=estSettings(),o={at:Date.now(),s:{},cats:{}};
   EST_LOCK_S.forEach(k=>{if(s[k]!==undefined)o.s[k]=s[k];});
   const num=(v,f)=>(typeof v==='number'&&isFinite(v))?v:f;
@@ -3973,7 +3976,7 @@ function estCatHours(e,c){const s=estLockS(e),m=estCatFor(e,c),F=estRunFilt(e,c)
   // counted whenever MPS or LPS is on, and left out of a return/exhaust-only reading. Either way it is
   // counted once, which is what stops the subtotals adding up to more than the whole job.
   const grilles=estGrilleCount(e.id,F),tusAll=estTuCount(e.id),tus=estTusOn(F)?tusAll:0,
-    xtra=c==='clean'?grilles*s.hrPerGrille+tus*s.hrPerTu:0;   // install prices grilles and TUs as equipment
+    xtra=c==='clean'?estGrilleUnits(e,F)*s.hrPerGrille+(tus?estTuUnits(e):0)*s.hrPerTu:0;   // install prices grilles and equipment as equipment rows
   const lf=m.hrPerLf>0?L*kL*m.hrPerLf+br+xtra:null,sf=m.hrPerSf>0?uA*kA*m.hrPerSf+br+xtra:null;
   return {lf,sf,br,kL,kA,branches,grilles,tus,tusAll,tusHeld:!tus&&tusAll>0,xtra,L,uA,m,one:estBlend(lf,sf,m),wRatio:estWRatio(L*kL*m.hrPerLf,uA*kA*m.hrPerSf)};}
 /* The two bases are two readings of the same job, so what gets bid is one number between them. The weight
@@ -4168,6 +4171,23 @@ function estDoorCount(estId,perFt,filt){if(!(perFt>0))return 0;
    prices as — a supply grille is LPS — so grilles follow the same switches the duct does.
    TU boxes are a plain count: a tick where one is, nothing to size. */
 const GRILLE_KINDS=[['lps','Supply'],['ret','Return'],['exh','Exhaust']];
+/* Grilles and equipment are counted as check marks. Each grille has a style, a ceiling and how it is
+   reached; each piece of equipment a weight and how it is mounted. Each of those multiplies its time. */
+const EST_CNT_START={styles:[{k:'diff',label:'Ceiling diffuser',f:1},{k:'grille',label:'Return / sidewall grille',f:1},{k:'linear',label:'Linear slot diffuser',f:1.6},{k:'reg',label:'Floor / wall register',f:0.8}],
+  ceil:{drop:1,hard:1.5},acc:{ladder:1,lift:1.35},wt:[{max:50,f:1},{max:150,f:1.6},{max:300,f:2.4},{max:0,f:3.5}],mount:{susp:1,floor:0.6,curb:0.75}};
+const EST_CEILS=[['drop','Drop ceiling'],['hard','Hard lid']],EST_ACCS=[['ladder','Ladder'],['lift','Lift']],EST_MOUNTS=[['susp','Suspended'],['floor','Floor / pad'],['curb','Roof curb']];
+function estCnt(s){const c=(s&&s.cnt)||{},B=EST_CNT_START,n=(x,f)=>(typeof x==='number'&&x>0&&isFinite(x))?x:f;
+  return {styles:Array.isArray(c.styles)&&c.styles.length?c.styles.filter(x=>x&&x.k).map(x=>({k:String(x.k),label:String(x.label||'Grille'),f:n(+x.f,1)})):B.styles.map(x=>Object.assign({},x)),
+    ceil:{drop:n(c.ceil&&+c.ceil.drop,1),hard:n(c.ceil&&+c.ceil.hard,B.ceil.hard)},acc:{ladder:n(c.acc&&+c.acc.ladder,1),lift:n(c.acc&&+c.acc.lift,B.acc.lift)},
+    wt:(Array.isArray(c.wt)&&c.wt.length?c.wt:B.wt).map(x=>({max:+x.max>0?+x.max:0,f:n(+x.f,1)})),
+    mount:{susp:n(c.mount&&+c.mount.susp,1),floor:n(c.mount&&+c.mount.floor,B.mount.floor),curb:n(c.mount&&+c.mount.curb,B.mount.curb)}};}
+function estGrStyle(C,g){return C.styles.find(x=>x.k===(g&&g.st))||C.styles[0]||{k:'',label:'Grille',f:1};}
+function estGrF(C,g){return estGrStyle(C,g).f*(C.ceil[(g&&g.ce)||'drop']||1)*(C.acc[(g&&g.ac)||'ladder']||1);}
+const estEqWt=o=>(o&&+o.wt>0)?+o.wt:50;
+function estEqF(C,o){const w=estEqWt(o),b=C.wt.find(x=>x.max>0&&w<=x.max)||C.wt[C.wt.length-1]||{f:1};return b.f*(C.mount[(o&&o.mt)||'susp']||1);}
+function estEqList(d){return (Array.isArray(d&&d.tus)?d.tus:[]).map((o,i)=>{const p=estPt(o);return p?{i,p,wt:estEqWt(o),mt:(o&&o.mt)||'susp',nm:(o&&o.nm)||''}:null;}).filter(Boolean);}
+function estGrilleUnits(e,filt){const C=estCnt(estLockS(e));let n=0;estDrawsOf(e.id).forEach(d=>estGrilleList(d).forEach(g=>{if(!filt||filt({kind:g.k}))n+=estGrF(C,g)*estRep(d);}));return n;}
+function estTuUnits(e){const C=estCnt(estLockS(e));let n=0;estDrawsOf(e.id).forEach(d=>estEqList(d).forEach(o=>{n+=estEqF(C,o)*estRep(d);}));return n;}
 function estGrilleSizes(d){if(Array.isArray(d.grilleSizes)&&d.grilleSizes.length)return d.grilleSizes;
   if(d.grilleW>0&&d.grilleH>0){const hw=d.grilleW/2,hh=d.grilleH/2;   // the one box this sheet was sized with before
     return [{id:'box',name:'Box',poly:[-hw,-hh,hw,-hh,hw,hh,-hw,hh],w:d.grilleW,h:d.grilleH}];}
@@ -4175,7 +4195,7 @@ function estGrilleSizes(d){if(Array.isArray(d.grilleSizes)&&d.grilleSizes.length
 function estGrilleSize(d,id){const a=estGrilleSizes(d);return (id&&a.find(z=>z.id===id))||a[a.length-1]||null;}
 function estGrilleList(d){const out=[];(Array.isArray(d.grilles)?d.grilles:[]).forEach((g,i)=>{
   if(Array.isArray(g)&&g.length>=2)out.push({i,p:[g[0],g[1]],k:'lps',s:null});
-  else if(g&&Array.isArray(g.p))out.push({i,p:g.p,k:g.k||'lps',s:g.s||null});});
+  else if(g&&Array.isArray(g.p))out.push({i,p:g.p,k:g.k||'lps',s:g.s||null,st:g.st||'',ce:g.ce||'drop',ac:g.ac||'ladder'});});
   return out;}
 function estGrillePoly(d,g){const z=estGrilleSize(d,g.s);if(!z||!Array.isArray(z.poly)||z.poly.length<6)return null;
   const o=[];for(let i=0;i<z.poly.length;i+=2)o.push(g.p[0]+z.poly[i],g.p[1]+z.poly[i+1]);return o;}
@@ -4211,13 +4231,27 @@ function estStandardsSheet(tab0){
     <div class="facgrid">${EST_KINDS.map(([k,l])=>`<div class="field"><label>${l} ×</label><input class="inp" id="t_${c}_${k}" inputmode="decimal" value="${m.type[k]!==1?m.type[k]:''}" placeholder="1.00"></div>`).join('')}</div>`;
   const mc=estCatBase(cur,'clean');
   const tunedNote=c=>{const t=cur.autoTune&&cur.tuned&&cur.tuned[c];return t&&t.jobs>0?`<p class="cl-note tunednote" style="margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--chip,rgba(127,127,127,.12))">Tuned by <b>${t.jobs} job${t.jobs>1?'s':''}</b>. What estimates use is shown under each box.</p>`:'';};
+  const C0=estCnt(cur),f2=x=>(+x).toFixed(2);
+  const cntStRow=x=>`<div class="lib-row cnt-st" data-k="${esc(x.k)}"><input class="inp lib-name cn" value="${esc(x.label)}" placeholder="Grille style" aria-label="Grille style"><span class="eq-unit">×</span><input class="inp eq-hr cfv" inputmode="decimal" value="${f2(x.f)}" aria-label="Multiplier"><button type="button" class="ib" data-cntdel aria-label="Delete">${I.trash}</button></div>`;
+  const cntHtml=`<div class="cl-subhead" style="margin-top:14px">Grille &amp; equipment time — multipliers</div>
+    <p class="cl-note" style="margin-top:-2px;font-size:12.5px">Set on each check mark in the takeoff's Markups panel. Install estimates use them too.</p>
+    <div class="cl-subhead" style="margin-top:8px;font-size:11px">Grille style</div><div id="cntStyles">${C0.styles.map(cntStRow).join('')}</div>
+    <button type="button" class="addrow" id="cntAddSt">${I.plus} Add grille style</button>
+    <div class="facgrid" style="grid-template-columns:repeat(2,1fr);margin-top:10px">
+      <div class="field"><label>Hard lid ceiling ×</label><input class="inp" id="cnHard" inputmode="decimal" value="${f2(C0.ceil.hard)}"></div>
+      <div class="field"><label>From a lift ×</label><input class="inp" id="cnLift" inputmode="decimal" value="${f2(C0.acc.lift)}"></div></div>
+    <div class="cl-subhead" style="margin-top:8px;font-size:11px">Equipment weight</div>
+    <div class="facgrid" style="grid-template-columns:repeat(4,1fr)">${C0.wt.map((w,i)=>`<div class="field"><label>${i<C0.wt.length-1?'Up to <input class="inp cnt-wmax" data-wi="'+i+'" inputmode="numeric" value="'+w.max+'" style="width:56px;display:inline-block;padding:4px 6px;min-height:0"> lb':'Heavier'} ×</label><input class="inp cnt-wf" data-wi="${i}" inputmode="decimal" value="${f2(w.f)}"></div>`).join('')}</div>
+    <div class="facgrid" style="grid-template-columns:repeat(3,1fr)">${EST_MOUNTS.map(([k,l])=>`<div class="field"><label>${l} ×</label><input class="inp cnt-mt" data-mt="${k}" inputmode="decimal" value="${f2(C0.mount[k])}"></div>`).join('')}</div>`;
   const cleanHtml=`<p class="cl-note">Applies to every estimate.</p>${tunedNote('clean')}
     <div class="field" style="margin-top:14px"><label>Hours per linear foot</label><input class="inp" id="sHl" inputmode="decimal" value="${v(cur.hrPerLf)}" placeholder="e.g. 0.05"></div>
     <div class="field"><label>Hours per square foot</label><input class="inp" id="sHs" inputmode="decimal" value="${v(cur.hrPerSf)}" placeholder="e.g. 0.02"></div>
     <div class="field"><label>Access door every ___ feet of run</label><input class="inp" id="sDd" inputmode="decimal" value="${v(cur.lfPerDoor)}" placeholder="e.g. 20"></div>
     <div class="facgrid" style="grid-template-columns:repeat(2,1fr)">
       <div class="field"><label>Hours per grille</label><input class="inp" id="sGr" inputmode="decimal" value="${v(cur.hrPerGrille)}" placeholder="e.g. 0.5"></div>
-      <div class="field"><label>Hours per TU box</label><input class="inp" id="sTu" inputmode="decimal" value="${v(cur.hrPerTu)}" placeholder="e.g. 1"></div></div>
+      <div class="field"><label>Hours per equipment item</label><input class="inp" id="sTu" inputmode="decimal" value="${v(cur.hrPerTu)}" placeholder="e.g. 1"></div></div>
+    <p class="cl-note" style="margin-top:-2px;font-size:12.5px">For a grille in a drop ceiling off a ladder, and a 50 lb suspended piece of equipment. The multipliers under <b>Grille &amp; equipment time</b> scale them.</p>
+    ${cntHtml}
     <div class="cl-note" style="margin-top:-2px">These two are fixed. Fine-tuning never changes them — it takes their time off a checked job's hours first, then fits the duct rates to what is left.</div>
     <div class="cl-subhead" style="margin-top:4px">Branch load</div>
     <div class="field" style="margin-top:8px"><label>Extra hours per branch</label><input class="inp" id="sHb" inputmode="decimal" value="${v(cur.hrPerBranch)}" placeholder="e.g. 0.4"></div>
@@ -4292,7 +4326,7 @@ function estStandardsSheet(tab0){
   function paintLib(){const pane=body.querySelector('[data-pane="equip"]'),groups=[],lib=LIB[libTab],AUTO=EST_PROF[libTab].auto;
     lib.forEach((q,i)=>{let g=groups.find(x=>x.name===q.group);if(!g){g={name:q.group,rows:[]};groups.push(g);}g.rows.push(i);});
     pane.innerHTML=`<div class="seg" id="libTabs" style="margin-bottom:12px"><button type="button" data-lt="install"${libTab==='install'?' class="on"':''}>Install</button><button type="button" data-lt="clean"${libTab==='clean'?' class="on"':''}>Cleaning</button></div>
-      <p class="cl-note">${libTab==='install'?'Hours each to set and connect. Install estimates pick from this list; grilles and TU boxes are counted on the drawings.':'Hours each to clean. Cleaning estimates pick from this list; access doors are counted on the drawings at your door spacing — give them hours to price them.'} The starting hours are typical commercial figures — set them to your crew’s.</p>
+      <p class="cl-note">${libTab==='install'?'Hours each to set and connect. Install estimates pick from this list; grilles and equipment are counted on the drawings.':'Hours each to clean. Cleaning estimates pick from this list; access doors are counted on the drawings at your door spacing — give them hours to price them.'} The starting hours are typical commercial figures — set them to your crew’s.</p>
       ${groups.map(g=>`<div class="cl-subhead">${esc(g.name)}</div>`+g.rows.map(i=>{const q=lib[i],auto=AUTO.indexOf(q.id)>=0;
         return `<div class="lib-row" data-i="${i}"><input class="inp lib-name" value="${esc(q.name)}" aria-label="Item"><input class="inp eq-hr" data-lh inputmode="decimal" value="${fq(q.hr)}" aria-label="Hours each"><span class="eq-unit">h</span>${auto?'<span class="lib-auto">counted</span>':`<button type="button" class="ib" data-lx aria-label="Remove ${esc(q.name)}">${I.trash}</button>`}</div>`;}).join('')).join('')}
       <div class="cl-subhead">Add to the library</div>
@@ -4331,7 +4365,15 @@ function estStandardsSheet(tab0){
   const writeCat=(c,m)=>{const set=(id,x,rate)=>{const el=body.querySelector(id);if(el)el.value=rate?(x>0?x:''):(x>0&&x!==1?x:'');};
     set(c==='clean'?'#sHl':`#r_${c}_hl`,m.hrPerLf,1);set(c==='clean'?'#sHs':`#r_${c}_hs`,m.hrPerSf,1);set(c==='clean'?'#sHb':`#r_${c}_hb`,m.hrPerBranch,1);
     EST_KINDS.forEach(([k])=>set(c==='clean'?`#s_f${k[0].toUpperCase()+k.slice(1)}`:`#t_${c}_${k}`,m.type[k],0));m.bands.forEach((x,i)=>set(`#b_${c}_${i}`,x,0));};
-  const build=()=>{const doc={id:'default',lfPerDoor:num('#sDd'),hrPerGrille:num('#sGr'),hrPerTu:num('#sTu'),wideIn:num('#s_wideIn'),wideF:num('#s_wideF'),narrowIn:num('#s_narrowIn'),narrowF:num('#s_narrowF'),cats:{},show:{},createdAt:now()};
+  const readCnt=()=>{const B=estCnt(cur),pf=(el,f)=>{const x=el?parseFloat(el.value):NaN;return x>0&&x<20?x:f;};
+    const styles=[...body.querySelectorAll('#cntStyles .cnt-st')].map(r=>{const l=r.querySelector('.cn').value.trim();return l?{k:r.dataset.k,label:l,f:pf(r.querySelector('.cfv'),1)}:null;}).filter(Boolean);
+    const wt=B.wt.map((w,i)=>({max:i<B.wt.length-1?(parseFloat((body.querySelector(`.cnt-wmax[data-wi="${i}"]`)||{}).value)||w.max):0,f:pf(body.querySelector(`.cnt-wf[data-wi="${i}"]`),w.f)}));
+    const mount={};EST_MOUNTS.forEach(([k])=>mount[k]=pf(body.querySelector(`.cnt-mt[data-mt="${k}"]`),B.mount[k]));
+    return {styles:styles.length?styles:B.styles,ceil:{drop:1,hard:pf(body.querySelector('#cnHard'),B.ceil.hard)},acc:{ladder:1,lift:pf(body.querySelector('#cnLift'),B.acc.lift)},wt,mount};};
+  body.addEventListener('click',ev=>{const t=ev.target.closest('[data-cntdel],#cntAddSt');if(!t)return;
+    if(t.id==='cntAddSt'){const tmp=document.createElement('div');tmp.innerHTML=cntStRow({k:'s_'+uid(),label:'',f:1});body.querySelector('#cntStyles').appendChild(tmp.firstElementChild);body.querySelector('#cntStyles .cnt-st:last-child .cn').focus();}
+    else t.closest('.cnt-st').remove();});
+  const build=()=>{const doc={id:'default',cnt:readCnt(),lfPerDoor:num('#sDd'),hrPerGrille:num('#sGr'),hrPerTu:num('#sTu'),wideIn:num('#s_wideIn'),wideF:num('#s_wideF'),narrowIn:num('#s_narrowIn'),narrowF:num('#s_narrowF'),cats:{},show:{},createdAt:now()};
     EST_CATS.forEach(([c])=>estSetCat(doc,c,readCat(c)));EST_SHOW.forEach(([k])=>{const el=body.querySelector('#sh_'+k);doc.show[k]=!!(el&&el.checked);});
     const at=body.querySelector('#autoTune');doc.autoTune=at?at.checked:cur.autoTune;
     const bs=body.querySelector('#bandShape');if(bs||cur.shapeAsked)doc.shapeOk=bs?bs.checked:cur.bandShape;
@@ -5964,7 +6006,7 @@ function viewEstimates(app){
   app.querySelectorAll('[data-kf]').forEach(b=>b.onclick=()=>{S.estKindF=b.dataset.kf;render();});
   estAskBind(app);
 }
-const EST_KIND_NOTE={piping:'Plumbing or mechanical piping: pipe by system, size, material and joint, fittings, valves, fixtures and risers — with material and hours.',clean:'Cleaning hours from the measured duct, branches, grilles and TU boxes — with access doors.',
+const EST_KIND_NOTE={piping:'Plumbing or mechanical piping: pipe by system, size, material and joint, fittings, valves, fixtures and risers — with material and hours.',clean:'Cleaning hours from the measured duct, branches, grilles and equipment — with access doors.',
   install:'Install hours from new duct, demo, shop fab, equipment, zones and job conditions.'};
 function estForm(existing){
   const e=existing||{};const body=document.createElement('div');let kind=estIsPiping(e)?'piping':estIsInstall(e)?'install':'clean',disc=pipeDisc(e);
@@ -6582,7 +6624,7 @@ function viewEstimate(app){
         if(sh.branches)tiles.push([bBig,`Branches (${branches})`]);
         if(sh.doors)tiles.push([dv.hasDoor?estDoorCount(e.id,s.lfPerDoor,estKindFilt(e)):'—','Access doors'+(estDoorsEdited(e.id)?' ·':'')]);
         if(sh.grilles&&H.clean.grilles)tiles.push([H.clean.grilles+(s.hrPerGrille>0?' · '+ft1(H.clean.grilles*s.hrPerGrille)+'h':''),'Grilles']);
-        if(sh.tus&&H.clean.tusAll)tiles.push([H.clean.tusAll+(H.clean.tus&&s.hrPerTu>0?' · '+ft1(H.clean.tus*s.hrPerTu)+'h':''),'TU boxes'+(H.clean.tusHeld?' · with supply':'')]);
+        if(sh.tus&&H.clean.tusAll)tiles.push([H.clean.tusAll+(H.clean.tus&&s.hrPerTu>0?' · '+ft1(H.clean.tus*s.hrPerTu)+'h':''),'Equipment'+(H.clean.tusHeld?' · with supply':'')]);
         [['install','Install'],['fab','Shop fab']].forEach(([c,l])=>{if(sh[c+'Lf'])tiles.push([H[c].lf!=null?ft1(H[c].lf):'—',l+' hrs by lf']);if(sh[c+'Sf']&&!sfOff)tiles.push([H[c].sf!=null?ft1(H[c].sf):'—',l+' hrs by sf']);});
         const facLine=[];if(facOn)facLine.push(`Labor factors applied: <b>×${H.clean.kL.toFixed(3)}</b> on lf hours · <b>×${H.clean.kA.toFixed(3)}</b> on sf hours`);
         [['install','Install'],['fab','Shop fab']].forEach(([c,l])=>{if((sh[c+'Lf']||sh[c+'Sf'])&&(Math.abs(H[c].kL-1)>1e-4||Math.abs(H[c].kA-1)>1e-4))facLine.push(`${l}: ×${H[c].kL.toFixed(3)} lf · ×${H[c].kA.toFixed(3)} sf`);});
@@ -6736,7 +6778,7 @@ function estMatHtml(e){const m=estMaterials(e);if(!m)return '';const M=m.M;
 // a cleaning job's whole labor: the duct cleaning figure with everything around it
 function estCleanTotalHtml(e,R){
   const H=R.H,noRate=H.lf==null&&H.sf==null;
-  const inc=[H.grilles?'grilles':'',H.tus?'TU boxes':'',H.branches&&e.branchMode!=='none'?'branches':''].filter(Boolean);
+  const inc=[H.grilles?'grilles':'',H.tus?'equipment':'',H.branches&&e.branchMode!=='none'?'branches':''].filter(Boolean);
   const bd=estBdHrs(R,'duct',noRate?0:(R.duct||0),true);
   let rows=estBdRow('Duct cleaning',estBdJoin(ft1(H.L)+' lf'+(inc.length?' · '+inc.join(', ').replace(/, ([^,]*)$/,' and $1')+' in it':''),bd.note),noRate?(H.L>0?`<button type="button" class="linkbtn ib-set" data-std="clean">Set cleaning rates</button>`:'—'):bd.val);
   rows+=estBdTail(R);
@@ -6870,7 +6912,7 @@ function estTakeoff(e){const rows=[],byKind={},bySize={};let totL=0,totA=0,demL=
   const sizes=Object.values(bySize).sort((a,b)=>(a.demo-b.demo)||ko(a.k)-ko(b.k)||b.win-a.win);
   return {inst,mat:inst?estMatFrom(e,sizes):null,ins:inst?estInstall(e):null,cb:cb&&cb.any?cb:null,demL,demA,newL:totL-demL,newA:totA-demA,rows,sizes:Object.values(bySize).sort((a,b)=>(a.demo-b.demo)||ko(a.k)-ko(b.k)||b.win-a.win),kinds:EST_KINDS.map(([k])=>byKind[k]).concat(EST_KINDS.map(([k])=>byKind[k+'|d'])).filter(Boolean),totL,totA,doors:inst?0:estDoorCount(e.id,s.lfPerDoor,F),branches:estBranchCount(e.id,F),hrs,actual:e.actual||{},filtered:!!F,grilles:estGrilleCount(e.id,F),tus:estTusOn(F)?estTuCount(e.id):0,tusAll:estTuCount(e.id),tusHeld:!estTusOn(F)&&estTuCount(e.id)>0};}
 function estTakeoffText(e){const t=estTakeoff(e),f1=x=>x==null?'—':(Math.round(x*10)/10).toLocaleString(),f0=x=>Math.round(x).toLocaleString();
-  const out=[`${e.number||''} · ${e.name||''}`.trim()+(t.inst?' · Install':''),'',t.inst?`New duct: ${f1(t.newL)} lf · ${f0(t.newA)} sq ft${t.demL?` · Demo: ${f1(t.demL)} lf · ${f0(t.demA)} sq ft`:''}`:`Total: ${f1(t.totL)} lf · ${f0(t.totA)} sq ft · ${t.branches} branches${t.doors?` · ${t.doors} access doors`:''}${t.grilles?` · ${t.grilles} grilles`:''}${t.tusAll?` · ${t.tusAll} TU boxes${t.tusHeld?' (with supply)':''}`:''}`];
+  const out=[`${e.number||''} · ${e.name||''}`.trim()+(t.inst?' · Install':''),'',t.inst?`New duct: ${f1(t.newL)} lf · ${f0(t.newA)} sq ft${t.demL?` · Demo: ${f1(t.demL)} lf · ${f0(t.demA)} sq ft`:''}`:`Total: ${f1(t.totL)} lf · ${f0(t.totA)} sq ft · ${t.branches} branches${t.doors?` · ${t.doors} access doors`:''}${t.grilles?` · ${t.grilles} grilles`:''}${t.tusAll?` · ${t.tusAll} equipment${t.tusHeld?' (with supply)':''}`:''}`];
   if(t.kinds.length){out.push('','By duct type:');t.kinds.forEach(k=>out.push(`  ${k.demo?'Demo · ':''}${k.type}: ${f1(k.lf)} lf · ${f0(k.sf)} sq ft`));}
   if(t.sizes.length){out.push('','By size (width):');t.sizes.forEach(z=>out.push(`  ${z.demo?'Demo · ':''}${z.type} ${z.win}″: ${f1(z.lf)} lf · ${f0(z.sf)} sq ft`));}
   if(t.hrs.length){out.push('','Hours:');t.hrs.forEach(h=>out.push(`  ${h.cat}: ${h.lf!=null?f1(h.lf)+' by lf':''}${h.lf!=null&&h.sf!=null?' · ':''}${h.sf!=null?f1(h.sf)+' by sf':''}${h.tuned?` (tuned from ${h.tuned} job${h.tuned>1?'s':''})`:''}`));}
@@ -6908,7 +6950,7 @@ function estTakeoffCsv(e){const t=estTakeoff(e),q=v=>{v=v==null?'':String(v);ret
   if(t.sizes.length){L.push('',['By size'].concat(t.inst?['Scope']:[],['Duct type','Width (in)','','Linear ft','Sq ft']).join(','));t.sizes.forEach(z=>L.push([''].concat(sc(z.demo),[z.type,z.win,'',n(z.lf),n(z.sf)]).map(q).join(',')));}
   if(t.doors)L.push('',['','Access doors','','',t.doors].map(q).join(','));
   if(t.grilles)L.push(['','Grilles','','',t.grilles].map(q).join(','));
-  if(t.tusAll)L.push(['','TU boxes'+(t.tusHeld?' (with supply)':''),'','',t.tusAll].map(q).join(','));
+  if(t.tusAll)L.push(['','Equipment'+(t.tusHeld?' (with supply)':''),'','',t.tusAll].map(q).join(','));
   if(t.hrs.length){L.push('',['Hours','By lf','By sf','Actual'].join(','));t.hrs.forEach(h=>{const c=EST_CATS.find(x=>x[1]===h.cat)[0];L.push([h.cat,n(h.lf),n(h.sf),t.actual[c]||''].map(q).join(','));});}
   if(t.ins){const P=t.ins;L.push('',['Install labor','Qty','Hours each','Hours'].join(','));
     L.push(['New duct','','',n(P.duct||0)].map(q).join(','),['Demo','','',n(P.demo||0)].map(q).join(','));
@@ -6995,14 +7037,14 @@ function estTakeoffSheet(e){
           </tbody></table>`;}}
       else{if(t.cb){const P=t.cb,ln=(l,v,sub)=>`<tr><td>${l}${sub?`<span class="sub">${sub}</span>`:''}</td><td class="n">${v}</td></tr>`;
         tbl+=`<div class="cl-subhead" style="margin-top:18px">Whole job</div><table class="tkt" style="margin-top:6px"><tbody>
-          ${ln('Duct cleaning',f1(P.duct||0),'grilles, TU boxes and branches in it')}
+          ${ln('Duct cleaning',f1(P.duct||0),'grilles, equipment and branches in it')}
           ${P.eqRows.filter(r=>r.qty>0&&r.hr>0).map(r=>ln(esc(r.name),f1(r.qty*r.hr),`${r.qty} × ${fq(r.hr)} h${r.auto?' · counted on drawings':''}`)).join('')}
           ${P.zones?ln('Systems',f1(P.zoneHrs),`${P.zones} × ${fq(P.zoneHr)} h`):''}
           ${P.cf!==1?ln('Job conditions','+'+f1(P.condAdd),'× '+P.cf.toFixed(2)+' on field labor'):''}
           ${P.allowRows.filter(a=>a.hr>0).map(a=>ln(esc(a.name||'Allowance'),f1(a.hr),'allowance')).join('')}
           ${P.pct?ln('Contingency','+'+f1(P.cont),fq(P.pct)+'%'):''}
           </tbody><tfoot><tr><td>Total labor${P.days!=null?`<span class="sub">${f1(P.days)} working days · crew of ${P.crew}</span>`:''}</td><td class="n">${f1(P.total)}</td></tr></tfoot></table>`;}
-      tbl+=`<div class="cl-stat" style="margin-top:12px"><div class="cl-statrow">${I.ruler}<span><b>${t.branches}</b> branch${t.branches!==1?'es':''}${s.lfPerDoor>0?` · <b>${t.doors}</b> access door${t.doors!==1?'s':''} at every ${ft1(s.lfPerDoor)} ft`:''}${t.grilles?` · <b>${t.grilles}</b> grille${t.grilles!==1?'s':''}${s.hrPerGrille>0?' ('+ft1(t.grilles*s.hrPerGrille)+'h)':''}`:''}${t.tusAll?` · <b>${t.tusAll}</b> TU box${t.tusAll!==1?'es':''}${t.tusHeld?' (with supply)':(s.hrPerTu>0?' ('+ft1(t.tusAll*s.hrPerTu)+'h)':'')}`:''}</span></div></div>`;}
+      tbl+=`<div class="cl-stat" style="margin-top:12px"><div class="cl-statrow">${I.ruler}<span><b>${t.branches}</b> branch${t.branches!==1?'es':''}${s.lfPerDoor>0?` · <b>${t.doors}</b> access door${t.doors!==1?'s':''} at every ${ft1(s.lfPerDoor)} ft`:''}${t.grilles?` · <b>${t.grilles}</b> grille${t.grilles!==1?'s':''}${s.hrPerGrille>0?' ('+ft1(t.grilles*s.hrPerGrille)+'h)':''}`:''}${t.tusAll?` · <b>${t.tusAll}</b> equipment${t.tusHeld?' (with supply)':(s.hrPerTu>0?' ('+ft1(t.tusAll*s.hrPerTu)+'h)':'')}`:''}</span></div></div>`;}
     }
     body.innerHTML=`<div class="tkstat">${t.inst?`
         <div class="s"><b>${f1(t.newL)}</b><span>New lin ft</span></div>
@@ -7168,7 +7210,7 @@ async function estExportDrawings(e,btn){
          if(P.zones){room(22);cov.drawText('Zones',{x:M+22,y,size:11.5,font:helv,color:INK});const v=String(P.zones);cov.drawText(v,{x:W-M-helvB.widthOfTextAtSize(v,11.5),y,size:11.5,font:helvB,color:INK});y-=21;}
          y-=16;}}
      else{cnt('Grilles / registers','#e11d48',draws.reduce((n,d)=>n+estGrilleList(d).length,0));
-     cnt('TU boxes','#0369a1',draws.reduce((n,d)=>n+estTuList(d).length,0));
+     cnt('Equipment','#0369a1',draws.reduce((n,d)=>n+estTuList(d).length,0));
      const P=estInstParts(e),eq=P.eqRows.filter(r=>r.qty>0&&!r.auto);
      if(eq.length||P.zones){room(60);y-=6;cov.drawText('EQUIPMENT & SYSTEMS',{x:M,y,size:11,font:helvB,color:INK});y-=22;
        eq.forEach(r=>{room(22);const nm=String(r.name).replace(/[^\x20-\x7e\u00a0-\u00ff·–—’]/g,'');cov.drawText(nm,{x:M+22,y,size:11.5,font:helv,color:INK});
@@ -7703,7 +7745,8 @@ function viewPipeMeasure(app,d,e){
     loadPdf().then(pg=>{if(pg)renderHires();}).catch(()=>{});});
 }
 function viewEstMeasure(app){
-  const estS=()=>estLockS(estFind(d&&d.estId));   // the drawing's estimate may be locked to older standards
+  const estS=()=>estLockS(estFind(d&&d.estId));
+  const tkTips=()=>{try{return localStorage.getItem('ductpro-tk-tips')!=='0';}catch(e){return true;}};   // the drawing's estimate may be locked to older standards
   const d=estDrawFind(S.estDrawId);if(!d){S.route=['jobs','estimates','estimate'];return render();}
   const e=estFind(d.estId)||{};
   if(estIsPiping(e))return viewPipeMeasure(app,d,e);
@@ -7742,7 +7785,7 @@ function viewEstMeasure(app){
   let sheetQ=window.__estSheetQ||'';   // the Sheets panel's find box (kept while you move between sheets)
   const selX=new Set();   // more picks, added with Shift / Ctrl-click or Ctrl+A
   let selId=null;   // desktop: the markup picked on the plan or in the list (Delete, Ctrl+C, Shift+1–4 act on it)
-  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), straight=estStraightDefault(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='size', grilleTmp=[], grilleKind='lps', grilleSize=null, editMembers=[], hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
+  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), straight=estStraightDefault(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='count', grilleTmp=[], grilleKind='lps', grilleSize=null, cntPick=null, cntOpen=null, grDef=(()=>{try{return JSON.parse(localStorage.getItem('ductpro-grdef')||'{}')||{};}catch(e){return {};}})(), editMembers=[], hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
   EVW={focusRun:id=>focusRun(id),edit:id=>startFillEdit(id),editSet:o=>{if(o.tool)editTool=o.tool;if(o.bucket!=null)editFill=!!o.bucket;if(o.smart!=null)editSmart=!!o.smart;if(o.brushIn>0)editR=Math.max(2,editR*o.brushIn/editBrushIn());renderBar();},editDone:()=>editDone(),get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
   const dotR=()=>Math.max(0.6,4200/(scale*baseW));   // ~4px on screen at any zoom
   const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();{const z=app.querySelector('#tkZoom');if(z)z.textContent=Math.round(scale*100)+'%';}
@@ -7830,13 +7873,11 @@ function viewEstMeasure(app){
       if(fillTemp.length>=2)h+=lineSvg(fillTemp,fc,'ftmp',true);
       for(let i=0;i<fillTemp.length;i+=2){const [x,y]=toPx(fillTemp[i],fillTemp[i+1]);h+=`<circle class="esc" cx="${x}" cy="${y}" r="${dotR().toFixed(2)}" fill="${fc}" vector-effect="non-scaling-stroke"/>`;}}
     // what has been counted on this sheet: grilles in their own shape and type colour, TU boxes as a tick
-    estGrilleList(d).forEach(g=>{if(hideK.has(g.k))return;const col=(DUCT_KINDS[g.k]||{}).color||'#e11d48';
-      const poly=estGrillePoly(d,g);
-      if(poly&&poly.length>=6){let dd='';for(let i=0;i<poly.length;i+=2){const [x,y]=toPx(poly[i],poly[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}
-        h+=`<path d="${dd}Z" fill="${col}" fill-opacity="0.28" stroke="${col}" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;}
-      else{const [x,y]=toPx(g.p[0],g.p[1]),r0=dotR()*1.6;
-        h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r0.toFixed(2)}" fill="${col}" fill-opacity="0.3" stroke="${col}" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;}});
-    estTuList(d).forEach(pt=>{const [x,y]=toPx(pt[0],pt[1]),r0=dotR()*1.7;
+    estGrilleList(d).forEach(g=>{if(hideK.has(g.k))return;const [x,y]=toPx(g.p[0],g.p[1]),r0=dotR()*1.5,on=cntPick&&cntPick.t==='g'&&cntPick.i===g.i;
+      const ck=`M${(x-r0*0.75).toFixed(1)},${(y-r0*0.05).toFixed(1)}L${(x-r0*0.2).toFixed(1)},${(y+r0*0.6).toFixed(1)}L${(x+r0*0.85).toFixed(1)},${(y-r0*0.75).toFixed(1)}`;
+      if(on)h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r0*1.5).toFixed(2)}" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`;
+      h+=`<path d="${ck}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".85"/><path d="${ck}" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;});
+    estTuList(d).forEach((pt,ti)=>{const [x,y]=toPx(pt[0],pt[1]),r0=dotR()*1.7;if(cntPick&&cntPick.t==='e'&&cntPick.i===ti)h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r0*1.8).toFixed(2)}" fill="none" stroke="#0369a1" stroke-width="1.6" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`;
       h+=`<rect x="${(x-r0).toFixed(1)}" y="${(y-r0).toFixed(1)}" width="${(2*r0).toFixed(1)}" height="${(2*r0).toFixed(1)}" rx="${(r0*0.28).toFixed(1)}" fill="#0ea5e9" fill-opacity="0.22" stroke="#0369a1" stroke-width="2" vector-effect="non-scaling-stroke"/>`
        +`<path d="M${(x-r0*0.45).toFixed(1)},${y.toFixed(1)}L${(x-r0*0.08).toFixed(1)},${(y+r0*0.4).toFixed(1)}L${(x+r0*0.5).toFixed(1)},${(y-r0*0.42).toFixed(1)}" fill="none" stroke="#0369a1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;});
     if(mode==='doors'){const per=estS().lfPerDoor,r0=dotR()*1.5;
@@ -7881,7 +7922,7 @@ function viewEstMeasure(app){
   }
   /* ---- desktop takeoff workspace: tool ribbon, sheets, markups list and status bar (wide screens only) ---- */
   const PRO=()=>matchMedia('(min-width:1100px)').matches;
-  const sheetStat={},tkOpen=new Set();   // other sheets don't change while this one is open: measure them once
+  const sheetStat={},tkOpen=new Set();let runForced=false;   // other sheets don't change while this one is open: measure them once
   function sheetTotals(x){const rs=estRunsOf(x.id);let L=0;rs.forEach(r=>{L+=estRunLenFt(r,x);});return {n:rs.length,L,A:rs.length?estDrawAreaFt(x,rs):0};}
   async function leaveTool(){
     if(mode==='run')await addRun(true);
@@ -7911,7 +7952,7 @@ function viewEstMeasure(app){
     rib.innerHTML=`<div class="tk-grp"><div class="tk-row">${tb('pan',I.move,'Select','v')}${tb('ruler',I.ruler,'Measure','m',!d.cal)}</div><div class="tk-gl">Navigate</div></div>
       <div class="tk-grp"><div class="tk-row">${tb('scale',I.ruler,d.cal?'Scale':'Set scale','k')}</div><div class="tk-gl">Calibrate</div></div>
       <div class="tk-grp"><div class="tk-row">${tb('run',I.pen,'Run','r',!d.cal)}${tb('fill',I.fill,'Fill','f',!d.cal)}</div><div class="tk-gl">Measure</div></div>
-      <div class="tk-grp"><div class="tk-row">${tb('grille',I.grid||I.plus,'Grilles'+(ng?' · '+ng:''),'g')}${tb('tu',I.check,'TU'+(nt?' · '+nt:''),'t')}${inst?'':tb('doors',I.door||I.plan,'Doors'+(d.cal&&per>0?' · '+estDoorsOf(d,per).length:''),'d',!(d.cal&&per>0))}</div><div class="tk-gl">Count</div></div>
+      <div class="tk-grp"><div class="tk-row">${tb('grille',I.grid||I.plus,'Grilles'+(ng?' · '+ng:''),'g')}${tb('tu',I.check,'Equipment'+(nt?' · '+nt:''),'t')}${inst?'':tb('doors',I.door||I.plan,'Doors'+(d.cal&&per>0?' · '+estDoorsOf(d,per).length:''),'d',!(d.cal&&per>0))}</div><div class="tk-gl">Count</div></div>
       <div class="tk-grp"><div class="tk-kinds">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-tk="${k}" class="${k===estKind?'on':''}" style="--kc:${DUCT_KINDS[k].color}" title="${DUCT_KINDS[k].label}"><i></i>${DUCT_KINDS[k].short}</button>`).join('')}</div><div class="tk-gl">Duct type</div></div>
       ${inst?`<div class="tk-grp"><div class="tk-row tk-seg"><button type="button" data-tsc="new" class="${demoMode?'':'on'}">New</button><button type="button" data-tsc="demo" class="${demoMode?'on':''}">Demo</button></div><div class="tk-gl">Scope</div></div>`:''}
       <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm${straight?' on':''}" data-tsnap="straight" title="Snap every point horizontal, vertical or 45° (or hold Shift)">${I.rule45}<span>Straight</span></button><button type="button" class="tk-tool sm${tieSnap?' on':''}" data-tsnap="tie" title="Starting on a run ties onto it as a branch">${I.tie}<span>Tie-in</span></button></div><div class="tk-gl">Snap</div></div>
@@ -7938,6 +7979,7 @@ function viewEstMeasure(app){
     sh.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{if(b.dataset.sh===d.id)return;EVW=null;window.removeEventListener('keydown',onKey);go('estmeasure',{estDrawId:b.dataset.sh,replace:true});});
     // markups
     const rs=estRunsOf(d.id),gs=[],by={};rs.forEach(r=>{const g=estGroupOf(r);if(!by[g]){by[g]=[];gs.push(g);}by[g].push(r);});
+    {const KO=Object.keys(DUCT_KINDS),ko=g=>{const m=estRunMain(rs,g)||by[g][0];return (m.demo?100:0)+KO.indexOf(m.kind||'mps');};const pos={};gs.forEach((g,i)=>pos[g]=i);gs.sort((a,b)=>ko(a)-ko(b)||pos[a]-pos[b]);}   // by duct type, then in the order drawn
     const tot={},fmtS=a=>a<100?ft1(a):String(Math.round(a));let TL=0,TA=0;
     const rows=gs.map(g=>{const mem=by[g],m=estRunMain(rs,g)||mem[0],k=m.kind||'mps',off=hideK.has(k);
       let L=0;mem.forEach(x=>{L+=estRunLenFt(x,d);});const A=estUnionAreaFt(d,mem);
@@ -7950,7 +7992,11 @@ function viewEstMeasure(app){
       if(mem.length>1&&tkOpen.has(g))mem.filter(x=>x.id!==m.id).forEach(x=>{h+=`<tr class="tk-mr sub${off?' off':''}${x.id===selId||selX.has(x.id)?' sel':''}" data-mr="${x.id}"><td></td><td class="tk-subj">${x.widthMode==='fill'?'Fill':'Branch'}</td><td class="num"></td><td class="num">${ft1(estRunLenFt(x,d))}</td><td class="num">${fmtS(estAreaFt(x,d))}</td></tr>`;});
       return h;}).join('');
     const used=[...new Set(rs.map(r=>r.kind||'mps').concat(estGrilleList(d).map(g=>g.k)))];
-    const gsz={};estGrilleList(d).forEach(g=>{const z=estGrilleSize(d,g.s),nm=(z&&z.name)||'Grille';const key=g.k+'|'+nm;gsz[key]=gsz[key]||{k:g.k,nm,n:0};gsz[key].n++;});
+    const CC=estCnt(estS()),gsz={};estGrilleList(d).forEach(g=>{const st=estGrStyle(CC,g),key='g|'+g.k+'|'+st.k+'|'+g.ce+'|'+g.ac;gsz[key]=gsz[key]||{key,k:g.k,st:st.k,ce:g.ce,ac:g.ac,nm:st.label,sub:(EST_CEILS.find(x=>x[0]===g.ce)||[,''])[1]+' · '+(EST_ACCS.find(x=>x[0]===g.ac)||[,''])[1],n:0,ids:[]};gsz[key].n++;gsz[key].ids.push(g.i);});
+    const esz={};estEqList(d).forEach(o=>{const key='e|'+o.wt+'|'+o.mt;esz[key]=esz[key]||{key,wt:o.wt,mt:o.mt,n:0,ids:[]};esz[key].n++;esz[key].ids.push(o.i);});
+    const cEd=o=>cntOpen!==o.key?'':`<tr class="tk-ced"><td></td><td colspan="4">${o.key[0]==='g'
+      ?`<select class="inp" data-ced="st">${CC.styles.map(x=>`<option value="${esc(x.k)}"${x.k===o.st?' selected':''}>${esc(x.label)}</option>`).join('')}</select><select class="inp" data-ced="ce">${EST_CEILS.map(([k,l])=>`<option value="${k}"${k===o.ce?' selected':''}>${l}</option>`).join('')}</select><select class="inp" data-ced="ac">${EST_ACCS.map(([k,l])=>`<option value="${k}"${k===o.ac?' selected':''}>${l}</option>`).join('')}</select>`
+      :`<label class="ced-w">Weight <input class="inp" data-ced="wt" inputmode="numeric" value="${o.wt}"> lb</label><select class="inp" data-ced="mt">${EST_MOUNTS.map(([k,l])=>`<option value="${k}"${k===o.mt?' selected':''}>${l}</option>`).join('')}</select>`}<small>Changes all ${o.n} · click one on the plan to change just that one</small></td></tr>`;
     const nd=!inst&&d.cal&&per>0?estDoorsOf(d,per).length:0;
     const keepMk=(mk.querySelector('.tk-tblw')||{}).scrollTop||0;
     mk.innerHTML=`<div class="tk-ph"><b>Markups</b><span>${rs.length} run${rs.length!==1?'s':''}</span></div>
@@ -7958,25 +8004,32 @@ function viewEstMeasure(app){
       <div class="tk-tblw"><table class="tk-tbl"><thead><tr><th></th><th>Subject</th><th class="num">Size</th><th class="num">LF</th><th class="num">SF</th></tr></thead>
       <tbody>${rows||`<tr><td></td><td colspan="4" class="tk-empty">${d.cal?'Nothing measured on this sheet yet. Pick <b>Run</b> or <b>Fill</b> above.':'Set the scale to start measuring.'}</td></tr>`}</tbody></table>
       ${Object.keys(gsz).length||nt||nd?`<table class="tk-tbl tk-cnt"><thead><tr><th></th><th>Counts</th><th class="num" colspan="3">Qty</th></tr></thead><tbody>
-        ${Object.values(gsz).map(o=>`<tr class="${hideK.has(o.k)?'off':''}"><td><i class="tk-dot sq" style="background:${DUCT_KINDS[o.k].color}"></i></td><td class="tk-subj">${esc(o.nm)} <small>${DUCT_KINDS[o.k].short} grille</small></td><td class="num" colspan="3">${o.n}</td></tr>`).join('')}
-        ${nt?`<tr><td><i class="tk-dot sq" style="background:#0369a1"></i></td><td class="tk-subj">TU boxes</td><td class="num" colspan="3">${nt}</td></tr>`:''}
+        ${Object.values(gsz).map(o=>`<tr class="tk-cg${hideK.has(o.k)?' off':''}${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set style, ceiling and access"><td><span class="tk-ck">✓</span></td><td class="tk-subj">${esc(o.nm)} <small>${DUCT_KINDS[o.k].short} · ${o.sub}</small></td><td class="num" colspan="3">${o.n}</td></tr>${cEd(o)}`).join('')}
+        ${Object.values(esz).map(o=>`<tr class="tk-cg${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set weight and mounting"><td><i class="tk-dot sq" style="background:#0369a1"></i></td><td class="tk-subj">Equipment <small>${o.wt} lb · ${(EST_MOUNTS.find(x=>x[0]===o.mt)||[,''])[1]}</small></td><td class="num" colspan="3">${o.n}</td></tr>${cEd(o)}`).join('')}
         ${nd?`<tr><td><i class="tk-dot sq" style="background:var(--muted)"></i></td><td class="tk-subj">Access doors <small>every ${ft1(per)} ft</small></td><td class="num" colspan="3">${nd}</td></tr>`:''}</tbody></table>`:''}</div>
       <div class="tk-foot">${Object.values(tot).map(o=>`<div class="tk-fr"><i class="tk-dot" style="background:${DUCT_KINDS[o.k].color}"></i><span>${o.demo?'Demo ':''}${DUCT_KINDS[o.k].label}</span><b>${ft1(o.L)} lf</b><b>${fmtS(o.A)} sf</b></div>`).join('')}
         <div class="tk-fr tk-ft"><span>Sheet total${hideK.size?' (shown types)':''}</span><b>${ft1(TL)} lf</b><b>${fmtS(TA)} sf</b></div></div>`;
     mk.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fk;if(hideK.has(k))hideK.delete(k);else hideK.add(k);if(hideK.size>=used.length)hideK.clear();refresh();});
     mk.querySelectorAll('[data-tw]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const g=b.dataset.tw;if(tkOpen.has(g))tkOpen.delete(g);else tkOpen.add(g);renderPro();});
     {const tw=mk.querySelector('.tk-tblw');if(tw&&keepMk)tw.scrollTop=keepMk;}
+    mk.querySelectorAll('[data-cg]').forEach(tr=>tr.onclick=()=>{cntOpen=cntOpen===tr.dataset.cg?null:tr.dataset.cg;cntPick=null;renderPro();});
+    mk.querySelectorAll('[data-ced]').forEach(el=>{el.onclick=ev=>ev.stopPropagation();el.onchange=()=>{const o=gsz[cntOpen]||esz[cntOpen];if(!o)return;const before=grSnap(),k=el.dataset.ced;
+      o.ids.forEach(i=>{const t=cntOpen[0]==='g'?d.grilles[i]:d.tus[i];if(!t||Array.isArray(t))return;if(k==='wt'){const x=parseFloat(el.value);t.wt=x>0?x:50;}else t[k]=el.value;});
+      if(cntOpen[0]==='g'){const nk=['g',o.k,k==='st'?el.value:o.st,k==='ce'?el.value:o.ce,k==='ac'?el.value:o.ac].join('|');cntOpen=nk;}
+      else cntOpen=['e',k==='wt'?(parseFloat(el.value)>0?parseFloat(el.value):50):o.wt,k==='mt'?el.value:o.mt].join('|');
+      grHist(before);saveGrilleSoon();refresh();};});
     mk.querySelectorAll('[data-mr]').forEach(tr=>{tr.onclick=ev=>{if(ev&&(ev.shiftKey||ev.ctrlKey||ev.metaKey)&&selId){pickRun(tr.dataset.mr,true);return;}
-      mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=tr.dataset.mr;focusRun(tr.dataset.mr);renderBar();};tr.ondblclick=()=>runSheet(tr.dataset.mr);});
+      mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=tr.dataset.mr;focusRun(tr.dataset.mr,true);renderBar();runSheet(tr.dataset.mr);};});
     // status bar
     st.innerHTML=`<button type="button" class="tk-sb" id="tkSc" title="Change the scale">${I.ruler}<span>${d.cal?esc(estScaleLabel(d)):'No scale'}</span></button>
       <button type="button" class="tk-sb tk-st${d.done==='done'?' on':''}" id="tkStDone" title="Mark this sheet taken off">✓ DONE</button><button type="button" class="tk-sb tk-st nd${d.done==='none'?' on':''}" id="tkStNone" title="Nothing to take off on this sheet">NO DUCT</button><button type="button" class="tk-sb" id="tkNext" title="Next sheet not marked (N)">NEXT ›</button><button type="button" class="tk-sb tk-rep${estRep(d)>1?' on':''}" id="tkRep" title="Typical sheet: count everything on it more than once (identical floors)">×${estRep(d)}</button>
       <button type="button" class="tk-sb tk-tg${straight?' on':''}" data-tsnap="straight">STRAIGHT</button><button type="button" class="tk-sb tk-tg${tieSnap?' on':''}" data-tsnap="tie">TIE-IN</button>
       <span class="tk-sb tk-live" id="tkLive"></span><span class="tk-grow"></span>
       <span class="tk-sb">${rs.length} markup${rs.length!==1?'s':''} · <b>${ft1(TL)}</b> lf · <b>${fmtS(TA)}</b> sf${estRep(d)>1?` <span class="tk-repx">× ${estRep(d)} = <b>${ft1(TL*estRep(d))}</b> lf · <b>${fmtS(TA*estRep(d))}</b> sf</span>`:''}</span>
-      <button type="button" class="tk-sb" id="tkKeys" title="Keyboard shortcuts (?)">?</button><span class="tk-zm"><button type="button" id="tkZo" title="Zoom out">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="tkZi" title="Zoom in">+</button><button type="button" id="tkZf" title="Fit the sheet">Fit</button></span>`;
+      <button type="button" class="tk-sb tk-tg${tkTips()?' on':''}" id="tkTips" title="Show or hide the tips over the plan">TIPS</button><button type="button" class="tk-sb" id="tkKeys" title="Keyboard shortcuts (?)">?</button><span class="tk-zm"><button type="button" id="tkZo" title="Zoom out">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="tkZi" title="Zoom in">+</button><button type="button" id="tkZf" title="Fit the sheet">Fit</button></span>`;
     st.querySelector('#tkSc').onclick=scaleSheet;
     st.querySelector('#tkStDone').onclick=()=>setSheetDone('done');st.querySelector('#tkStNone').onclick=()=>setSheetDone('none');st.querySelector('#tkNext').onclick=nextOpenSheet;st.querySelector('#tkRep').onclick=repSheet;st.querySelector('#tkKeys').onclick=keysSheet;
+    st.querySelector('#tkTips').onclick=()=>{const on=!tkTips();try{localStorage.setItem('ductpro-tk-tips',on?'1':'0');}catch(e){}app.classList.toggle('tk-notips',!on);renderPro();toast(on?'Tips shown':'Tips hidden — TIPS brings them back');};
     st.querySelectorAll('[data-tsnap]').forEach(b=>b.onclick=()=>rib.querySelector(`[data-tsnap="${b.dataset.tsnap}"]`).click());
     st.querySelector('#tkZo').onclick=()=>app.querySelector('#ezout').click();st.querySelector('#tkZi').onclick=()=>app.querySelector('#ezin').click();st.querySelector('#tkZf').onclick=fit;
   }
@@ -7993,7 +8046,7 @@ function viewEstMeasure(app){
     let rb=ink.querySelector('#tkRub');
     if(!pts||pts.length<2||!ev){if(rb)rb.remove();if(lv)lv.textContent='';return;}
     let {nx,ny}=toNorm(ev.clientX,ev.clientY);const lx=pts[pts.length-2],ly=pts[pts.length-1];
-    if(straight||ev.shiftKey){const ax=(nx-lx)*(d.w||1),ay=(ny-ly)*(d.h||1),an=Math.round(Math.atan2(ay,ax)/(Math.PI/4))*(Math.PI/4),L=Math.hypot(ax,ay);nx=lx+Math.cos(an)*L/(d.w||1);ny=ly+Math.sin(an)*L/(d.h||1);}
+    if((straight||ev.shiftKey)&&!(ev.ctrlKey||ev.metaKey)){const ax=(nx-lx)*(d.w||1),ay=(ny-ly)*(d.h||1),an=Math.round(Math.atan2(ay,ax)/(Math.PI/4))*(Math.PI/4),L=Math.hypot(ax,ay);nx=lx+Math.cos(an)*L/(d.w||1);ny=ly+Math.sin(an)*L/(d.h||1);}
     const seg=estLenFt([lx,ly,nx,ny],d),tot=pts.length>=4?estLenFt(pts,d):0;
     if(!rb){rb=document.createElementNS('http://www.w3.org/2000/svg','line');rb.id='tkRub';rb.setAttribute('class','tk-rub');}
     if(rb.parentNode!==ink)ink.appendChild(rb);
@@ -8004,13 +8057,13 @@ function viewEstMeasure(app){
     document.documentElement.classList.toggle('placing',mode!=='view');
     if(mode==='view'){
       const sl=PRO()?selLabel():'';
-      hint.innerHTML=sl?`${I.move}<span>${sl} · Del delete · Ctrl+C copy · Shift+1–4 type · ${selX.size?'Shift-click adds or drops':'double-click properties · Shift-click to add'} · Esc</span>`:d.cal?`${I.move}<span>${PRO()?'Scroll to zoom · drag to pan · R run · F fill · M measure · ? shortcuts':'Pinch to zoom · drag&nbsp;to&nbsp;pan'}</span>`:`${I.info}<span>Set the scale to start measuring</span>`;
+      hint.innerHTML=sl?`${I.move}<span>${sl} · Del delete · Ctrl+C copy · Shift+1–4 type · ${selX.size?'Shift-click adds or drops':'F fill · E erase · Shift-click to add'} · Esc</span>`:d.cal?`${I.move}<span>${PRO()?'Scroll to zoom · drag to pan · R run · F fill · M measure · ? shortcuts':'Pinch to zoom · drag&nbsp;to&nbsp;pan'}</span>`:`${I.info}<span>Set the scale to start measuring</span>`;
       const ng=estGrilleList(d).length,nt=estTuList(d).length;
       vbar.innerHTML=`<button class="btn" id="eCal">${I.ruler} ${d.cal?'Scale':'Set scale'}</button>
         <button class="btn primary block" id="eRun"${d.cal?'':' disabled style="opacity:.5"'}>${I.pen} Measure run</button>
         <div class="drawbar"><button class="btn block" id="eFill"${d.cal?'':' disabled style="opacity:.5"'}>${I.fill} Fill</button>
         <button class="btn block" id="eGrille">${I.grid||I.plus} Grilles${ng?' <span class="ct">'+ng+'</span>':''}</button>
-        <button class="btn block" id="eTu">${I.check} TU${nt?' <span class="ct">'+nt+'</span>':''}</button>
+        <button class="btn block" id="eTu">${I.check} Equipment${nt?' <span class="ct">'+nt+'</span>':''}</button>
         <button class="btn block" id="eDoors"${inst?' hidden':''}${d.cal&&estS().lfPerDoor>0?'':' disabled style="opacity:.5"'}>${I.door||I.plan} Doors${d.cal&&estS().lfPerDoor>0?' <span class="ct">'+estDoorsOf(d,estS().lfPerDoor).length+'</span>':''}</button></div>`;
       vbar.querySelector('#eCal').onclick=scaleSheet;
       vbar.querySelector('#eRun').onclick=()=>{if(!d.cal){toast('Set the scale first');return;}startRun();};
@@ -8089,7 +8142,21 @@ function viewEstMeasure(app){
         mode='view';refresh();render();toast(n+' access door'+(n!==1?'s':'')+' on this sheet');};
     }else if(mode==='grille'){
       const ng=estGrilleList(d).length,nt=estTuList(d).length,tu=grilleKind==='tu';
-      if(grilleStep==='size'){
+      if(true){const C=estCnt(estS());
+        hint.innerHTML=`${I.grid||I.ruler}<span>Click each ${tu?'piece of equipment':'grille'} · click one again to remove · <b>${tu?nt:ng}</b> · Esc when done</span>`;
+        vbar.innerHTML=`<div class="estrun">
+          <div class="estkinds" id="eGrKind">${GRILLE_KINDS.map(([k,l])=>`<button type="button" data-gk="${k}" class="${grilleKind===k?'on':''}" style="--kc:${DUCT_KINDS[k].color}">${l}</button>`).join('')}<button type="button" data-gk="tu" class="${tu?'on':''}" style="--kc:#0369a1">Equipment</button></div>
+          <div class="grdef">${tu?`<label>Weight <input class="inp" id="eGrWt" inputmode="numeric" value="${grDef.wt||50}"> lb</label><select class="inp" id="eGrMt">${EST_MOUNTS.map(([k,l])=>`<option value="${k}"${(grDef.mt||'susp')===k?' selected':''}>${l}</option>`).join('')}</select>`
+            :`<select class="inp" id="eGrSt">${C.styles.map(x=>`<option value="${esc(x.k)}"${(grDef.st||C.styles[0].k)===x.k?' selected':''}>${esc(x.label)}</option>`).join('')}</select><select class="inp" id="eGrCe">${EST_CEILS.map(([k,l])=>`<option value="${k}"${(grDef.ce||'drop')===k?' selected':''}>${l}</option>`).join('')}</select><select class="inp" id="eGrAc">${EST_ACCS.map(([k,l])=>`<option value="${k}"${(grDef.ac||'ladder')===k?' selected':''}>${l}</option>`).join('')}</select>`}<span class="grdef-n">for the next ${tu?'one':'grilles'}</span></div>
+          <div class="drawbar"><button class="dt" id="eGrUndo2"${(tu?nt:ng)?'':' disabled style="opacity:.4"'}>${I.undo}</button>
+          <button class="btn primary done" id="eGrDone">${I.check} Done (${ng}${nt?' + '+nt+' equip.':''})</button></div></div>`;
+        vbar.querySelectorAll('#eGrKind [data-gk]').forEach(b=>b.onclick=()=>{grilleKind=b.dataset.gk;refresh();});
+        const sv=()=>{try{localStorage.setItem('ductpro-grdef',JSON.stringify(grDef));}catch(e){}};
+        [['#eGrSt','st'],['#eGrCe','ce'],['#eGrAc','ac'],['#eGrMt','mt']].forEach(([q,k])=>{const el=vbar.querySelector(q);if(el)el.onchange=()=>{grDef[k]=el.value;sv();};});
+        {const w=vbar.querySelector('#eGrWt');if(w)w.onchange=()=>{const x=parseFloat(w.value);grDef.wt=x>0?x:50;w.value=grDef.wt;sv();};}
+        vbar.querySelector('#eGrUndo2').onclick=()=>undoLast();
+        vbar.querySelector('#eGrDone').onclick=()=>grilleFinish();
+      }else if(grilleStep==='size'){
         const pts=grilleTmp.length/2;
         hint.innerHTML=`${I.grid||I.ruler}<span>Tap each corner · <b>${pts}</b> pt${pts!==1?'s':''}${pts>=3?' · first dot closes it':''}</span>`;
         vbar.innerHTML=`<div class="estrun"><div class="drawbar"><button class="dt" id="eGrUndo"${grilleTmp.length?'':' disabled style="opacity:.4"'}>${I.undo}</button>
@@ -8120,7 +8187,7 @@ function viewEstMeasure(app){
       const nv=temp.length/2;
       const curRun=runGroup?estRunMain(estRunsOf(d.id),runGroup):null;
       const lead=curRun?`Adding to <b>${esc(curRun.label||'this run')}</b>`:'Tap along the duct';
-      hint.innerHTML=`${I.pen}<span>${demoMode&&inst&&!curRun?'<b>Demo</b> · ':''}${lead} · <b>Add run</b> keeps the same run, <b>Finish</b> ends it${tieSnap?'':' · <b>placing freely</b>'}${nv?' · '+nv+' pt'+(nv!==1?'s':''):''}${nv>=2&&d.cal?' · <b>'+ft1(estLenFt(temp,d))+' lf</b> so far':''}${straight?' · <b>straight</b>':''}${matchMedia('(pointer:fine)').matches?' <span style="opacity:.7">(Enter · Esc · ⌫ · Shift = straight)</span>':''}</span>`;
+      hint.innerHTML=`${I.pen}<span>${demoMode&&inst&&!curRun?'<b>Demo</b> · ':''}${lead} · start on a run to branch it, in open space for a new run · <b>Finish</b> ends${tieSnap?'':' · <b>placing freely</b>'}${matchMedia('(pointer:fine)').matches?' · hold <b>Ctrl</b> to place anywhere':''}${nv?' · '+nv+' pt'+(nv!==1?'s':''):''}${nv>=2&&d.cal?' · <b>'+ft1(estLenFt(temp,d))+' lf</b> so far':''}${straight?' · <b>straight</b>':''}${matchMedia('(pointer:fine)').matches?' <span style="opacity:.7">(Enter · Esc · ⌫ · Shift = straight)</span>':''}</span>`;
       vbar.innerHTML=`<div class="estrun">${curRun?'':scopeSeg('eScope',demoMode)}<div class="estkinds">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-k="${k}" class="${k===estKind?'on':''}" style="--kc:${DUCT_KINDS[k].color}">${DUCT_KINDS[k].short}</button>`).join('')}</div>
         <div class="drawbar"><button class="dt" id="eUndo" aria-label="Remove last tap"${temp.length?'':' disabled style="opacity:.4"'}>${I.undo}</button>
         <button class="dt${straight?' on':''}" id="eStraight" aria-pressed="${straight?'true':'false'}" aria-label="Snap each tap to straight" title="${straight?'Every tap snaps horizontal, vertical or 45° — tap to place freely':'Tapping freely — tap to snap every point horizontal, vertical or 45° (or hold Shift)'}">${I.rule45}</button>
@@ -8140,7 +8207,7 @@ function viewEstMeasure(app){
   }
   function startCal(){mode='cal';temp=[];refresh();}
   function scaleSheet(){estScaleSheet(d,{onApply:()=>refresh(),onMeasure:()=>startCal()});}
-  function startRun(parent){mode='run';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];snapGen++;tempTie=false;tempTieRun=null;runGroup=parent||null;refresh();}
+  function startRun(parent){runForced=!!parent;mode='run';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];snapGen++;tempTie=false;tempTieRun=null;runGroup=parent||null;refresh();}
   function startFill(){fillChooser();}
   let grilleSaveT=null;
   function saveGrilleSoon(){clearTimeout(grilleSaveT);grilleSaveT=setTimeout(()=>{pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));},600);}
@@ -8148,7 +8215,7 @@ function viewEstMeasure(app){
     // the Grilles button always lands on a grille type, the TU button always on TU boxes
     if(what==='tu')grilleKind='tu';else if(what==='grille'&&grilleKind==='tu')grilleKind='lps';
     grilleSize=(d.grilleLast&&sizes.some(z=>z.id===d.grilleLast))?d.grilleLast:(sizes.length?sizes[sizes.length-1].id:null);
-    grilleStep=(grilleKind==='tu'||sizes.length)?'count':'size';grilleTmp=[];
+    grilleStep='count';grilleTmp=[];
     if(!Array.isArray(d.grilles))d.grilles=[];if(!Array.isArray(d.tus))d.tus=[];refresh();}
   // the corners tapped so far become one saved size, and that size is what gets stamped from then on
   function grilleCloseShape(){
@@ -8175,21 +8242,24 @@ function viewEstMeasure(app){
       if(grilleTmp.length>=6){const [fx,fy]=toPx(grilleTmp[0],grilleTmp[1]);
         if(Math.hypot(fx-px,fy-py)<=Math.max(16,dotR()*3.2)){grilleCloseShape();return;}}   // back on the first dot closes it
       grilleTmp.push(+nx.toFixed(6),+ny.toFixed(6));refresh();return;}
+    const before=grSnap();
     if(grilleKind==='tu'){
       if(!Array.isArray(d.tus))d.tus=[];
       const R=Math.max(14,dotR()*2.4);let hit=-1,best=R;
       d.tus.forEach((o,i)=>{const pt=estPt(o);if(!pt)return;const [x,y]=toPx(pt[0],pt[1]),dd=Math.hypot(x-px,y-py);if(dd<best){best=dd;hit=i;}});
-      if(hit>=0)d.tus.splice(hit,1);else d.tus.push({p:[+nx.toFixed(6),+ny.toFixed(6)]});
-      saveGrilleSoon();refresh();return;}
+      if(hit>=0)d.tus.splice(hit,1);else d.tus.push({p:[+nx.toFixed(6),+ny.toFixed(6)],wt:+grDef.wt>0?+grDef.wt:50,mt:grDef.mt||'susp'});
+      grHist(before);saveGrilleSoon();refresh();return;}
     if(!Array.isArray(d.grilles))d.grilles=[];
-    let hit=-1,best=Infinity;
-    estGrilleList(d).forEach(g=>{const z=estGrilleSize(d,g.s),[x,y]=toPx(g.p[0],g.p[1]);
-      const rN=z?Math.max(z.w||0.02,z.h||0.02)/2:0.012,[x2]=toPx(g.p[0]+rN,g.p[1]);
-      const R=Math.max(14,Math.abs(x2-x)),dd=Math.hypot(x-px,y-py);
-      if(dd<=R&&dd<best){best=dd;hit=g.i;}});
-    if(hit>=0)d.grilles.splice(hit,1);
-    else d.grilles.push({p:[+nx.toFixed(6),+ny.toFixed(6)],k:grilleKind,s:grilleSize||((estGrilleSizes(d)[0]||{}).id||null)});
-    saveGrilleSoon();refresh();}
+    const hit=markerAt(cx,cy,'g');
+    if(hit)d.grilles.splice(hit.i,1);
+    else{const C=estCnt(estS());d.grilles.push({p:[+nx.toFixed(6),+ny.toFixed(6)],k:grilleKind,st:grDef.st||C.styles[0].k,ce:grDef.ce||'drop',ac:grDef.ac||'ladder'});}
+    grHist(before);saveGrilleSoon();refresh();}
+  // the check mark or equipment box under the pointer: {t:'g'|'e', i}
+  function markerAt(cx,cy,only){const {nx,ny}=toNorm(cx,cy),[px,py]=toPx(nx,ny),R=Math.max(13,dotR()*2.4);let hit=null,best=R;
+    if(only!=='e')estGrilleList(d).forEach(g=>{if(hideK.has(g.k))return;const [x,y]=toPx(g.p[0],g.p[1]),dd=Math.hypot(x-px,y-py);if(dd<best){best=dd;hit={t:'g',i:g.i};}});
+    if(only!=='g')estTuList(d).forEach((pt,i)=>{const [x,y]=toPx(pt[0],pt[1]),dd=Math.hypot(x-px,y-py);if(dd<best){best=dd;hit={t:'e',i};}});
+    return hit;}
+  function grHist(before){HIST.u.push({k:'gr',b:before,a:grSnap(),at:now()});HIST.r=[];}
   function doorTap(cx,cy){
     const {nx,ny}=toNorm(cx,cy);if(nx<0||nx>1||ny<0||ny>1){toast('Tap on the drawing');return;}
     const per=estS().lfPerDoor,list=estDoorsOf(d,per);
@@ -8200,9 +8270,31 @@ function viewEstMeasure(app){
       else{d.doorSkip=(d.doorSkip||[]).concat([hit.key]);}
     }else{d.doorAdd=(d.doorAdd||[]).concat([{p:[+nx.toFixed(6),+ny.toFixed(6)]}]);}
     saveGrilleSoon();refresh();}
+  // one check mark or equipment box: its own style / ceiling / access, or weight / mounting
+  function markerSheet(h){const isG=h.t==='g',arr=isG?d.grilles:d.tus,t0=arr&&arr[h.i];if(!t0)return;
+    if(Array.isArray(t0))arr[h.i]={p:[t0[0],t0[1]],k:'lps'};
+    const t=arr[h.i],C=estCnt(estS()),body=document.createElement('div');cntPick=h;renderInk();
+    body.innerHTML=isG?`<div class="field"><label>Grille style</label><select class="inp" id="mkSt">${C.styles.map(x=>`<option value="${esc(x.k)}"${x.k===(t.st||C.styles[0].k)?' selected':''}>${esc(x.label)} · ×${x.f.toFixed(2)}</option>`).join('')}</select></div>
+      <div class="field"><label>Duct type</label><select class="inp" id="mkK">${GRILLE_KINDS.map(([k,l])=>`<option value="${k}"${k===(t.k||'lps')?' selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label>Ceiling</label><select class="inp" id="mkCe">${EST_CEILS.map(([k,l])=>`<option value="${k}"${k===(t.ce||'drop')?' selected':''}>${l} · ×${C.ceil[k].toFixed(2)}</option>`).join('')}</select></div>
+      <div class="field"><label>Access</label><select class="inp" id="mkAc">${EST_ACCS.map(([k,l])=>`<option value="${k}"${k===(t.ac||'ladder')?' selected':''}>${l} · ×${C.acc[k].toFixed(2)}</option>`).join('')}</select></div>`
+      :`<div class="field"><label>What it is (optional)</label><input class="inp" id="mkNm" value="${esc(t.nm||'')}" placeholder="e.g. VAV-3, exhaust fan"></div>
+      <div class="field"><label>Weight (lb)</label><input class="inp" id="mkWt" inputmode="numeric" value="${estEqWt(t)}"></div>
+      <div class="field"><label>Mounting</label><select class="inp" id="mkMt">${EST_MOUNTS.map(([k,l])=>`<option value="${k}"${k===(t.mt||'susp')?' selected':''}>${l} · ×${C.mount[k].toFixed(2)}</option>`).join('')}</select></div>
+      <p class="cl-note" style="font-size:12.5px">Heavier equipment takes longer to hang — the weight bands are in Standards → Cleaning → Grille &amp; equipment time.</p>`;
+    const foot=document.createElement('div');foot.style.cssText='display:flex;gap:8px';foot.innerHTML=`<button class="btn danger" id="mkDel" style="flex:none">${I.trash} Delete</button><button class="btn primary block" id="mkOk">Done</button>`;
+    const ctl=sheetShell({title:isG?'Grille':'Equipment',bodyNode:body,footNode:foot});
+    const save=()=>{const before=grSnap(),c=arr[h.i];if(!c)return;
+      if(isG){c.st=body.querySelector('#mkSt').value;c.k=body.querySelector('#mkK').value;c.ce=body.querySelector('#mkCe').value;c.ac=body.querySelector('#mkAc').value;delete c.s;}
+      else{const w=parseFloat(body.querySelector('#mkWt').value);c.wt=w>0?w:50;c.mt=body.querySelector('#mkMt').value;const nm=body.querySelector('#mkNm').value.trim();if(nm)c.nm=nm;else delete c.nm;}
+      if(JSON.stringify(before)!==JSON.stringify(grSnap())){grHist(before);saveGrilleSoon();}refresh();};
+    body.querySelectorAll('select,input').forEach(el=>el.onchange=save);
+    foot.querySelector('#mkOk').onclick=()=>{save();ctl.close();cntPick=null;refresh();};
+    foot.querySelector('#mkDel').onclick=()=>{const before=grSnap();arr.splice(h.i,1);grHist(before);saveGrilleSoon();ctl.close();cntPick=null;refresh();toast((isG?'Grille':'Equipment')+' removed · Ctrl+Z to undo');};
+    ctl.scrim.addEventListener('click',ev=>{if(ev.target===ctl.scrim){cntPick=null;setTimeout(()=>{if(viewer.isConnected)renderInk();},0);}});}
   function grilleFinish(){clearTimeout(grilleSaveT);pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));
     const ng=estGrilleList(d).length,nt=estTuList(d).length;mode='view';grilleTmp=[];refresh();
-    toast(ng+' grille'+(ng!==1?'s':'')+(nt?' · '+nt+' TU box'+(nt!==1?'es':''):'')+' counted');}
+    toast(ng+' grille'+(ng!==1?'s':'')+(nt?' · '+nt+' equipment':'')+' counted');}
   function fillChooser(){
     const rs=estRunsOf(d.id);const mains=rs.filter(estIsMain);let fk=estKind;
     const body=document.createElement('div');
@@ -8594,19 +8686,20 @@ function viewEstMeasure(app){
     const L=Math.min(dx*ux+dy*uy,lim(px,ux,W),lim(py,uy,H));
     if(!(L>0)||!isFinite(L))return null;
     return [px+L*ux/W,py+L*uy/H];}
-  function addPoint(cx,cy,shift){
+  function addPoint(cx,cy,shift,free){
     let tied=false;
-    if(mode==='run'&&temp.length===0&&tieSnap){const sp=snapPoint(cx,cy);if(sp){cx=sp.x;cy=sp.y;tempTie=true;tempTieRun=sp.runId;tied=true;}}
+    if(free)shift=false;
+    if(mode==='run'&&temp.length===0&&tieSnap&&!free){const sp=snapPoint(cx,cy);if(sp){cx=sp.x;cy=sp.y;tempTie=true;tempTieRun=sp.runId;tied=true;}}
     let {nx,ny}=toNorm(cx,cy);if(nx<0||nx>1||ny<0||ny>1){toast('Tap on the drawing');return;}
     let ruled=false;
-    if((shift||straight)&&temp.length>=2&&(mode==='run'||mode==='cal'||mode==='ruler')){
+    if((shift||straight)&&!free&&temp.length>=2&&(mode==='run'||mode==='cal'||mode==='ruler')){
       const q=estStraighten(temp[temp.length-2],temp[temp.length-1],nx,ny);
       if(q){nx=q[0];ny=q[1];ruled=true;}}
     temp.push(+nx.toFixed(6),+ny.toFixed(6));
     if(mode==='cal'){if(temp.length===4)askLength();else refresh();return;}
     if(mode==='ruler'){refresh();return;}
     const tid=++tapSeq;tempTaps.push(1);tempIds.push(tid);tempRaw.push([+nx.toFixed(6),+ny.toFixed(6)]);refresh();   /* the tap itself, before any snapping */
-    if(mode==='run'&&!tied&&!ruled&&!estOptsFor(d).noSnap){const buf={pts:temp,taps:tempTaps,pieces:tempPieces,arc:tempArc,ids:tempIds};
+    if(mode==='run'&&!tied&&!ruled&&!free&&!estOptsFor(d).noSnap){const buf={pts:temp,taps:tempTaps,pieces:tempPieces,arc:tempArc,ids:tempIds};
       snapChain=snapChain.then(()=>snapRunTap(buf,tid,nx,ny)).catch(()=>{});}}
   // move run tap k onto the centreline of the duct piece under it; an elbow contributes its whole arc
   async function snapRunTap(buf,tid,nx,ny){
@@ -8653,9 +8746,9 @@ function viewEstMeasure(app){
     // which run this piece belongs to is decided now, at the tap — Finish right after must not split it off
     const id=uid();let groupId,role,label='';
     if(myTie&&myTieRun){groupId=myTieRun;role='branch';}        // tapped onto an existing run -> branch of it
-    else if(runGroup){groupId=runGroup;role='branch';}               // same measuring session -> branch of the current run
+    else if(runGroup&&runForced){groupId=runGroup;role='branch';}    // 'Add a branch' from a run's editor
     else{groupId=id;role='main';}                                    // first piece -> the main run
-    if(!runGroup)runGroup=groupId;                                    // lock this session to one run until Finish
+    runGroup=runForced?runGroup:null;                                 // the next piece decides for itself: on a run = branch, in space = new run
     temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];tempTie=false;tempTieRun=null;   // new taps start the next piece right away
     if(exit)mode='view';refresh();
     await snapChain;                                  // let this run's own snaps finish (they edit buf)
@@ -8686,12 +8779,13 @@ function viewEstMeasure(app){
     if(!acc.length)return null;let x0=2,y0=2,x1=-1,y1=-1;
     acc.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
     return [x0,y0,x1,y1];}
-  function focusRun(id){const r=S.estruns.find(x=>x.id===id);if(!r)return;const bb=runBBox(r);
+  function focusRun(id,whole){const r=S.estruns.find(x=>x.id===id);if(!r)return;let bb=runBBox(r);
+    if(whole){const gid=estGroupOf(r);estRunsOf(d.id).filter(x=>estGroupOf(x)===gid).forEach(x=>{const b=runBBox(x);if(!b)return;bb=bb?[Math.min(bb[0],b[0]),Math.min(bb[1],b[1]),Math.max(bb[2],b[2]),Math.max(bb[3],b[3])]:b;});}
     if(bb){const vw=viewer.clientWidth||baseW,vh=viewer.clientHeight||baseH;
       const w=Math.max(bb[2]-bb[0],0.015)*1.5,ht=Math.max(bb[3]-bb[1],0.015)*1.5;   // half a run's size again, so it sits in context
       scale=Math.max(0.2,Math.min(8,Math.min(vw/(w*baseW),vh/(ht*baseH))));
       tx=vw/2-(bb[0]+bb[2])/2*baseW*scale;ty=vh/2-(bb[1]+bb[3])/2*baseH*scale;apply();}
-    hlRun=id;clearTimeout(hlT);hlT=setTimeout(()=>{hlRun=null;if(viewer.isConnected)renderInk();},2400);renderInk();}
+    hlRun=whole?(estRunMain(estRunsOf(d.id),estGroupOf(r))||r).id:id;clearTimeout(hlT);hlT=setTimeout(()=>{hlRun=null;if(viewer.isConnected)renderInk();},2400);renderInk();}
   function runSheet(id){
     const r=S.estruns.find(x=>x.id===id);if(!r)return;
     const body=document.createElement('div');
@@ -8741,8 +8835,16 @@ function viewEstMeasure(app){
       {const all=body.querySelector('#rDelAll');if(all)all.onclick=async()=>{if(!await confirmDialog({title:'Delete whole run?',message:'“'+glabel+'” and all its branches and fills ('+members.length+' part'+(members.length!==1?'s':'')+') will be removed.',confirmText:'Delete all'}))return;
         const ids=members.map(m=>m.id);histDel(S.estruns.filter(x=>ids.indexOf(x.id)>=0));dropRuns(ids);ctl.close();refresh();toast('Run deleted · Ctrl+Z to undo');};}
     };
-    const ctl=sheetShell({title:'Measured run',bodyNode:body});draw();
+    const ctl=sheetShell({title:'Measured run',bodyNode:body});draw();runSheetCtl={id,ctl};
+    {const ft=document.createElement('p');ft.className='cl-note';ft.style.cssText='margin:14px 0 0;font-size:12.5px';ft.innerHTML='<b>F</b> fill the edit area · <b>E</b> erase it (paint bucket)';body.after(ft);}
+    ctl.scrim.addEventListener('transitionend',()=>{if(!ctl.scrim.classList.contains('open')&&runSheetCtl&&runSheetCtl.ctl===ctl)runSheetCtl=null;});
   }
+  let runSheetCtl=null;
+  // F / E with a run picked (or its editor open): straight into editing its area, paint bucket first
+  function keyEdit(k){const id=(runSheetCtl&&document.querySelector('.scrim.open')&&runSheetCtl.id)||selId;if(!id||mode!=='view')return false;
+    const r=S.estruns.find(x=>x.id===id);if(!r||r.widthMode==='manual'||r.widthMode==='line')return false;
+    if(runSheetCtl&&document.querySelector('.scrim.open')){try{runSheetCtl.ctl.close();}catch(e){}}runSheetCtl=null;
+    startFillEdit(id);editFill=true;editTool=k==='e'?'erase':'add';brushHide();renderBar();toast(k==='e'?'Erase · click inside the area':'Fill · click inside the area');return true;}
   function recalibrateNote(){ // when scale changes, auto widths (widthFrac) stay valid; nothing to recompute
   }
   app.querySelector('#back').onclick=()=>{EVW=null;window.removeEventListener('keydown',onKey);back();};
@@ -8795,6 +8897,7 @@ function viewEstMeasure(app){
     // undo whichever happened last: a deletion from the run sheet, or the newest run added
     if(top&&(!last||top.at>=(+last.createdAt||0))){HIST.u.pop();HIST.r.push(top);
       if(top.k==='edit'){putRuns(top.before);refresh();toast('Undid the type change');return;}
+      if(top.k==='gr'){setGr(top.b);cntPick=null;refresh();toast('Undid the count');return;}
       if(top.k==='add'){dropRuns(top.runs.map(r=>r.id));if(top.gr)setGr(top.gr.b);selNone();refresh();toast('Undid the paste');return;}
       putBack(top.runs);refresh();
       toast('Restored '+(top.runs.length>1?top.runs.length+' parts':(top.runs[0].widthMode==='fill'?'fill':'run')));return;}
@@ -8807,6 +8910,7 @@ function viewEstMeasure(app){
     if(!PRO()){runSheet(id);return;}
     if(add&&selId){const cur=[selId,...selX];if(cur.indexOf(id)>=0){if(id===selId){selId=[...selX][0]||null;selX.delete(selId);}else selX.delete(id);}else selX.add(id);}
     else{selX.clear();selId=id;}refresh();
+    if(!add)setTimeout(()=>{if(viewer.isConnected&&selId===id&&!document.querySelector('.scrim.open'))runSheet(id);},0);
     const tr=app.querySelector(`#tkMarks [data-mr="${id}"]`)||(()=>{const r=S.estruns.find(x=>x.id===id);return r?app.querySelector(`#tkMarks [data-mr="${(estRunMain(estRunsOf(d.id),estGroupOf(r))||r).id}"]`):null;})();
     if(tr)tr.scrollIntoView({block:'nearest'});}
   // what a pick covers: a fill or branch on its own; a run's main line brings its whole run
@@ -8855,8 +8959,10 @@ function viewEstMeasure(app){
   function delPicked(){const ps=selAll();if(!ps.length)return;histDel(ps);dropRuns(ps.map(x=>x.id));selNone();refresh();
     toast(ps.length+' markup'+(ps.length!==1?'s':'')+' deleted · Ctrl+Z to undo');}
   function redoLast(){
-    if(mode!=='view'){toast('Finish or cancel first');return;}
+    const nx0=HIST.r[HIST.r.length-1];
+    if(mode!=='view'&&!(nx0&&nx0.k==='gr'&&mode==='grille')){toast('Finish or cancel first');return;}
     const t=HIST.r.pop();if(!t){toast('Nothing to redo');return;}
+    if(t.k==='gr'){setGr(t.a);HIST.u.push(Object.assign({},t,{at:now()}));refresh();toast('Redone');return;}
     if(t.k==='del'){dropRuns(t.runs.map(r=>r.id));HIST.u.push({k:'del',runs:t.runs,at:now()});toast('Deleted again');}
     else if(t.k==='edit'){putRuns(t.after);HIST.u.push(Object.assign({},t,{at:now()}));toast('Redone');}
     else{putBack(t.runs);if(t.gr)setGr(t.gr.a);HIST.u.push(Object.assign({},t,{at:now()+t.runs.length}));toast('Put back '+(t.runs.length>1?t.runs.length+' markups':(t.runs[0].widthMode==='fill'?'fill':'run')));}
@@ -8866,7 +8972,7 @@ function viewEstMeasure(app){
     const L=estDrawsOf(d.estId),n=L.filter(x=>x.done).length;refresh();
     toast((d.done==='done'?'Sheet marked done':d.done==='none'?'Marked: no duct on this sheet':'Sheet unmarked')+' · '+n+' of '+L.length+' sheets checked');}
   function repSheet(){const body=document.createElement('div');let n=estRep(d);
-    body.innerHTML=`<p class="cl-note" style="margin:0 0 14px">When one drawing stands for several identical floors or units, count it that many times. Length, square feet, branches, doors, grilles, TU boxes — and so the hours and material — all follow. The markups stay drawn once.</p>
+    body.innerHTML=`<p class="cl-note" style="margin:0 0 14px">When one drawing stands for several identical floors or units, count it that many times. Length, square feet, branches, doors, grilles, equipment — and so the hours and material — all follow. The markups stay drawn once.</p>
       <div style="display:flex;align-items:center;gap:12px;justify-content:center;margin:6px 0 4px"><button type="button" class="btn" id="rpM" style="width:54px">−</button><input class="inp" id="rpN" type="number" min="1" max="99" value="${n}" style="width:90px;text-align:center;font-size:22px;font-weight:700"><button type="button" class="btn" id="rpP" style="width:54px">+</button></div>
       <p class="cl-note" style="text-align:center;margin:8px 0 0">× copies of this sheet</p>`;
     const foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Save';
@@ -8881,16 +8987,19 @@ function viewEstMeasure(app){
   function keysSheet(){const kinds=Object.keys(DUCT_KINDS);
     const sec=(t,rows)=>`<div class="ks-h">${t}</div>`+rows.map(([k,v])=>`<div class="ks-r"><span>${k.split(' ').map(x=>x==='/'||x==='or'?`<i>${x}</i>`:`<kbd>${x}</kbd>`).join('')}</span><span>${v}</span></div>`).join('');
     const body=document.createElement('div');body.className='keys-sheet';
-    body.innerHTML=sec('Tools',[['V','Select / pan'],['M','Measure — check a length, nothing saved'],['K','Set or change the scale'],['R','Run'],['F','Fill'],['G','Grilles'],['T','TU boxes']].concat(inst?[]:[['D','Access doors']]))
+    body.innerHTML=sec('Tools',[['V','Select / pan'],['M','Measure — check a length, nothing saved'],['K','Set or change the scale'],['R','Run'],['F','Fill'],['G','Grilles'],['T','Equipment']].concat(inst?[]:[['D','Access doors']]))
       +sec('Duct type',kinds.map((k,i)=>[String(i+1),DUCT_KINDS[k].label]))
-      +sec('While measuring',[['Enter','Add the run / done'],['Esc','Finish / cancel'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)']])
-      +sec('Picked markup',[['Click','Pick it (on the plan or in the list)'],['Shift / Ctrl click','Add or drop more picks'],['Ctrl A','Pick every run on the sheet'],['Double-click','Properties'],['Delete','Delete it'],['Shift 1–4','Change its duct type'],['Ctrl C','Copy it'],['Ctrl Shift C','Copy the whole sheet, counts too'],['Ctrl V','Paste in place — on this or another sheet'],['Esc','Let go']])
+      +sec('While measuring',[['Enter','Add the run / done'],['Esc','Finish / cancel'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)'],['Ctrl','Hold to place anywhere — no straight or run snapping']])
+      +sec('Picked markup',[['Click','Pick it and open its properties (on the plan or in the list)'],['Shift / Ctrl click','Add or drop more picks'],['Ctrl A','Pick every run on the sheet'],['F / E','Fill / erase its area (paint bucket)'],['Delete','Delete it'],['Shift 1–4','Change its duct type'],['Ctrl C','Copy it'],['Ctrl Shift C','Copy the whole sheet, counts too'],['Ctrl V','Paste in place — on this or another sheet'],['Esc','Let go']])
       +sec('Edit',[['Ctrl Z','Undo — deletes, pastes and type changes too'],['Ctrl Shift Z or Ctrl Y','Redo']])
       +sec('View',[['+ / −','Zoom in / out'],['0','Fit the sheet'],['PgUp / PgDn','Previous / next sheet'],['N','Next sheet not yet checked'],['Wheel','Zoom at the pointer'],['Middle-drag','Pan, in any tool'],['?','This list']]);
     sheetShell({title:'Keyboard shortcuts',bodyNode:body});}
   const onKey=e=>{if(S.route[S.route.length-1]!=='estmeasure'){window.removeEventListener('keydown',onKey);return;}
     if((e.ctrlKey||e.metaKey)&&((e.key==='z'||e.key==='Z')&&e.shiftKey||e.key==='y'||e.key==='Y')){if(mode==='filledit')return;e.preventDefault();redoLast();return;}
     if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoLast();return;}
+    {const tg1=e.target,ty1=tg1&&(tg1.tagName==='INPUT'||tg1.tagName==='TEXTAREA'||tg1.tagName==='SELECT'||tg1.isContentEditable);
+     if(!ty1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='f'||e.key==='F'||e.key==='e'||e.key==='E')&&(!document.querySelector('.scrim.open')||runSheetCtl)&&keyEdit(e.key.toLowerCase())){e.preventDefault();return;}
+     if(!ty1&&(e.key==='Delete')&&runSheetCtl&&document.querySelector('.scrim.open')&&mode==='view'){const c=runSheetCtl.ctl;runSheetCtl=null;try{c.close();}catch(x){}document.querySelectorAll('.scrim.open').forEach(x=>x.classList.remove('open'));}}
     {const tg0=e.target,typ0=tg0&&(tg0.tagName==='INPUT'||tg0.tagName==='TEXTAREA'||tg0.isContentEditable);
      if(!typ0&&PRO()&&(e.ctrlKey||e.metaKey)&&!document.querySelector('.scrim.open')){
       if(e.key==='c'||e.key==='C'){if(window.getSelection&&String(window.getSelection()))return;e.preventDefault();copySel(e.shiftKey);return;}
@@ -8918,13 +9027,14 @@ function viewEstMeasure(app){
         const L=estDrawsOf(d.estId),i=L.findIndex(x=>x.id===d.id),j=i+(e.key==='PageDown'?1:-1);
         if(j<0||j>=L.length){toast(j<0?'First sheet':'Last sheet');return;}
         EVW=null;window.removeEventListener('keydown',onKey);go('estmeasure',{estDrawId:L[j].id,replace:true});return;}}
-    if(e.key==='Enter')press('#eDone','#efDone','#eFillDone');
-    else if(e.key==='Escape')press('#eFinish','#efCancel','#eCancel');
+    if(e.key==='Enter')press('#eDone','#efDone','#eFillDone','#eGrDone','#eDrDone');
+    else if(e.key==='Escape')press('#eFinish','#efCancel','#eCancel','#eGrDone','#eDrDone');
     else if(e.key==='Backspace'||e.key==='Delete'){if(mode==='filledit'){e.preventDefault();undoLast();}
       else if(mode==='view'&&PRO()){if(selX.size){e.preventDefault();delPicked();}else{const sel=selId||((app.querySelector('#tkMarks .tk-mr.sel')||{}).dataset||{}).mr;if(sel){e.preventDefault();delMarkup(sel);}}}
       else press('#eUndo','#eFillUndo');}};
   if(window.__estKey)window.removeEventListener('keydown',window.__estKey);window.__estKey=onKey;   // one listener, however often this screen redraws
   window.addEventListener('keydown',onKey);
+  app.classList.toggle('tk-notips',!tkTips());
 
   // ---- pan / zoom / tap ----
   const ptrs=new Map();let panStart=null,pinch=null,moved=0,downXY=null;
@@ -8956,9 +9066,8 @@ function viewEstMeasure(app){
     else if(panStart&&ptrs.size===1){tx=panStart.tx+(ev.clientX-panStart.x);ty=panStart.ty+(ev.clientY-panStart.y);
       moved=Math.max(moved,Math.hypot(ev.clientX-downXY.x,ev.clientY-downXY.y));apply();}});
   function up(ev){if(mode==='filledit'){editStrokeEnd();return;}if(!ptrs.has(ev.pointerId))return;const was1=ptrs.size===1;ptrs.delete(ev.pointerId);
-    if(ptrs.size<2)pinch=null;if(ptrs.size===0){if(was1&&moved<6){if(mode==='grille')grilleTap(ev.clientX,ev.clientY);else if(mode==='doors')doorTap(ev.clientX,ev.clientY);else if(mode==='fill'){if(fillStep==='trace')fillAddPoint(ev.clientX,ev.clientY);else doFill(ev.clientX,ev.clientY);}else if(mode!=='view')addPoint(ev.clientX,ev.clientY,ev.shiftKey);else{const id=runAt(ev.clientX,ev.clientY);if(id)pickRun(id,ev.shiftKey||ev.ctrlKey||ev.metaKey);else if(selId&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){selNone();refresh();}}}panStart=null;}}
+    if(ptrs.size<2)pinch=null;if(ptrs.size===0){if(was1&&moved<6){if(mode==='grille')grilleTap(ev.clientX,ev.clientY);else if(mode==='doors')doorTap(ev.clientX,ev.clientY);else if(mode==='fill'){if(fillStep==='trace')fillAddPoint(ev.clientX,ev.clientY);else doFill(ev.clientX,ev.clientY);}else if(mode!=='view')addPoint(ev.clientX,ev.clientY,ev.shiftKey,ev.ctrlKey||ev.metaKey);else{const mh=markerAt(ev.clientX,ev.clientY);if(mh&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){markerSheet(mh);panStart=null;return;}const id=runAt(ev.clientX,ev.clientY);if(id)pickRun(id,ev.shiftKey||ev.ctrlKey||ev.metaKey);else if(selId&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){selNone();refresh();}}}panStart=null;}}
   viewer.addEventListener('pointerup',up);viewer.addEventListener('pointercancel',up);
-  viewer.addEventListener('dblclick',ev=>{if(mode!=='view'||!PRO())return;const id=runAt(ev.clientX,ev.clientY)||(ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-run'));if(id){ev.preventDefault();runSheet(id);}});
   viewer.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse')tkLive(ev);});
   viewer.addEventListener('pointerleave',()=>tkLive(null));
   viewer.addEventListener('pointerleave',()=>{if(!editPainting)brushHide();});
