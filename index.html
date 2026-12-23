@@ -1310,7 +1310,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612231758';
+const BUILD='202612231956';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3826,9 +3826,14 @@ const EST_WT_SH={rect:{surf:3.0,lb1:1.1834,conn:1.1268,hpl:0.05446,dpl:1.5685,sp
 const EST_WT_SHK=[['rect','Rectangular'],['round','Round'],['mix','Not marked']];
 const EST_WT_F=['surf','lb1','conn','hpl','dpl','spl'];
 const EST_WT_START={on:true,seam:1,dhpl:0.0225,fpl:7.10,kH:1,kM:1,kS:1};
+/* Single-line (lf only) jobs have no widths, so weight and material use an average duct width per shape.
+   Prov St Vincent shop report, duct only: rect 795.5 lb on 155 lf, round 1,406.9 lb on 495 lf; lb back to plan
+   width through the same surf × lb1 figures: rect 17.3″, round 9.5″, both 11.1″. */
+const EST_AVGW={rect:17.3,round:9.5,mix:11.1};
 const EST_WT_V=3;   // weight standards saved before round / rectangular were split are not used
 function estWtStd(w){w=(w&&typeof w==='object')?w:{};const old=w.v!==EST_WT_V;const n=(x,f,mx)=>(!old&&typeof x==='number'&&isFinite(x)&&x>0&&x<mx)?x:f,B=EST_WT_START;
   const o={v:EST_WT_V,on:typeof w.on==='boolean'?w.on:B.on,seam:n(w.seam,B.seam,5),dhpl:n(w.dhpl,B.dhpl,2),fpl:n(w.fpl,B.fpl,100),kH:n(w.kH,1,10),kM:n(w.kM,1,10),kS:n(w.kS,1,10)};
+  const aw=(w.aw&&typeof w.aw==='object')?w.aw:{};o.aw={};EST_WT_SHK.forEach(([k])=>{const x=+aw[k];o.aw[k]=x>0&&x<200?x:EST_AVGW[k];});
   EST_WT_SHK.forEach(([k])=>{const src=(w[k]&&typeof w[k]==='object')?w[k]:{};o[k]={};EST_WT_F.forEach(f=>{o[k][f]=n(src[f],EST_WT_SH[k][f],f==='dpl'?100:10);});});
   return o;}
 const estShapeOf=r=>r&&(r.shape==='round'||r.shape==='rect')?r.shape:'mix';
@@ -3840,7 +3845,7 @@ function estSizesOf(e){return estTickMemo('sz:'+e.id+':'+(estIsInstall(e)?'i':'c
 function estSizesOf0(e){const by={},inst=estIsInstall(e);
   estDrawsOf(e.id).forEach(d=>{const rs=estRunsVis(e,d),groups=[];rs.forEach(r=>{const g=estGroupOf(r);if(groups.indexOf(g)<0)groups.push(g);});
     groups.forEach(g=>{const mem=rs.filter(r=>estGroupOf(r)===g),main=estRunMain(rs,g)||mem[0],dm=inst&&!!main.demo;
-      estGroupParts(d,mem).forEach(p=>{if(p.win>0&&(p.lf>0||p.sf>0)){const sh=p.sh||'mix',k=(p.kind||'mps')+'|'+p.win+'|'+sh+(dm?'|d':''),o=by[k]||(by[k]={k:p.kind||'mps',win:p.win,lf:0,sf:0,demo:dm,sh});o.lf+=p.lf;o.sf+=p.sf;}});});});
+      estGroupParts(d,mem).forEach(p=>{if(p.win>0&&(p.lf>0||p.sf>0)){const sh=p.sh||'mix',k=(p.kind||'mps')+'|'+p.win+'|'+sh+(dm?'|d':'')+(p.avg?'|a':''),o=by[k]||(by[k]={k:p.kind||'mps',win:p.win,lf:0,sf:0,demo:dm,sh,avg:!!p.avg});o.lf+=p.lf;o.sf+=p.sf;}});});});
   return Object.values(by);}
 // pounds, field hours, shop hours and dollars of duct, each piece with its own shape's figures. kW scales the weight (calibration).
 function estWeightOf(e,M,kW,sizes){const W=M.wt,kw=kW>0?kW:W.seam,B={};let lb=0,lbC=0,dlb=0,dlbC=0,plan=0,dplan=0,h=0,usd=0,shop=0;
@@ -3854,7 +3859,7 @@ function estWeightOf(e,M,kW,sizes){const W=M.wt,kw=kW>0?kW:W.seam,B={};let lb=0,
    dollars, weight (from the shop's weight). Demo hours per lb come straight from demo actuals. A blank actual is
    never used, and nothing of the starting figures is blended in. */
 let estWtMemo=null;
-function estWtCal(){const js=(S.estimates||[]).filter(x=>x.tuneUse&&x.actual&&['install','demo','mat','lb','fab'].some(k=>+x.actual[k]>0)&&estHasTrade(x,'install')).map(x=>estAs(x,'install'));
+function estWtCal(){const js=(S.estimates||[]).filter(x=>x.tuneUse&&!x.lfOnly&&x.actual&&['install','demo','mat','lb','fab'].some(k=>+x.actual[k]>0)&&estHasTrade(x,'install')).map(x=>estAs(x,'install'));
   if(!js.length)return null;
   const sig=js.map(x=>x.id+JSON.stringify(x.actual)+JSON.stringify(x.inst||{})).join('|')+'#'+(S.estruns||[]).map(r=>r.shape||'').join('')+(S.estruns||[]).length+'#'+JSON.stringify((estSettings().inst||{}).mat||{});
   if(estWtMemo&&estWtMemo.sig===sig&&estTick.has('wtcal'))return estWtMemo.v;estTickMemo('wtcal',()=>1);
@@ -3947,12 +3952,16 @@ function estInstall(e){const P=estInstParts(e),lfOnly=!!e.lfOnly;
   const Hd=estCatHours(e,'install'),Hm=estCatHours(e,'demo'),Hf=estCatHours(e,'fab');
   let duct=pick(Hd),demo=pick(Hm),fab=pick(Hf);   // shop fab is shown on its own: never in the install total
   const W=estWtRates(e,P.T);let wt=null;
-  if(W.on){const M=Object.assign({},P.T.mat,{wt:W});wt=estWeightOf(e,M,W.seam);duct=wt.h*W.kH;demo=wt.dlbC>0?wt.dlbC*W.dhpl:0;fab=wt.shop*W.kS;}
+  let byLf=false;
+  if(W.on){const M=Object.assign({},P.T.mat,{wt:W});wt=estWeightOf(e,M,W.seam);
+    // single-line job: the sizes are averages, so field hours come from the lf rates; weight still gives shop hours, lb and $
+    if(lfOnly&&Hd.lf!=null){byLf=true;duct=Hd.lf;demo=wt.dlbC>0?(Hm.lf!=null?Hm.lf:wt.dlbC*W.dhpl):0;}
+    else{duct=wt.h*W.kH;demo=wt.dlbC>0?wt.dlbC*W.dhpl:0;}fab=wt.shop*W.kS;}
   const fieldBase=(duct||0)+(demo||0)+P.equip+P.zoneHrs,field=fieldBase*P.cf,condAdd=field-fieldBase;
   const X=P.contEx,contBase=P.cf*((X.duct?0:duct||0)+(X.demo?0:demo||0)+(X.equip?0:P.equip)+(X.zones?0:P.zoneHrs))+(X.allow?0:P.allow);
   const sub=field+P.allow,cont=contBase*P.pct/100,total=sub+cont,days=P.crew>0?total/(P.crew*P.T.dayHr):null;
   const demoAll=(demo||0)*P.cf*(1+(X.demo?0:P.pct/100));
-  return Object.assign(P,{Hd,Hm,Hf,duct,demo,fab,fieldBase,field,condAdd,sub,contBase,cont,total,days,W,wt,demoAll,instAll:total-demoAll});}
+  return Object.assign(P,{Hd,Hm,Hf,duct,demo,fab,fieldBase,field,condAdd,sub,contBase,cont,total,days,W,wt,byLf,demoAll,instAll:total-demoAll});}
 // the duct-cleaning figure a cleaning job is built on: the one number when it is shown, else lf, else sf
 function estCleanPick(e,H){if(!H)return null;const s=estLockS(e),sh=s.show||{};if(e.lfOnly)return H.lf;
   if(s.oneNumber&&sh.cleanLf!==false&&sh.cleanSf!==false&&H.one!=null)return H.one;
@@ -4459,6 +4468,9 @@ function estStandardsSheet(tab0,job){
     <div class="facgrid" style="grid-template-columns:repeat(2,1fr)">
       <div class="field"><label>Flex material $ per ft · shop</label><input class="inp" id="w_fpl" inputmode="decimal" value="${+(+W0.fpl).toFixed(2)}"></div>
       <div class="field"><label>Weight adjustment × · from shop weights</label><input class="inp" id="w_seam" inputmode="decimal" value="${+(+W0.seam).toFixed(4)}"></div></div>
+    <div class="cl-subhead" style="margin:12px 0 4px">Single-line jobs: average duct size</div>
+    <p class="cl-note" style="font-size:12.5px">A linear-feet-only takeoff has no widths, so weight, material $ and shop hours use this average width for each shape. Field hours on those jobs come from the lf rates. Starting figures are from your Prov St Vincent shop report (duct weight ÷ lf).</p>
+    <div class="facgrid" style="grid-template-columns:repeat(3,1fr)">${EST_WT_SHK.map(([k,l])=>`<div class="field"><label>${l} · inches</label><input class="inp" id="w_aw_${k}" inputmode="decimal" value="${+(+((W0.aw||EST_AVGW)[k])).toFixed(1)}"></div>`).join('')}</div>
     <p class="cl-note" style="font-size:12.5px">Hours per lb cover duct and hangers in the field (purchased round fittings included). Flex and air devices are their own lines under Equipment: 0.0833 h per ft of flex and 0.60 h per grille, from the same reports. Shop fab is figured by weight too and shown on its own line, never added into the install total. $ per lb covers duct and hangers.</p>
     <div class="cl-subhead" style="margin-top:18px">Sheets (used for the shop cut list, and for pricing when By sheets is picked)</div>`;
   const matHtml=wtHtml+`<p class="cl-note">Install estimates price the <b>new duct's sheet metal</b> from the takeoff. Each duct size is a top and a bottom panel (width + seam) cut from 5′ × 10′ sheets; the panels are nested so offcuts get used, and the sheets are priced by gauge. Demo isn't priced, and nothing else is — labor stays in hours.</p>
@@ -4529,7 +4541,7 @@ function estStandardsSheet(tab0,job){
     const allowList=[...body.querySelectorAll(`.alw-list[data-pk="${pk}"] .an`)].map(i=>i.value.trim()).filter(Boolean);
     const mat=pk==='install'?{gauges:T.mat.gauges.map((g,i)=>({max:g.max?numOr('#m_gmax_'+i,g.max):0,price:numOr('#m_gpr_'+i,g.price)})),seam:Math.min(12,numOr('#m_seam',T.mat.seam)),
       depth:Math.min(120,numOr('#m_depth',0)),extra:Math.min(100,numOr('#m_extra',T.mat.extra)),tax:Math.min(50,numOr('#m_tax',T.mat.tax)),
-      wt:Object.assign({on:!!(body.querySelector('#wtOn [data-wt="1"].on')),dhpl:numOr('#w_dhpl',T.mat.wt.dhpl),fpl:numOr('#w_fpl',T.mat.wt.fpl),seam:numOr('#w_seam',T.mat.wt.seam),kH:T.mat.wt.kH,kM:T.mat.wt.kM,kS:T.mat.wt.kS,v:EST_WT_V},
+      wt:Object.assign({on:!!(body.querySelector('#wtOn [data-wt="1"].on')),dhpl:numOr('#w_dhpl',T.mat.wt.dhpl),fpl:numOr('#w_fpl',T.mat.wt.fpl),seam:numOr('#w_seam',T.mat.wt.seam),kH:T.mat.wt.kH,kM:T.mat.wt.kM,kS:T.mat.wt.kS,v:EST_WT_V,aw:Object.fromEntries(EST_WT_SHK.map(([k])=>[k,numOr('#w_aw_'+k,(T.mat.wt.aw||EST_AVGW)[k])]))},
         Object.fromEntries(EST_WT_SHK.map(([k])=>[k,Object.fromEntries(EST_WT_F.map(f=>[f,numOr('#w_'+k+'_'+f,T.mat.wt[k][f])]))])))}:undefined;
     return {...(mat?{mat}:{}),equip:LIB[pk].map(q=>({id:q.id,name:q.name,group:q.group,hr:q.hr})),zoneHr:numOr('#'+pre+'Zone',T.zoneHr),
       heightF:EST_HEIGHTS.map((_,i)=>numOr('#'+pre+'H'+i,T.heightF[i])||T.heightF[i]),condF,conds,allowList,
@@ -6109,7 +6121,11 @@ function estGroupsOf(d){const rs=estRunsOf(d.id),g={},order=[];rs.forEach(r=>{co
 /* A typical sheet — floors 2–5 drawn once — counts N times: everything it holds (length, area,
    branches, doors, grilles, TU boxes, and so the hours and material) is multiplied. 1 = an ordinary sheet. */
 const estRep=d=>{const n=Math.round(+(d&&d.rep)||1);return n>=2&&n<=99?n:1;};
-function estGroupParts(d,members){const parts=[];members.forEach(r=>estRunParts(r,d).forEach(p=>parts.push({kind:r.kind||'mps',lf:p.lf,sf:p.sf,win:p.win,sh:estShapeOf(r)})));
+function estAvgW(estId){return estTickMemo('aw:'+estId,()=>{const e=estFind(estId);if(!e||!e.lfOnly)return null;try{return estInstStdFor(estAs(e,'install')).mat.wt.aw;}catch(x){return EST_AVGW;}});}
+function estGroupParts(d,members){const parts=[],aw=d&&estAvgW(d.estId);
+  members.forEach(r=>{const av=aw&&estRunTr(r)==='install';estRunParts(r,d).forEach(p=>{const sh=estShapeOf(r);
+    if(av&&!(p.win>0)&&p.lf>0)parts.push({kind:r.kind||'mps',lf:p.lf,sf:0,win:aw[sh]||EST_AVGW[sh],sh,avg:true});
+    else parts.push({kind:r.kind||'mps',lf:p.lf,sf:p.sf,win:p.win,sh});});});
   const P=parts.reduce((s,p)=>s+p.sf,0),U=estUnionAreaFt(d,members);if(P>U&&P>0){const k=U/P;parts.forEach(p=>p.sf*=k);}
   const n=estRep(d);if(n>1)parts.forEach(p=>{p.lf*=n;p.sf*=n;});return parts;}
 // total sq ft of a drawing = the sum of its run groups' union areas. Different runs are different ducts, so they add up
@@ -6953,7 +6969,10 @@ function estInstallHtml(e){
   let rows='';
   const W=R.W,wt=R.wt,f0=x=>Math.round(x).toLocaleString(),nk={kH:'H',dhpl:'D',kS:'S'},calN=k=>W.cal&&W.cal[k]>0?` · ${k[0]==='k'?'×'+(+W.cal[k].toFixed(3))+' ':''}calibrated from ${W.cal['n'+nk[k]]} job${W.cal['n'+nk[k]]>1?'s':''}`:'';
   const shLine=(f,u)=>wt.shapes.map(b=>`${{rect:'rect',round:'round',mix:'<b>not marked</b>'}[b.sh]} ${f0(b.lbC)} lb × ${+(+b.F[f]).toFixed(5)}${u}`).join(' · ');
-  if(wt){const b=estBdHrs(R,'duct',R.duct||0,true);rows+=estBdRow('New duct',[qty(R.Hd,true),R.Hd.L>0?shLine('hpl',' h/lb')+calN('kH'):'',b.note].filter(Boolean).join('<br>'),b.val);
+  const avgNote=e.lfOnly&&wt?(()=>{const aw=W.aw||EST_AVGW,used=wt.shapes.map(b=>b.sh);return `Single-line job: weight and material use an average size — ${(used.length?used:['mix']).map(k=>({rect:'rect',round:'round',mix:'not marked'}[k])+' '+(+(+aw[k]).toFixed(1))+'″').join(' · ')} <button type="button" class="linkbtn ib-set" data-std="mat">change</button>`;})():'';
+  if(R.byLf){const b=estBdHrs(R,'duct',R.duct||0,true);rows+=estBdRow('New duct',[qty(R.Hd,true),'by lf rate — single-line job',avgNote,b.note].filter(Boolean).join('<br>'),b.val);
+    if(wt.dlb>0||R.Hm.L>0){const b2=estBdHrs(R,'demo',R.demo||0,true);rows+=estBdRow('Demo',[qty(R.Hm,false),R.Hm.lf!=null?'by lf rate':`${f0(wt.dlbC)} lb × ${+(+W.dhpl).toFixed(4)} h/lb`,b2.note].filter(Boolean).join('<br>'),b2.val);}}
+  else if(wt){const b=estBdHrs(R,'duct',R.duct||0,true);rows+=estBdRow('New duct',[qty(R.Hd,true),R.Hd.L>0?shLine('hpl',' h/lb')+calN('kH'):'',avgNote,b.note].filter(Boolean).join('<br>'),b.val);
     if(wt.dlb>0||R.Hm.L>0){const b2=estBdHrs(R,'demo',R.demo||0,true);rows+=estBdRow('Demo',[qty(R.Hm,false),`${f0(wt.dlbC)} lb × ${+(+W.dhpl).toFixed(4)} h/lb${calN('dhpl')}`,b2.note].filter(Boolean).join('<br>'),b2.val);}}
   else{{const b=estBdHrs(R,'duct',noRate(R.Hd)?0:(R.duct||0),true);rows+=estBdRow('New duct',[qty(R.Hd,true),both(R.Hd),b.note].filter(Boolean).join('<br>'),noRate(R.Hd)?(R.Hd.L>0?rateLink('install'):'—'):b.val);}
     if(R.Hm.L>0||(R.demo||0)>0){const b=estBdHrs(R,'demo',noRate(R.Hm)?0:(R.demo||0),true);rows+=estBdRow('Demo',[qty(R.Hm,false),both(R.Hm),b.note].filter(Boolean).join('<br>'),noRate(R.Hm)?rateLink('demo'):b.val);}}
@@ -7138,8 +7157,8 @@ function estTakeoff(e){const rows=[],byKind={},bySize={};let totL=0,totA=0,demL=
     groups.forEach(g=>{const mem=rs.filter(r=>estGroupOf(r)===g),main=estRunMain(rs,g)||mem[0],dm=inst&&!!main.demo,dk=dm?'|d':'';let L=0,lo=Infinity,hi=0;
       mem.forEach(r=>L+=estRunLenFt(r,d));L*=estRep(d);
       const gp=estGroupParts(d,mem);   // pieces scaled so their sq ft sums to this run's union area
-      gp.forEach(p=>{if(p.win>0&&p.lf>0.5){lo=Math.min(lo,p.win);hi=Math.max(hi,p.win);}
-        if(p.win>0&&(p.lf>0||p.sf>0)){const k=(p.kind||'mps')+'|'+p.win+dk,o=bySize[k]||(bySize[k]={type:kl(p.kind||'mps'),k:p.kind||'mps',win:p.win,lf:0,sf:0,demo:dm});o.lf+=p.lf;o.sf+=p.sf;}});
+      gp.forEach(p=>{if(p.win>0&&p.lf>0.5&&!p.avg){lo=Math.min(lo,p.win);hi=Math.max(hi,p.win);}
+        if(p.win>0&&(p.lf>0||p.sf>0)){const k=(p.kind||'mps')+'|'+p.win+dk+(p.avg?'|a':''),o=bySize[k]||(bySize[k]={type:kl(p.kind||'mps'),k:p.kind||'mps',win:p.win,lf:0,sf:0,demo:dm,avg:!!p.avg});o.lf+=p.lf;o.sf+=p.sf;}});
       const A=gp.reduce((s,p)=>s+p.sf,0),k=main.kind||'mps',br=mem.filter(r=>r.role==='branch'||(!r.role&&r.tieStart&&r.widthMode!=='fill')).length;
       rows.push({id:main.id,drawId:d.id,kind:k,parts:mem.length,sheet:(d.name||'')+(estRep(d)>1?' (×'+estRep(d)+')':''),label:main.label||kl(k),type:kl(k),lf:L,sf:A,size:hi>0?(lo===hi?lo+'″':lo+'–'+hi+'″'):'',branches:br,demo:dm});
       totA+=A;if(dm){demL+=L;demA+=A;}   // drawing/estimate total = sum of each run's union area, so by-run / by-type / by-size all reconcile
@@ -7153,7 +7172,7 @@ function estTakeoff(e){const rows=[],byKind={},bySize={};let totL=0,totA=0,demL=
 function estTakeoffText(e){const t=estTakeoff(e),f1=x=>x==null?'—':(Math.round(x*10)/10).toLocaleString(),f0=x=>Math.round(x).toLocaleString();
   const out=[`${e.number||''} · ${e.name||''}`.trim()+(t.inst?' · Install':''),'',t.inst?`New duct: ${f1(t.newL)} lf · ${f0(t.newA)} sq ft${t.demL?` · Demo: ${f1(t.demL)} lf · ${f0(t.demA)} sq ft`:''}`:`Total: ${f1(t.totL)} lf · ${f0(t.totA)} sq ft · ${t.branches} branches${t.doors?` · ${t.doors} access doors`:''}${t.grilles?` · ${t.grilles} grilles`:''}${t.tusAll?` · ${t.tusAll} equipment${t.tusHeld?' (with supply)':''}`:''}`];
   if(t.kinds.length){out.push('','By duct type:');t.kinds.forEach(k=>out.push(`  ${k.demo?'Demo · ':''}${k.type}: ${f1(k.lf)} lf · ${f0(k.sf)} sq ft`));}
-  if(t.sizes.length){out.push('','By size (width):');t.sizes.forEach(z=>out.push(`  ${z.demo?'Demo · ':''}${z.type} ${z.win}″: ${f1(z.lf)} lf · ${f0(z.sf)} sq ft`));}
+  if(t.sizes.length){out.push('','By size (width):');t.sizes.forEach(z=>out.push(`  ${z.demo?'Demo · ':''}${z.type} ${z.avg?'avg ':''}${z.win}″: ${f1(z.lf)} lf · ${f0(z.sf)} sq ft`));}
   if(t.hrs.length){out.push('','Hours:');t.hrs.forEach(h=>out.push(`  ${h.cat}: ${h.lf!=null?f1(h.lf)+' by lf':''}${h.lf!=null&&h.sf!=null?' · ':''}${h.sf!=null?f1(h.sf)+' by sf':''}${h.tuned?` (tuned from ${h.tuned} job${h.tuned>1?'s':''})`:''}`));}
   if(t.ins){const P=t.ins;out.push('','Install labor:');
     out.push(`  New duct: ${f1(P.duct||0)} h`,`  Demo: ${f1(P.demo||0)} h`);
@@ -7186,7 +7205,7 @@ function estTakeoffCsv(e){const t=estTakeoff(e),q=v=>{v=v==null?'':String(v);ret
   if(t.inst){L.push('',['','New duct','','','',n(t.newL),n(t.newA),''].map(q).join(','));if(t.demL)L.push(['','Demo','','','',n(t.demL),n(t.demA),''].map(q).join(','));}
   else L.push('',['','Total','','',n(t.totL),n(t.totA),t.branches].map(q).join(','));
   t.kinds.forEach(k=>L.push(['',''].concat(sc(k.demo),[k.type,'',n(k.lf),n(k.sf),'']).map(q).join(',')));
-  if(t.sizes.length){L.push('',['By size'].concat(t.inst?['Scope']:[],['Duct type','Width (in)','','Linear ft','Sq ft']).join(','));t.sizes.forEach(z=>L.push([''].concat(sc(z.demo),[z.type,z.win,'',n(z.lf),n(z.sf)]).map(q).join(',')));}
+  if(t.sizes.length){L.push('',['By size'].concat(t.inst?['Scope']:[],['Duct type','Width (in)','','Linear ft','Sq ft']).join(','));t.sizes.forEach(z=>L.push([''].concat(sc(z.demo),[z.type,z.avg?'avg '+z.win:z.win,'',n(z.lf),n(z.sf)]).map(q).join(',')));}
   if(t.doors)L.push('',['','Access doors','','',t.doors].map(q).join(','));
   if(t.grilles)L.push(['','Grilles','','',t.grilles].map(q).join(','));
   if(t.tusAll)L.push(['','Equipment'+(t.tusHeld?' (with supply)':''),'','',t.tusAll].map(q).join(','));
@@ -7245,7 +7264,7 @@ function estTakeoffSheet(e){
         :'<p class="cl-note">Nothing measured yet.</p>';
     }else if(tab==='size'){
       tbl=t.sizes.length?`<table class="tkt"><thead><tr><th>Width</th><th>Duct type</th><th class="n">Lin ft</th>${sfH}</tr></thead><tbody>${
-        t.sizes.map(z=>`<tr${z.demo?' class="dm"':''}><td><b>${z.win}″</b></td><td>${z.demo?'Demo · ':''}${esc(z.type)}</td><td class="n">${f1(z.lf)}</td>${sfC(z.sf)}</tr>`).join('')
+        t.sizes.map(z=>`<tr${z.demo?' class="dm"':''}><td><b>${z.avg?'<span class="ins-faint" title="Single-line job: average size from the Standards">avg</span> ':''}${z.win}″</b></td><td>${z.demo?'Demo · ':''}${esc(z.type)}</td><td class="n">${f1(z.lf)}</td>${sfC(z.sf)}</tr>`).join('')
         }</tbody></table><p class="cl-note" style="margin-top:10px">Widths are read off the drawing, rounded to the nearest half inch.</p>`
         :'<p class="cl-note">No widths read yet — these come from auto-measured runs.</p>';
     }else{
@@ -8921,11 +8940,18 @@ function viewEstMeasure(app){
     const A=estUnionAreaFt(d,live);let L=0;live.forEach(x=>L+=estRunLenFt(x,d));
     editCleanup();mode='view';refresh();
     toast(total<9?'Area erased':((A<100?ft1(A):Math.round(A))+' sq ft · '+ft1(L)+' lf'+(gone?' · '+gone+' part'+(gone>1?'s':'')+' cleared':'')));}
-  function snapPoint(cx,cy){const thr=16;let best=null,bd=thr,bestRun=null;const r=viewer.getBoundingClientRect();
-    const sc=(nx,ny)=>[r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];
-    estRunsOf(d.id).forEach(run=>{if(estIsFill(run))return;for(let i=0;i+3<run.pts.length;i+=2){const [ax,ay]=sc(run.pts[i],run.pts[i+1]),[bx,by]=sc(run.pts[i+2],run.pts[i+3]);
+  // where a new run's first tap ties on. A main catches taps up to 30px from its line (plus half its drawn width);
+  // a branch up to 18px; a tap anywhere inside a filled main ties onto it.
+  function snapPoint(cx,cy){let best=null,bs=Infinity,bestRun=null;const r=viewer.getBoundingClientRect();
+    const sc=(nx,ny)=>[r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH],pxFt=(()=>{const f=estFpp(d);return f>0?scale*baseW/((d.w||1)*f):0;})();
+    estRunsOf(d.id).filter(run=>!hideK.has(run.kind||'mps')).forEach(run=>{const main=estIsMain(run);
+      if(estIsFill(run)){const poly=run.fillPoly;if(!poly||poly.length<6)return;let inside=false;
+        for(let i=0,j=poly.length-2;i<poly.length;j=i,i+=2){const [xi,yi]=sc(poly[i],poly[i+1]),[xj,yj]=sc(poly[j],poly[j+1]);if(((yi>cy)!==(yj>cy))&&(cx<(xj-xi)*(cy-yi)/((yj-yi)||1)+xi))inside=!inside;}
+        if(inside&&bs>4){bs=4;best=[cx,cy];bestRun=estGroupOf(run);}return;}
+      const halfW=pxFt>0?Math.min(40,((+run.manualWidthFt||0)*pxFt)/2):0,thr=(main?30:18)+halfW;
+      for(let i=0;i+3<run.pts.length;i+=2){const [ax,ay]=sc(run.pts[i],run.pts[i+1]),[bx,by]=sc(run.pts[i+2],run.pts[i+3]);
       const L2=((bx-ax)**2+(by-ay)**2)||1,t=Math.max(0,Math.min(1,((cx-ax)*(bx-ax)+(cy-ay)*(by-ay))/L2));
-      const px=ax+(bx-ax)*t,py=ay+(by-ay)*t,dd=Math.hypot(cx-px,cy-py);if(dd<bd){bd=dd;best=[px,py];bestRun=estGroupOf(run);}}});
+      const px=ax+(bx-ax)*t,py=ay+(by-ay)*t,dd=Math.hypot(cx-px,cy-py),score=dd-(main?0:6);if(dd<thr&&score<bs){bs=score;best=[px,py];bestRun=estGroupOf(run);}}});
     return best?{x:best[0],y:best[1],runId:bestRun}:null;}
   // what's under the pointer. A fill counts only as a near-miss, so a branch or line drawn over a filled main still
   // gets the click; among overlapping fills the smallest wins; and where a branch meets its main, the branch wins.
