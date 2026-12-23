@@ -697,6 +697,8 @@ details.ins-fold[open]>summary.ins-h>span:first-child::before{transform:rotate(4
 .wt-cal .cal-r{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:6px 0;border-top:1px solid var(--line)}.wt-cal .cal-r small{grid-column:1/-1;color:var(--muted);font-size:11.5px}
 #app:has(#tkRib) #evbar .estrun.tk-edit{gap:6px!important;max-width:none;flex-wrap:nowrap;justify-content:center}.tk-edit .btn svg{width:15px;height:15px}.tk-edl{display:inline-flex;align-items:center;gap:6px;font-size:13px;margin-right:4px}.tk-edit .btn{min-height:34px;padding:5px 10px;font-size:13px;width:auto;flex:none}.tk-edit kbd{font:600 10.5px var(--mono,monospace);opacity:.6;border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:2px}
 #app:has(#tkRib) #evbar .tk-edit>.estkinds.tk-edk{display:inline-flex!important;width:auto;margin:0}.tk-edk button{min-height:32px;padding:4px 10px;font-size:12px}
+.tk-shp button{display:inline-flex;align-items:center;gap:5px}.tk-edit>*{flex-shrink:0}#app:has(#tkRib) #evbar .estrun.tk-edit{gap:4px!important}.tk-edit .btn{padding:5px 8px!important;font-size:13px}.tk-edit .estkinds button{padding:4px 7px;font-size:12px}@media (max-width:1900px){.tk-edit kbd{display:none}}.tk-edit .tk-edl{white-space:nowrap}.tk-eds{flex-shrink:0;white-space:nowrap;display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.tk-eds button{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:4px 10px;font-size:12.5px;background:none;border:0;color:inherit;cursor:pointer}.tk-eds button.on{background:var(--accent);color:#fff}
+.wt-tbl td,.wt-tbl th{padding:4px 6px}.wt-tbl .inp{width:100%;min-width:70px}
 .lib-auto{font-size:11.5px;color:var(--faint);width:52px;text-align:center}
 @media (max-width:420px){.ins-total{font-size:34px}.ins-card{padding:14px}.eq-meta{flex-basis:100%;text-align:left}}
 .estgate{max-width:340px;margin:8vh auto 0;text-align:center;padding:0 4px}
@@ -1299,7 +1301,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612231556';
+const BUILD='202612231611';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3773,15 +3775,25 @@ function estMatStd(v){const num=(x,f)=>(typeof x==='number'&&isFinite(x)&&x>=0)?
    Two figures aren't in the reports: metal sq ft per plan sq ft (π for round duct, about 3 for rectangular —
    the reports never show the plan) and demo hours per lb (no demo on either job). Both are flagged as
    assumptions, and a finished job's shop weight and demo hours calibrate them. */
-const EST_WT_LB1=1.1648;   // lb per sq ft of metal, both shop takeoffs together
-// shop hours: rect + round duct + hangers, 66.28 h + 144.57 h = 210.85 h on 7,493.8 lb → 0.028137 h/lb
-const EST_WT_START={on:true,surf:3.14,seam:1,conn:1.0957,hpl:0.06817,dhpl:0.0225,dpl:2.4757,fpl:7.10,spl:0.028137};
-const EST_WT_V=2;   // standards saved before the figures came only from the shop takeoffs are not used
+/* Each piece of a run (main line, branch or fill) is round or rectangular, so each is weighed and priced with its own
+   shop figures — not one blended rate. A piece not yet marked uses the blend of both reports. Hangers are shared out
+   by duct weight. Round duct's metal per plan sq ft is π (a 12″ round is 12″ wide on the plan and π × 12″ around);
+   rectangular needs the depth the plan doesn't show, so 3.0 (depth half the width) is an assumption.
+     rectangular: 3,299 sq ft · 3,904.2 lb · 4,399.4 lb w/ connectors & hangers · 239.61 field h · 144.79 shop h · $6,900.52
+     round:       2,573 sq ft · 2,935.3 lb · 3,094.4 lb w/ connectors & hangers · 271.21 field h ·  66.06 shop h · $11,652.04 */
+const EST_WT_SH={rect:{surf:3.0,lb1:1.1834,conn:1.1268,hpl:0.05446,dpl:1.5685,spl:0.032911},
+  round:{surf:3.1416,lb1:1.1408,conn:1.0542,hpl:0.08765,dpl:3.7655,spl:0.021349},
+  mix:{surf:3.14,lb1:1.1648,conn:1.0957,hpl:0.06817,dpl:2.4757,spl:0.028137}};
+const EST_WT_SHK=[['rect','Rectangular'],['round','Round'],['mix','Not marked']];
+const EST_WT_F=['surf','lb1','conn','hpl','dpl','spl'];
+const EST_WT_START={on:true,seam:1,dhpl:0.0225,fpl:7.10,kH:1,kM:1,kS:1};
+const EST_WT_V=3;   // weight standards saved before round / rectangular were split are not used
 function estWtStd(w){w=(w&&typeof w==='object')?w:{};const old=w.v!==EST_WT_V;const n=(x,f,mx)=>(!old&&typeof x==='number'&&isFinite(x)&&x>0&&x<mx)?x:f,B=EST_WT_START;
-  const lb1=n(w.lb1,EST_WT_LB1,10);
-  return {v:EST_WT_V,on:typeof w.on==='boolean'?w.on:B.on,surf:n(w.surf,B.surf,10),seam:n(w.seam,B.seam,5),conn:n(w.conn,B.conn,3),hpl:n(w.hpl,B.hpl,2),dhpl:n(w.dhpl,B.dhpl,2),dpl:n(w.dpl,B.dpl,100),fpl:n(w.fpl,B.fpl,100),spl:n(w.spl,B.spl,2),
-    lb1,lbsf:[lb1,lb1,lb1,lb1,lb1]};}
-// the duct sizes on an install estimate: [{k, win, lf, sf, demo}] (the same grouping the takeoff sheet uses)
+  const o={v:EST_WT_V,on:typeof w.on==='boolean'?w.on:B.on,seam:n(w.seam,B.seam,5),dhpl:n(w.dhpl,B.dhpl,2),fpl:n(w.fpl,B.fpl,100),kH:n(w.kH,1,10),kM:n(w.kM,1,10),kS:n(w.kS,1,10)};
+  EST_WT_SHK.forEach(([k])=>{const src=(w[k]&&typeof w[k]==='object')?w[k]:{};o[k]={};EST_WT_F.forEach(f=>{o[k][f]=n(src[f],EST_WT_SH[k][f],f==='dpl'?100:10);});});
+  return o;}
+const estShapeOf=r=>r&&(r.shape==='round'||r.shape==='rect')?r.shape:'mix';
+// the duct sizes on an install estimate: [{k, win, lf, sf, demo, sh}] (the takeoff sheet's grouping, plus shape)
 const estTick=new Map();let estTickQ=false;
 function estTickMemo(key,fn){if(estTick.has(key))return estTick.get(key);const v=fn();estTick.set(key,v);
   if(!estTickQ){estTickQ=true;Promise.resolve().then(()=>{estTick.clear();estTickQ=false;});}return v;}
@@ -3789,37 +3801,38 @@ function estSizesOf(e){return estTickMemo('sz:'+e.id+':'+(e.kinds||'')+':'+JSON.
 function estSizesOf0(e){const by={},inst=estIsInstall(e);
   estDrawsOf(e.id).forEach(d=>{const rs=estRunsVis(e,d),groups=[];rs.forEach(r=>{const g=estGroupOf(r);if(groups.indexOf(g)<0)groups.push(g);});
     groups.forEach(g=>{const mem=rs.filter(r=>estGroupOf(r)===g),main=estRunMain(rs,g)||mem[0],dm=inst&&!!main.demo;
-      estGroupParts(d,mem).forEach(p=>{if(p.win>0&&(p.lf>0||p.sf>0)){const k=(p.kind||'mps')+'|'+p.win+(dm?'|d':''),o=by[k]||(by[k]={k:p.kind||'mps',win:p.win,lf:0,sf:0,demo:dm});o.lf+=p.lf;o.sf+=p.sf;}});});});
+      estGroupParts(d,mem).forEach(p=>{if(p.win>0&&(p.lf>0||p.sf>0)){const sh=p.sh||'mix',k=(p.kind||'mps')+'|'+p.win+'|'+sh+(dm?'|d':''),o=by[k]||(by[k]={k:p.kind||'mps',win:p.win,lf:0,sf:0,demo:dm,sh});o.lf+=p.lf;o.sf+=p.sf;}});});});
   return Object.values(by);}
-// pounds of duct: new and demo, with and without connectors, by gauge. seamF overrides the seams factor (calibration).
-function estWeightOf(e,M,seamF,sizes){const W=M.wt,sf=seamF>0?seamF:W.seam,G={};let lb=0,dlb=0,plan=0,dplan=0;
-  (sizes||estSizesOf(e)).forEach(z=>{const pl=z.sf>0.05?z.sf:z.win/12*z.lf;if(!(pl>0))return;const gi=estGaugeOf(M,z.win),x=pl*W.surf*W.lbsf[gi]*sf;
-    if(z.demo){dlb+=x;dplan+=pl;}else{lb+=x;plan+=pl;const g=G[gi]||(G[gi]={ga:M.gauges[gi].ga,label:estGaugeLabel(M,gi),lb:0,plan:0});g.lb+=x;g.plan+=pl;}});
-  return {lb,lbC:lb*W.conn,dlb,dlbC:dlb*W.conn,plan,dplan,surf:plan*W.surf,gauges:Object.keys(G).sort((a,b)=>a-b).map(k=>G[k]),seam:sf};}
-/* Calibration from finished jobs ticked for fine-tuning: field hours per lb, demo hours per lb (only jobs with a
-   demo actual), material $ per lb (only jobs with an actual material cost) and the seams factor (only jobs with
-   the shop's weight). A blank actual is never used. Nothing of the app's starting figures is blended in. */
+// pounds, field hours, shop hours and dollars of duct, each piece with its own shape's figures. kW scales the weight (calibration).
+function estWeightOf(e,M,kW,sizes){const W=M.wt,kw=kW>0?kW:W.seam,B={};let lb=0,lbC=0,dlb=0,dlbC=0,plan=0,dplan=0,h=0,usd=0,shop=0;
+  (sizes||estSizesOf(e)).forEach(z=>{const pl=z.sf>0.05?z.sf:z.win/12*z.lf;if(!(pl>0))return;const sh=z.sh==='round'||z.sh==='rect'?z.sh:'mix',F=W[sh],x=pl*F.surf*F.lb1*kw,xc=x*F.conn;
+    if(z.demo){dlb+=x;dlbC+=xc;dplan+=pl;return;}
+    lb+=x;lbC+=xc;plan+=pl;h+=xc*F.hpl;usd+=xc*F.dpl;shop+=xc*F.spl;
+    const b=B[sh]||(B[sh]={sh,plan:0,lb:0,lbC:0,h:0,usd:0,shop:0,F});b.plan+=pl;b.lb+=x;b.lbC+=xc;b.h+=xc*F.hpl;b.usd+=xc*F.dpl;b.shop+=xc*F.spl;});
+  return {lb,lbC,dlb,dlbC,plan,dplan,h,usd,shop,shapes:EST_WT_SHK.map(([k])=>B[k]).filter(Boolean),seam:kw};}
+/* Calibration from finished jobs ticked for fine-tuning. Each actual is compared with what the shop figures say for
+   that job's own pieces, round and rectangular apart, and the ratio scales them: field hours, shop hours, material
+   dollars, weight (from the shop's weight). Demo hours per lb come straight from demo actuals. A blank actual is
+   never used, and nothing of the starting figures is blended in. */
 let estWtMemo=null;
 function estWtCal(){const js=(S.estimates||[]).filter(x=>estIsInstall(x)&&x.tuneUse&&x.actual&&['install','demo','mat','lb','fab'].some(k=>+x.actual[k]>0));
   if(!js.length)return null;
-  const sig=js.map(x=>x.id+JSON.stringify(x.actual)+JSON.stringify(x.inst||{})).join('|')+'#'+(S.estruns||[]).length+'#'+JSON.stringify((estSettings().inst||{}).mat||{});
+  const sig=js.map(x=>x.id+JSON.stringify(x.actual)+JSON.stringify(x.inst||{})).join('|')+'#'+(S.estruns||[]).map(r=>r.shape||'').join('')+(S.estruns||[]).length+'#'+JSON.stringify((estSettings().inst||{}).mat||{});
   if(estWtMemo&&estWtMemo.sig===sig&&estTick.has('wtcal'))return estWtMemo.v;estTickMemo('wtcal',()=>1);
-  let H=0,HL=0,nH=0,D=0,DL=0,nD=0,Mo=0,ML=0,nM=0,AL=0,CL=0,nW=0,SH=0,SL=0,nS=0;
-  js.forEach(x=>{const T=estInstStdFor(x,true),M=T.mat,w=estWeightOf(x,M),a=x.actual,P=estInstParts(x,true);
-    const aLb=+a.lb>0?+a.lb:w.lbC;
+  let H=0,HP=0,nH=0,D=0,DL=0,nD=0,Mo=0,MP=0,nM=0,AL=0,CL=0,nW=0,SH=0,SP=0,nS=0;
+  js.forEach(x=>{const T=estInstStdFor(x,true),M=T.mat,W0=M.wt,w=estWeightOf(x,M,1),a=x.actual,P=estInstParts(x,true);
+    if(!(w.lbC>0)&&!(w.dlbC>0))return;const r=+a.lb>0&&w.lbC>0?+a.lb/w.lbC:1;   // the shop's own weight, when given, sets the pounds
     if(+a.lb>0&&w.lbC>0){AL+=+a.lb;CL+=w.lbC;nW++;}
-    if(+a.install>0&&aLb>0){const net=(+a.install-P.allow)/P.cf-P.equip-P.zoneHrs;if(net>0){H+=net;HL+=aLb;nH++;}}
+    if(+a.install>0&&w.h>0){const net=(+a.install-P.allow)/P.cf-P.equip-P.zoneHrs;if(net>0){H+=net;HP+=w.h*r;nH++;}}
     if(+a.demo>0&&w.dlbC>0){D+=+a.demo/P.cf;DL+=w.dlbC;nD++;}
-    if(+a.mat>0&&aLb>0){Mo+=+a.mat/(1+M.tax/100);ML+=aLb;nM++;}
-    if(+a.fab>0&&aLb>0){SH+=+a.fab;SL+=aLb;nS++;}});
-  const W0=estWtStd(((estSettings().inst||{}).mat||{}).wt);
-  const v={hpl:nH?H/HL:null,nH,dhpl:nD?D/DL:null,nD,dpl:nM?Mo/ML:null,nM,seam:nW?W0.seam*AL/CL:null,nW,spl:nS?SH/SL:null,nS,jobs:js.length};
+    if(+a.mat>0&&w.usd>0){const flex=estInstParts(x,true).eqRows.filter(q=>q.id==='flex').reduce((t,q)=>t+q.qty,0)*W0.fpl;Mo+=Math.max(0,+a.mat/(1+M.tax/100)-flex);MP+=w.usd*r;nM++;}
+    if(+a.fab>0&&w.shop>0){SH+=+a.fab;SP+=w.shop*r;nS++;}});
+  const v={kH:nH&&HP>0?H/HP:null,nH,dhpl:nD?D/DL:null,nD,kM:nM&&MP>0?Mo/MP:null,nM,seam:nW?AL/CL:null,nW,kS:nS&&SP>0?SH/SP:null,nS,jobs:js.length};
   estWtMemo={sig,at:Date.now(),v};return v;}
-// the per-lb figures an estimate is priced with: its locked ones, else the standards — calibrated from
-// finished jobs when fine-tuning is on
+// the figures an estimate is priced with: its locked ones, else the standards — calibrated from finished jobs when fine-tuning is on
 function estWtRates(e,T){const W=Object.assign({},T.mat.wt);W.cal=null;if(!W.on||estLocked(e))return W;
   const s=estSettings();if(!s.autoTune)return W;const c=estWtCal();if(!c)return W;W.cal=c;
-  if(c.hpl>0)W.hpl=c.hpl;if(c.dhpl>0)W.dhpl=c.dhpl;if(c.dpl>0)W.dpl=c.dpl;if(c.seam>0)W.seam=c.seam;if(c.spl>0)W.spl=c.spl;return W;}
+  if(c.kH>0)W.kH=c.kH;if(c.dhpl>0)W.dhpl=c.dhpl;if(c.kM>0)W.kM=c.kM;if(c.seam>0)W.seam=c.seam;if(c.kS>0)W.kS=c.kS;return W;}
 const estMatIsStart=M=>M.gauges.every((g,i)=>g.price===EST_GAUGE_START[i][2]);
 const estGaugeOf=(M,w)=>{for(let i=0;i<M.gauges.length;i++){const g=M.gauges[i];if(!g.max||w<=g.max)return i;}return M.gauges.length-1;};
 const estGaugeLabel=(M,i)=>{const g=M.gauges[i],lo=i?M.gauges[i-1].max:0;return g.max?(lo?`${lo}–${g.max}″`:`up to ${g.max}″`):`over ${lo}″`;};
@@ -3895,7 +3908,7 @@ function estInstall(e){const P=estInstParts(e),lfOnly=!!e.lfOnly;
   const Hd=estCatHours(e,'install'),Hm=estCatHours(e,'demo'),Hf=estCatHours(e,'fab');
   let duct=pick(Hd),demo=pick(Hm),fab=pick(Hf);   // shop fab is shown on its own: never in the install total
   const W=estWtRates(e,P.T);let wt=null;
-  if(W.on){const M=Object.assign({},P.T.mat,{wt:W});wt=estWeightOf(e,M,W.seam);duct=wt.lbC*W.hpl;demo=wt.dlbC>0?wt.dlbC*W.dhpl:0;fab=wt.lbC*W.spl;}
+  if(W.on){const M=Object.assign({},P.T.mat,{wt:W});wt=estWeightOf(e,M,W.seam);duct=wt.h*W.kH;demo=wt.dlbC>0?wt.dlbC*W.dhpl:0;fab=wt.shop*W.kS;}
   const fieldBase=(duct||0)+(demo||0)+P.equip+P.zoneHrs,field=fieldBase*P.cf,condAdd=field-fieldBase;
   const X=P.contEx,contBase=P.cf*((X.duct?0:duct||0)+(X.demo?0:demo||0)+(X.equip?0:P.equip)+(X.zones?0:P.zoneHrs))+(X.allow?0:P.allow);
   const sub=field+P.allow,cont=contBase*P.pct/100,total=sub+cont,days=P.crew>0?total/(P.crew*P.T.dayHr):null;
@@ -3928,10 +3941,10 @@ function estMatFrom(e,sizes){if(!estIsInstall(e))return null;const M=estInstStdF
       cut:{piece:useA?5:10,groups:estCutGroups(useA?pA:pB)}};});
   const sum=k=>gauges.reduce((t,g)=>t+g[k],0);
   const W=estWtRates(e,estInstStdFor(e));
-  if(W.on){const w=estWeightOf(e,Object.assign({},M,{wt:W}),W.seam,(sizes||[]).map(z=>({k:z.k,win:z.win,lf:z.lf,sf:z.sf,demo:z.demo})));
+  if(W.on){const w=estWeightOf(e,Object.assign({},M,{wt:W}),W.seam);
     const flexFt=estInstParts(e).eqRows.filter(r=>r.id==='flex').reduce((t,r)=>t+r.qty,0),flex=flexFt*W.fpl;
-    const sub=w.lbC*W.dpl+flex,tax=sub*M.tax/100;
-    return {rows,gauges,lf:sum('lf'),metal:sum('metal'),sheets:sum('sheets'),sub,duct:w.lbC*W.dpl,flexFt,flex,extra:0,tax,total:sub+tax,M,start:false,byWt:true,wt:w,W};}
+    const duct=w.usd*W.kM,sub=duct+flex,tax=sub*M.tax/100;
+    return {rows,gauges,lf:sum('lf'),metal:sum('metal'),sheets:sum('sheets'),sub,duct,flexFt,flex,extra:0,tax,total:sub+tax,M,start:false,byWt:true,wt:w,W};}
   const sub=sum('cost'),extra=sub*M.extra/100,tax=(sub+extra)*M.tax/100;
   return {rows,gauges,lf:sum('lf'),metal:sum('metal'),sheets:sum('sheets'),sub,extra,tax,total:sub+extra+tax,M,start:estMatIsStart(M)};}
 function estMaterials(e){return estIsInstall(e)?estTakeoff(e).mat:null;}
@@ -4368,18 +4381,15 @@ function estStandardsSheet(tab0){
   const M0=T0.install.mat,W0=M0.wt;
   const wtHtml=`<div class="cl-subhead" style="margin-top:2px">How material and install hours are figured</div>
     <div class="seg" id="wtOn" style="max-width:360px;margin:6px 0 10px"><button type="button" data-wt="1"${W0.on?' class="on"':''}>By weight (lb)</button><button type="button" data-wt="0"${W0.on?'':' class="on"'}>By sheets &amp; lf/sf rates</button></div>
-    <p class="cl-note" style="font-size:12.5px">By weight works like your shop takeoff: plan sq ft → sq ft of metal → lb → hours and $ per lb. Every figure marked <b>shop</b> comes only from your two EST reports (Prov St Vincent and Maclaren YCF, duct + hangers). The two marked <b>assumed</b> aren't in the reports; a finished job's shop weight and demo hours calibrate them.</p>
+    <p class="cl-note" style="font-size:12.5px">By weight works like your shop takeoff: plan sq ft → sq ft of metal → lb → hours and $ per lb, round and rectangular apart. Every figure marked <b>shop</b> comes only from your two EST reports (Prov St Vincent and Maclaren YCF, duct + hangers). The two marked <b>assumed</b> aren't in the reports; a finished job's shop weight and demo hours calibrate them.</p>
+    <table class="gatbl wt-tbl"><thead><tr><th></th>${EST_WT_SHK.map(([k,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
+      ${[['surf','Metal sq ft per plan sq ft','rect: assumed · round: π'],['lb1','lb per sq ft of metal','shop'],['conn','Connectors &amp; hangers ×','shop'],['hpl','Field hours per lb','shop'],['spl','Shop fab hours per lb','shop'],['dpl','Material $ per lb','shop']]
+        .map(([f,l,src])=>`<tr><td><b>${l}</b><small style="display:block;color:var(--muted)">${src}</small></td>${EST_WT_SHK.map(([k])=>`<td><input class="inp" id="w_${k}_${f}" inputmode="decimal" value="${+(+W0[k][f]).toFixed(6)}"></td>`).join('')}</tr>`).join('')}</tbody></table>
+    <p class="cl-note" style="font-size:12px;margin-top:4px">Mark each run, branch or fill round or rectangular in the takeoff. "Not marked" is the blend of both reports, used only until you mark it.</p>
     <div class="facgrid" style="grid-template-columns:repeat(3,1fr)">
-      <div class="field"><label>Field hours per lb · shop</label><input class="inp" id="w_hpl" inputmode="decimal" value="${+(+W0.hpl).toFixed(4)}"></div>
       <div class="field"><label>Demo hours per lb · assumed</label><input class="inp" id="w_dhpl" inputmode="decimal" value="${+(+W0.dhpl).toFixed(4)}"></div>
-      <div class="field"><label>Material $ per lb · shop</label><input class="inp" id="w_dpl" inputmode="decimal" value="${+(+W0.dpl).toFixed(4)}"></div>
-      <div class="field"><label>Metal sq ft per plan sq ft · assumed</label><input class="inp" id="w_surf" inputmode="decimal" value="${+(+W0.surf).toFixed(4)}"></div>
-      <div class="field"><label>Weight adjustment × · from shop weights</label><input class="inp" id="w_seam" inputmode="decimal" value="${+(+W0.seam).toFixed(4)}"></div>
-      <div class="field"><label>Connectors &amp; hangers × · shop</label><input class="inp" id="w_conn" inputmode="decimal" value="${+(+W0.conn).toFixed(4)}"></div></div>
-    <div class="facgrid" style="grid-template-columns:repeat(3,1fr)">
-      <div class="field"><label>lb per sq ft of metal · shop</label><input class="inp" id="w_lb1" inputmode="decimal" value="${+(+W0.lb1).toFixed(4)}"></div>
-      <div class="field"><label>Shop fab hours per lb · shop</label><input class="inp" id="w_spl" inputmode="decimal" value="${+(+W0.spl).toFixed(6)}"></div>
-      <div class="field"><label>Flex material $ per ft · shop</label><input class="inp" id="w_fpl" inputmode="decimal" value="${+(+W0.fpl).toFixed(2)}"></div></div>
+      <div class="field"><label>Flex material $ per ft · shop</label><input class="inp" id="w_fpl" inputmode="decimal" value="${+(+W0.fpl).toFixed(2)}"></div>
+      <div class="field"><label>Weight adjustment × · from shop weights</label><input class="inp" id="w_seam" inputmode="decimal" value="${+(+W0.seam).toFixed(4)}"></div></div>
     <p class="cl-note" style="font-size:12.5px">Hours per lb cover duct and hangers in the field (purchased round fittings included). Flex and air devices are their own lines under Equipment: 0.0833 h per ft of flex and 0.60 h per grille, from the same reports. Shop fab is figured by weight too and shown on its own line, never added into the install total. $ per lb covers duct and hangers.</p>
     <div class="cl-subhead" style="margin-top:18px">Sheets (used for the shop cut list, and for pricing when By sheets is picked)</div>`;
   const matHtml=wtHtml+`<p class="cl-note">Install estimates price the <b>new duct's sheet metal</b> from the takeoff. Each duct size is a top and a bottom panel (width + seam) cut from 5′ × 10′ sheets; the panels are nested so offcuts get used, and the sheets are priced by gauge. Demo isn't priced, and nothing else is — labor stays in hours.</p>
@@ -4443,7 +4453,8 @@ function estStandardsSheet(tab0){
     const allowList=[...body.querySelectorAll(`.alw-list[data-pk="${pk}"] .an`)].map(i=>i.value.trim()).filter(Boolean);
     const mat=pk==='install'?{gauges:T.mat.gauges.map((g,i)=>({max:g.max?numOr('#m_gmax_'+i,g.max):0,price:numOr('#m_gpr_'+i,g.price)})),seam:Math.min(12,numOr('#m_seam',T.mat.seam)),
       depth:Math.min(120,numOr('#m_depth',0)),extra:Math.min(100,numOr('#m_extra',T.mat.extra)),tax:Math.min(50,numOr('#m_tax',T.mat.tax)),
-      wt:{on:!!(body.querySelector('#wtOn [data-wt="1"].on')),hpl:numOr('#w_hpl',T.mat.wt.hpl),dhpl:numOr('#w_dhpl',T.mat.wt.dhpl),dpl:numOr('#w_dpl',T.mat.wt.dpl),surf:numOr('#w_surf',T.mat.wt.surf),seam:numOr('#w_seam',T.mat.wt.seam),conn:numOr('#w_conn',T.mat.wt.conn),lb1:numOr('#w_lb1',T.mat.wt.lb1),fpl:numOr('#w_fpl',T.mat.wt.fpl),spl:numOr('#w_spl',T.mat.wt.spl),v:EST_WT_V}}:undefined;
+      wt:Object.assign({on:!!(body.querySelector('#wtOn [data-wt="1"].on')),dhpl:numOr('#w_dhpl',T.mat.wt.dhpl),fpl:numOr('#w_fpl',T.mat.wt.fpl),seam:numOr('#w_seam',T.mat.wt.seam),kH:T.mat.wt.kH,kM:T.mat.wt.kM,kS:T.mat.wt.kS,v:EST_WT_V},
+        Object.fromEntries(EST_WT_SHK.map(([k])=>[k,Object.fromEntries(EST_WT_F.map(f=>[f,numOr('#w_'+k+'_'+f,T.mat.wt[k][f])]))])))}:undefined;
     return {...(mat?{mat}:{}),equip:LIB[pk].map(q=>({id:q.id,name:q.name,group:q.group,hr:q.hr})),zoneHr:numOr('#'+pre+'Zone',T.zoneHr),
       heightF:EST_HEIGHTS.map((_,i)=>numOr('#'+pre+'H'+i,T.heightF[i])||T.heightF[i]),condF,conds,allowList,
       contingency:Math.min(100,numOr('#'+pre+'Cont',T.contingency)),crew:Math.max(1,Math.round(numOr('#'+pre+'Crew',T.crew))||1),dayHr:numOr('#'+pre+'Day',T.dayHr)||8};};
@@ -6014,7 +6025,7 @@ function estGroupsOf(d){const rs=estRunsOf(d.id),g={},order=[];rs.forEach(r=>{co
 /* A typical sheet — floors 2–5 drawn once — counts N times: everything it holds (length, area,
    branches, doors, grilles, TU boxes, and so the hours and material) is multiplied. 1 = an ordinary sheet. */
 const estRep=d=>{const n=Math.round(+(d&&d.rep)||1);return n>=2&&n<=99?n:1;};
-function estGroupParts(d,members){const parts=[];members.forEach(r=>estRunParts(r,d).forEach(p=>parts.push({kind:r.kind||'mps',lf:p.lf,sf:p.sf,win:p.win})));
+function estGroupParts(d,members){const parts=[];members.forEach(r=>estRunParts(r,d).forEach(p=>parts.push({kind:r.kind||'mps',lf:p.lf,sf:p.sf,win:p.win,sh:estShapeOf(r)})));
   const P=parts.reduce((s,p)=>s+p.sf,0),U=estUnionAreaFt(d,members);if(P>U&&P>0){const k=U/P;parts.forEach(p=>p.sf*=k);}
   const n=estRep(d);if(n>1)parts.forEach(p=>{p.lf*=n;p.sf*=n;});return parts;}
 // total sq ft of a drawing = the sum of its run groups' union areas. Different runs are different ducts, so they add up
@@ -6795,7 +6806,7 @@ function viewEstimate(app){
   {const d=app.querySelector('details.ins-more');if(d)d.addEventListener('toggle',()=>{EST_FOLD.insBd=d.open;try{localStorage.setItem('ductpro-estfold',JSON.stringify(EST_FOLD));}catch(x){}});}
   {const ap=app.querySelector('#wtCalApply');if(ap)ap.onclick=async()=>{const C=estWtCal();const v0=S.estsetArr&&S.estsetArr[0];if(!C||!v0){toast('Standards not loaded yet');return;}
     const v=JSON.parse(JSON.stringify(v0));v.inst=v.inst||{};v.inst.mat=v.inst.mat||{};const w=Object.assign({},estWtStd(v.inst.mat.wt));
-    ['hpl','dhpl','dpl','seam','spl'].forEach(k=>{if(C[k]>0)w[k]=+C[k].toFixed(5);});w.v=EST_WT_V;v.inst.mat.wt=w;S.estsetArr=[v];estWtMemo=null;
+    ['kH','dhpl','kM','seam','kS'].forEach(k=>{if(C[k]>0)w[k]=+C[k].toFixed(5);});w.v=EST_WT_V;v.inst.mat.wt=w;S.estsetArr=[v];estWtMemo=null;
     await pPut('estsettings',v).catch(()=>toast('Not saved — check connection'));toast('Saved to the Standards');render();};}
   {const t=app.querySelector('#actTune');if(t)t.onchange=async()=>{e.tuneUse=t.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));const auto=estSettings().autoTune;if(auto)await estAutoRetune().catch(()=>{});toast(t.checked?(auto?'Used for fine-tuning — estimates updated':'This job will fine-tune the multipliers (Standards → Fine-tune)'):'No longer used for fine-tuning');render();};}
   {const lo=app.querySelector('#estLfOnly');if(lo)lo.onchange=async()=>{e.lfOnly=lo.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));toast(lo.checked?'Linear feet only — new runs are plain lines, no square feet':'Square feet back on');render();};}
@@ -6834,8 +6845,9 @@ function estInstallHtml(e){
   const rateLink=w=>`<button type="button" class="linkbtn ib-set" data-std="${w}">Set ${w} rates</button>`;
   const both=h=>(!sfOff&&h.lf!=null&&h.sf!=null&&h.L>0)?`by lf ${fh(h.lf)} · by sf ${fh(h.sf)}`:'';
   let rows='';
-  const W=R.W,wt=R.wt,f0=x=>Math.round(x).toLocaleString(),calN=k=>W.cal&&W.cal[k]>0?` · calibrated from ${W.cal['n'+{hpl:'H',dhpl:'D',spl:'S'}[k]]} job${W.cal['n'+{hpl:'H',dhpl:'D',spl:'S'}[k]]>1?'s':''}`:'';
-  if(wt){const b=estBdHrs(R,'duct',R.duct||0,true);rows+=estBdRow('New duct',[qty(R.Hd,true),R.Hd.L>0?`${f0(wt.lbC)} lb × ${+(+W.hpl).toFixed(4)} h/lb${calN('hpl')}`:'',b.note].filter(Boolean).join('<br>'),b.val);
+  const W=R.W,wt=R.wt,f0=x=>Math.round(x).toLocaleString(),nk={kH:'H',dhpl:'D',kS:'S'},calN=k=>W.cal&&W.cal[k]>0?` · ${k[0]==='k'?'×'+(+W.cal[k].toFixed(3))+' ':''}calibrated from ${W.cal['n'+nk[k]]} job${W.cal['n'+nk[k]]>1?'s':''}`:'';
+  const shLine=(f,u)=>wt.shapes.map(b=>`${{rect:'rect',round:'round',mix:'<b>not marked</b>'}[b.sh]} ${f0(b.lbC)} lb × ${+(+b.F[f]).toFixed(5)}${u}`).join(' · ');
+  if(wt){const b=estBdHrs(R,'duct',R.duct||0,true);rows+=estBdRow('New duct',[qty(R.Hd,true),R.Hd.L>0?shLine('hpl',' h/lb')+calN('kH'):'',b.note].filter(Boolean).join('<br>'),b.val);
     if(wt.dlb>0||R.Hm.L>0){const b2=estBdHrs(R,'demo',R.demo||0,true);rows+=estBdRow('Demo',[qty(R.Hm,false),`${f0(wt.dlbC)} lb × ${+(+W.dhpl).toFixed(4)} h/lb${calN('dhpl')}`,b2.note].filter(Boolean).join('<br>'),b2.val);}}
   else{{const b=estBdHrs(R,'duct',noRate(R.Hd)?0:(R.duct||0),true);rows+=estBdRow('New duct',[qty(R.Hd,true),both(R.Hd),b.note].filter(Boolean).join('<br>'),noRate(R.Hd)?(R.Hd.L>0?rateLink('install'):'—'):b.val);}
     if(R.Hm.L>0||(R.demo||0)>0){const b=estBdHrs(R,'demo',noRate(R.Hm)?0:(R.demo||0),true);rows+=estBdRow('Demo',[qty(R.Hm,false),both(R.Hm),b.note].filter(Boolean).join('<br>'),noRate(R.Hm)?rateLink('demo'):b.val);}}
@@ -6850,7 +6862,7 @@ function estInstallHtml(e){
       ${estRangeHtml(e,'install',R.total)}
       <div class="ins-bd">${estBdRow('Install','new duct, equipment'+(R.zones?', '+R.PR.unit.toLowerCase():'')+(R.allow>0?', allowances':'')+(Math.abs(R.cf-1)>1e-6?', conditions':'')+(R.cont>0?', contingency':''),fh(R.instAll)+' h')}${R.demoAll>0?estBdRow('Demo','',fh(R.demoAll)+' h'):''}</div>
       <details class="ins-more"${EST_FOLD.insBd?' open':''}><summary>Breakdown</summary><div class="ins-bd">${rows}${estBdRow('Total labor','',fh(R.total)+' h','ib-tot')}</div></details>
-      ${R.fab>0?`<div class="ins-bd ins-shop">${estBdRow('Shop fab <span class="ins-faint">· separate</span>',wt?`${f0(wt.lbC)} lb × ${+(+W.spl).toFixed(5)} h/lb${calN('spl')} · not in the install total`:'not in the install total',fh(R.fab)+' h')}</div>`:''}</div>`;
+      ${R.fab>0?`<div class="ins-bd ins-shop">${estBdRow('Shop fab <span class="ins-faint">· separate</span>',wt?`${shLine('spl',' h/lb')}${calN('kS')} · not in the install total`:'not in the install total',fh(R.fab)+' h')}</div>`:''}</div>`;
   // actual hours after the job
   const a=e.actual||{},inst0=(R.duct||0)+R.equip+R.zoneHrs,mt=estMaterials(e);
   const cmpOf={install:inst0*R.cf+R.allow,demo:(R.demo||0)*R.cf,fab:R.fab||0,mat:mt?mt.total:0,lb:wt?wt.lbC:0};
@@ -6859,10 +6871,11 @@ function estInstallHtml(e){
   const fmt=(c,x)=>c==='mat'?fmMoney(x):c==='lb'?f0(x)+' lb':fh(x)+' h';
   const cmp=c=>{const act=+a[c],est=cmpOf[c];if(!(act>0)||!(est>0))return '';return `<small>Estimated ${fmt(c,est)} (${est>=act?'+':''}${((est/act-1)*100).toFixed(0)}%)</small>`;};
   const C=estWtCal(),auto=estSettings().autoTune;
-  const calRow=(l,k,unit,std)=>C&&C[k]>0?`<div class="cal-r"><span>${l}</span><b>${unit==='$'?'$'+fq(C[k]):(+C[k].toFixed(4))+' '+unit}</b><small>${C['n'+{hpl:'H',dhpl:'D',dpl:'M',seam:'W',spl:'S'}[k]]} job${C['n'+{hpl:'H',dhpl:'D',dpl:'M',seam:'W',spl:'S'}[k]]>1?'s':''} · standard ${unit==='$'?'$'+fq(std):+(+std).toFixed(4)}</small></div>`:'';
+  const nn={kH:'H',dhpl:'D',kM:'M',seam:'W',kS:'S'};
+  const calRow=(l,k,unit,std)=>C&&C[k]>0?`<div class="cal-r"><span>${l}</span><b>${unit==='×'?'× '+(+C[k].toFixed(3)):(+C[k].toFixed(4))+' '+unit}</b><small>${C['n'+nn[k]]} job${C['n'+nn[k]]>1?'s':''} · standard ${unit==='×'?'× '+(+(+std).toFixed(3)):+(+std).toFixed(4)}${unit==='×'?' on the round / rectangular shop figures':''}</small></div>`:'';
   const W0=estInstStdFor(e,true).mat.wt;
   const calHtml=wt&&C?`<div class="wt-cal"><div class="cl-subhead" style="margin:12px 0 6px">Calibrated from finished jobs</div>
-      ${calRow('Field hours per lb','hpl','h/lb',W0.hpl)}${calRow('Demo hours per lb','dhpl','h/lb',W0.dhpl)}${calRow('Shop hours per lb','spl','h/lb',W0.spl)}${calRow('Material per lb','dpl','$',W0.dpl)}${calRow('Seams &amp; reinforcement','seam','×',W0.seam)}
+      ${calRow('Field hours','kH','×',W0.kH)}${calRow('Demo hours per lb','dhpl','h/lb',W0.dhpl)}${calRow('Shop hours','kS','×',W0.kS)}${calRow('Material $','kM','×',W0.kM)}${calRow('Weight','seam','×',W0.seam)}
       <p class="cl-note" style="font-size:12px;margin:6px 0 0">${estLocked(e)?'This estimate is locked, so it keeps the figures it was bid with.':auto?'In use on every unlocked install estimate (fine-tuning is on).':'Fine-tuning is off, so these aren’t used yet.'}</p>
       ${!auto?`<button type="button" class="btn block" id="wtCalApply" style="margin-top:8px">Save these to the Standards</button>`:''}</div>`:'';
   const actual=`<div class="card ins-card" id="estActual"><div class="ins-h"><span>Actuals</span><span class="ins-hv ins-faint">after the job</span></div>
@@ -6878,15 +6891,14 @@ function estCutHtml(m){if(!m||!m.gauges.length)return '';
   return `<details class="mat-cut"><summary>Shop cut list</summary>${m.gauges.map(g=>`<div class="mc-g"><div class="mc-h"><b>${g.ga} ga</b> · ${g.sheets} sheet${g.sheets!==1?'s':''} · cut ${g.cut.piece}′ pieces ${g.cut.piece===5?'across the 10′ length':'the full 10′ length'}</div>
     ${estCutLines(g).map(l=>`<div class="mc-r"><span class="mc-n">${l.n}×</span><span class="mc-t">${esc(l.txt)}</span><span class="mc-d">${l.drop>=0.5?'drop '+fq(Math.round(l.drop))+'″':''}</span></div>`).join('')}</div>`).join('')}</details>`;}
 function estMatHtml(e){const m=estMaterials(e);if(!m)return '';const M=m.M;
-  if(m.byWt){const w=m.wt,W=m.W,f0=x=>Math.round(x).toLocaleString(),cal=W.cal&&W.cal.dpl>0;
-    const body=w.lb>0?`<div class="ins-bd mat-bd">${w.gauges.map(g=>estBdRow(g.ga+' ga <span class="mat-rng">'+g.label+'</span>',`${f0(g.plan)} sq ft on plan → ${f0(g.plan*W.surf)} sq ft of metal`,f0(g.lb)+' lb')).join('')}
-      ${estBdRow('Connectors &amp; hangers','×'+(+(+W.conn).toFixed(4)),'+'+f0(w.lbC-w.lb)+' lb','ib-adj')}
+  if(m.byWt){const w=m.wt,W=m.W,f0=x=>Math.round(x).toLocaleString(),cal=W.cal&&W.cal.kM>0,km=W.kM,nm={rect:'Rectangular',round:'Round',mix:'Not marked round / rect'};
+    const body=w.lb>0?`<div class="ins-bd mat-bd">${w.shapes.map(b=>estBdRow(nm[b.sh],`${f0(b.plan)} sq ft on plan × ${+(+b.F.surf).toFixed(4)} → ${f0(b.plan*b.F.surf)} sq ft of metal × ${+(+b.F.lb1).toFixed(4)} lb × ${+(+b.F.conn).toFixed(4)} connectors &amp; hangers = ${f0(b.lbC)} lb`+`<br>${f0(b.lbC)} lb × $${+(+b.F.dpl).toFixed(4)}/lb${Math.abs(km-1)>1e-9?' × '+(+km.toFixed(3)):''}`,fmMoney(b.usd*km))).join('')}
       ${estBdRow('Duct weight','',f0(w.lbC)+' lb','ib-tot')}
-      ${estBdRow('Duct &amp; hangers',`${f0(w.lbC)} lb × $${+(+W.dpl).toFixed(4)}/lb${cal?` <b>· calibrated from ${W.cal.nM} job${W.cal.nM>1?'s':''}</b>`:''}`,fmMoney(m.duct))}
+      ${cal?estBdRow('Calibrated','× '+(+km.toFixed(3))+' from '+W.cal.nM+' job'+(W.cal.nM>1?'s':''),'','ib-adj'):''}
       ${m.flexFt>0?estBdRow('Flex duct',`${f0(m.flexFt)} ft × $${fq(W.fpl)}/ft`,fmMoney(m.flex)):''}
       ${m.tax>0?estBdRow('Sales tax',fq(M.tax)+'%','+'+fmMoney(m.tax),'ib-adj'):''}
       ${estBdRow('Duct material','',fmMoney(m.total),'ib-tot')}</div>
-      <p class="cl-note mat-note">Plan sq ft × ${fq(W.surf)} sq ft of metal per plan sq ft (assumed) × ${+(+W.lb1).toFixed(4)} lb per sq ft (your shop takeoffs)${Math.abs(W.seam-1)>1e-6?` × ${+(+W.seam).toFixed(3)}${W.cal&&W.cal.seam>0?' calibrated from shop weights':''}`:''}, then connectors &amp; hangers ×${+(+W.conn).toFixed(4)}. $ per lb includes hangers and purchased fittings. Demo isn't priced.</p>${estCutHtml(m)}`
+      <p class="cl-note mat-note">Round and rectangular each use their own figures from your shop takeoffs${w.shapes.some(b=>b.sh==='mix')?' — <b>pieces not marked round or rectangular use the blend of both; mark them in the takeoff</b>':''}. Round's metal per plan sq ft is π; rectangular's 3.0 is assumed (the plan shows no depth)${Math.abs(W.seam-1)>1e-6?` · weight × ${+(+W.seam).toFixed(3)}${W.cal&&W.cal.seam>0?' calibrated from shop weights':''}`:''}. $ per lb includes hangers and purchased fittings. Demo isn't priced.</p>${estCutHtml(m)}`
       :'<p class="cl-note" style="margin:6px 0 0">Measure new duct on the drawings to weigh and price it.</p>';
     return `<div class="card ins-card" id="estMat"><div class="ins-top"><span class="eyebrow">Duct material · by weight</span><span class="ins-links"><button type="button" class="linkbtn ib-set" data-std="mat">Prices</button></span></div>
       ${w.lb>0?`<div class="mat-hero"><b>${fmMoney(m.total)}</b><span><b>${f0(w.lbC)}</b> lb · ${f0(w.lb)} lb of metal + connectors · ${ft1(m.lf)} lf new duct</span></div>`:''}${body}</div>`;}
@@ -8046,7 +8058,14 @@ function viewEstMeasure(app){
   }
   /* ---- desktop takeoff workspace: tool ribbon, sheets, markups list and status bar (wide screens only) ---- */
   const PRO=()=>matchMedia('(min-width:1100px)').matches;
-  const sheetStat={},tkOpen=new Set();let runForced=false;   // other sheets don't change while this one is open: measure them once
+  const sheetStat={},tkOpen=new Set();let runForced=false;
+  let estShape=(()=>{try{return localStorage.getItem('ductpro-est-shape')==='round'?'round':'rect';}catch(e){return 'rect';}})();
+  const SHAPE_IC={rect:'<svg viewBox="0 0 16 16" width="14" height="14"><rect x="2" y="4" width="12" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',round:'<svg viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'};
+  // round / rectangular for the picked pieces only — a branch can differ from its main line
+  function setShape(ids,sh){const rs=ids.map(id=>S.estruns.find(x=>x.id===id)).filter(Boolean);if(!rs.length)return;
+    if(rs.every(r=>r.shape===sh)){toast('Already '+(sh==='round'?'round':'rectangular'));return;}
+    const before=rs.map(histClone),after=rs.map(x=>Object.assign(histClone(x),{shape:sh}));
+    putRuns(after);HIST.u.push({k:'edit',before,after,at:now()});HIST.r=[];refresh();toast((rs.length>1?rs.length+' pieces':'This piece')+' · '+(sh==='round'?'round':'rectangular')+' · Ctrl+Z to undo');}   // other sheets don't change while this one is open: measure them once
   function sheetTotals(x){const rs=estRunsOf(x.id);let L=0;rs.forEach(r=>{L+=estRunLenFt(r,x);});return {n:rs.length,L,A:rs.length?estDrawAreaFt(x,rs):0};}
   async function leaveTool(){
     if(mode==='run')await addRun(true);
@@ -8078,10 +8097,13 @@ function viewEstMeasure(app){
       <div class="tk-grp"><div class="tk-row">${tb('run',I.pen,'Run','r',!d.cal)}${tb('fill',I.fill,'Fill','f',!d.cal)}</div><div class="tk-gl">Measure</div></div>
       <div class="tk-grp"><div class="tk-row">${tb('grille',I.grid||I.plus,'Grilles'+(ng?' · '+ng:''),'g')}${tb('tu',I.check,'Equipment'+(nt?' · '+nt:''),'t')}${inst?'':tb('doors',I.door||I.plan,'Doors'+(d.cal&&per>0?' · '+estDoorsOf(d,per).length:''),'d',!(d.cal&&per>0))}</div><div class="tk-gl">Count</div></div>
       <div class="tk-grp"><div class="tk-kinds">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-tk="${k}" class="${k===estKind?'on':''}" style="--kc:${DUCT_KINDS[k].color}" title="${DUCT_KINDS[k].label}"><i></i>${DUCT_KINDS[k].short}</button>`).join('')}</div><div class="tk-gl">Duct type</div></div>
+      ${inst?`<div class="tk-grp"><div class="tk-row tk-seg tk-shp">${[['rect','Rect'],['round','Round']].map(([k,l])=>`<button type="button" data-tshp="${k}" class="${estShape===k?'on':''}" title="New runs, branches and fills are ${k==='round'?'round':'rectangular'}">${SHAPE_IC[k]}${l}</button>`).join('')}</div><div class="tk-gl">Shape</div></div>`:''}
       ${inst?`<div class="tk-grp"><div class="tk-row tk-seg"><button type="button" data-tsc="new" class="${demoMode?'':'on'}">New</button><button type="button" data-tsc="demo" class="${demoMode?'on':''}">Demo</button></div><div class="tk-gl">Scope</div></div>`:''}
       <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm${straight?' on':''}" data-tsnap="straight" title="Snap every point horizontal, vertical or 45° (or hold Shift)">${I.rule45}<span>Straight</span></button><button type="button" class="tk-tool sm${tieSnap?' on':''}" data-tsnap="tie" title="Starting on a run ties onto it as a branch">${I.tie}<span>Tie-in</span></button></div><div class="tk-gl">Snap</div></div>
       <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm" id="tkUndo" title="Undo (Ctrl+Z)">${I.undo}<span>Undo</span></button><button type="button" class="tk-tool sm tkredo" id="tkRedo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)">${I.undo}<span>Redo</span></button><button type="button" class="tk-tool sm" id="tkBack" title="Back to the estimate">${I.list}<span>Estimate</span></button></div><div class="tk-gl">Edit</div></div>`;
     rib.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>pickTool(b.dataset.tool));
+    rib.querySelectorAll('[data-tshp]').forEach(b=>b.onclick=()=>{estShape=b.dataset.tshp;try{localStorage.setItem('ductpro-est-shape',estShape);}catch(e){}
+      const ids=selId&&mode==='view'?[selId,...selX]:[];if(ids.length)setShape(ids,estShape);else{renderPro();toast('New pieces: '+(estShape==='round'?'round':'rectangular'));}});
     rib.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{estKind=b.dataset.tk;try{localStorage.setItem('ductpro-est-kind',estKind);}catch(e){}
       if(mode==='fill'&&fillTarget&&fillTarget.mode==='new'&&!fillGroupId)fillTarget.kind=estKind;refresh();});
     rib.querySelectorAll('[data-tsc]').forEach(b=>b.onclick=()=>{setDemo(b.dataset.tsc==='demo');refresh();});
@@ -8111,9 +8133,9 @@ function viewEstMeasure(app){
       if(!off){TL+=L;TA+=A;const kk=(m.demo?'demo:':'')+k;tot[kk]=tot[kk]||{k,demo:!!m.demo,L:0,A:0};tot[kk].L+=L;tot[kk].A+=A;}
       const lab=m.label||estGroupLabel(rs,m)||'Run';
       let h=`<tr class="tk-mr${off?' off':''}${m.id===hlRun||m.id===selId||selX.has(m.id)?' sel':''}" data-mr="${m.id}" title="Click to pick and find it · double-click for properties · Delete removes it"><td><i class="tk-dot" style="background:${DUCT_KINDS[k].color}"></i></td>
-        <td class="tk-subj"><b>${esc(lab)}</b><small>${m.demo?'Demo · ':''}${DUCT_KINDS[k].short}${mem.length>1?` · <button type="button" class="tk-tw" data-tw="${g}">${tkOpen.has(g)?'▾':'▸'} ${mem.length} parts</button>`:''}</small></td>
+        <td class="tk-subj"><b>${esc(lab)}</b><small>${m.demo?'Demo · ':''}${DUCT_KINDS[k].short}${inst?' · '+(m.shape==='round'?'○ round':m.shape==='rect'?'▭ rect':'shape not set'):''}${mem.length>1?` · <button type="button" class="tk-tw" data-tw="${g}">${tkOpen.has(g)?'▾':'▸'} ${mem.length} parts</button>`:''}</small></td>
         <td class="num">${ws.length?ws.slice(0,3).join('/')+'″':'—'}</td><td class="num">${ft1(L)}</td><td class="num">${A>=0.05?fmtS(A):'—'}</td></tr>`;
-      if(mem.length>1&&tkOpen.has(g))mem.filter(x=>x.id!==m.id).forEach(x=>{h+=`<tr class="tk-mr sub${off?' off':''}${x.id===selId||selX.has(x.id)?' sel':''}" data-mr="${x.id}"><td></td><td class="tk-subj">${x.widthMode==='fill'?'Fill':'Branch'}</td><td class="num"></td><td class="num">${ft1(estRunLenFt(x,d))}</td><td class="num">${fmtS(estAreaFt(x,d))}</td></tr>`;});
+      if(mem.length>1&&tkOpen.has(g))mem.filter(x=>x.id!==m.id).forEach(x=>{h+=`<tr class="tk-mr sub${off?' off':''}${x.id===selId||selX.has(x.id)?' sel':''}" data-mr="${x.id}"><td></td><td class="tk-subj">${x.widthMode==='fill'?'Fill':'Branch'}${inst?` <small>${x.shape==='round'?'○ round':x.shape==='rect'?'▭ rect':'shape not set'}</small>`:''}</td><td class="num"></td><td class="num">${ft1(estRunLenFt(x,d))}</td><td class="num">${fmtS(estAreaFt(x,d))}</td></tr>`;});
       return h;}).join('');
     const used=[...new Set(rs.map(r=>r.kind||'mps').concat(estGrilleList(d).map(g=>g.k)))];
     const CC=estCnt(estS()),gsz={};estGrilleList(d).forEach(g=>{const st=estGrStyle(CC,g),key='g|'+g.k+'|'+st.k+'|'+g.ce+'|'+g.ac;gsz[key]=gsz[key]||{key,k:g.k,st:st.k,ce:g.ce,ac:g.ac,nm:st.label,sub:(EST_CEILS.find(x=>x[0]===g.ce)||[,''])[1]+' · '+(EST_ACCS.find(x=>x[0]===g.ac)||[,''])[1],n:0,ids:[]};gsz[key].n++;gsz[key].ids.push(g.i);});
@@ -8459,7 +8481,7 @@ function viewEstMeasure(app){
         fillGroupId=groupId;fillLeadId=id;
       }else{const m=estRunMain(rs,fillGroupId);kind=m?m.kind:(fillTarget.kind||'mps');groupId=fillGroupId;role='fill';}
       const fm=role==='main'?null:estRunMain(rs,groupId),fDemo=inst&&(fm?!!fm.demo:!!fillTarget.demo);
-      const run={id,estId:d.estId,drawId:d.id,kind,demo:fDemo,widthMode:'fill',fillFrac:res.fillFrac,fillPoly:res.fillPoly,center:[],autoCenter:res.autoCenter||[],pts:[+nx.toFixed(5),+ny.toFixed(5)],groupId,role,label,createdAt:now()};
+      const run={id,estId:d.estId,drawId:d.id,kind,demo:fDemo,...(inst?{shape:estShape}:{}),widthMode:'fill',fillFrac:res.fillFrac,fillPoly:res.fillPoly,center:[],autoCenter:res.autoCenter||[],pts:[+nx.toFixed(5),+ny.toFixed(5)],groupId,role,label,createdAt:now()};
       S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));refresh();
       {const a=estAreaFt(run,d),lf=estRunLenFt(run,d),wi=estFillWidthFt(run,d)*12;toast((role==='main'?label+' · ':'')+(a<100?ft1(a):Math.round(a))+' sq ft · '+ft1(lf)+' lf'+(wi>0?' · '+(Math.round(wi*2)/2)+'" wide':''));}
     }catch(e){console.warn(e);toast('Fill failed — try again');renderBar();}}
@@ -8867,7 +8889,7 @@ function viewEstMeasure(app){
   }
   async function addRun(exit){
     if(temp.length<4){if(exit){mode='view';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];tempTie=false;tempTieRun=null;runGroup=null;refresh();}else toast('Tap at least two points');return;}
-    const buf=temp,raw=[].concat(...tempRaw),myTie=tempTie,myTieRun=tempTieRun,myKind=estKind,myDemoTap=demoMode;
+    const buf=temp,raw=[].concat(...tempRaw),myTie=tempTie,myTieRun=tempTieRun,myKind=estKind,myDemoTap=demoMode,myShape=estShape;
     // which run this piece belongs to is decided now, at the tap — Finish right after must not split it off
     const id=uid();let groupId,role,label='';
     if(myTie&&myTieRun){groupId=myTieRun;role='branch';}        // tapped onto an existing run -> branch of it
@@ -8881,7 +8903,7 @@ function viewEstMeasure(app){
     const gm=role==='main'?null:estRunMain(estRunsOf(d.id),groupId),myDemo=inst&&(gm?!!gm.demo:myDemoTap);
     const pts=buf.slice();if(role==='main')label=estAutoLabel(estRunsOf(d.id),myKind,myDemo);
     const o=estOptsFor(d);
-    const run={id,estId:d.estId,drawId:d.id,pts,kind:myKind,demo:myDemo,widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
+    const run={id,estId:d.estId,drawId:d.id,pts,kind:myKind,demo:myDemo,...(inst?{shape:myShape}:{}),widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
     if(exit){runGroup=null;}   // Add run stays on the same run; Finish ends it
     S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
     refresh();
@@ -8925,6 +8947,7 @@ function viewEstMeasure(app){
         <div class="cl-statrow"><span>${isFill?((cur.center&&cur.center.length)?'Your traced line is used as this run’s linear footage.':(estGroupTraced(cur)?'This run’s linear footage comes from its traced line.':'Area and centreline length are measured from the drawing’s lines (length = area ÷ width).')):(cur.widthMode==='line'?'Linear feet only — the line follows your taps.':'Width read '+(cur.widthMode==='auto'?'automatically from the drawing':'by hand')+'.')}</span></div></div>
         ${isFill&&cur.center&&cur.center.length?`<button type="button" class="btn" id="rClearTrace" style="width:100%;margin-top:10px">Use measured length instead of the traced line</button>`:''}
         ${inst?`<div class="cl-subhead">Scope — whole run</div><div style="margin-top:6px">${scopeSeg('rScope',!!gmain.demo)}</div>`:''}
+        ${inst?`<div class="cl-subhead">Shape — this ${isFill?'fill':isBranch?'branch':'piece'} only</div><div class="seg" id="rShape" style="margin-top:6px">${[['rect','Rectangular'],['round','Round']].map(([k,l])=>`<button type="button" data-sh="${k}"${cur.shape===k?' class="on"':''}>${l}</button>`).join('')}</div>${cur.shape?'':'<p class="cl-note" style="font-size:12px;margin-top:4px">Not marked yet — weighed with the blend of round and rectangular until you pick one.</p>'}`:''}
         <div class="cl-subhead">Duct type</div>
         <div class="estkinds" id="rKind">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-k="${k}" class="${(cur.kind||'mps')===k?'on':''}" style="--kc:${DUCT_KINDS[k].color}">${DUCT_KINDS[k].short}</button>`).join('')}</div>
         <div class="field" style="margin-top:12px"><label>Run name</label><input class="inp" id="rLabel" value="${esc(glabel)}" placeholder="e.g. LPS 1"></div>
@@ -8938,6 +8961,7 @@ function viewEstMeasure(app){
           else if(isBranch){h+=`<button type="button" class="btn danger" id="rDelOne" style="width:100%;margin-top:10px">Delete this branch</button><button type="button" class="btn danger" id="rDelAll" style="width:100%;margin-top:8px">Delete whole run · ${esc(glabel)}</button>`;}
           else{if(only)h+=`<button type="button" class="btn danger" id="rDelOne" style="width:100%;margin-top:10px">Delete run</button>`;else h+=`<button type="button" class="btn danger" id="rDelAll" style="width:100%;margin-top:10px">Delete whole run · ${esc(glabel)} (${members.length} parts)</button>`;}
           return h;})()}</div>`;
+      body.querySelectorAll('#rShape [data-sh]').forEach(b=>b.onclick=()=>{setShape([id],b.dataset.sh);draw();});
       body.querySelectorAll('#rKind [data-k]').forEach(b=>b.onclick=()=>{const c=S.estruns.find(x=>x.id===id);if(!c)return;c.kind=b.dataset.k;pPut('estruns',c).catch(()=>{});draw();refresh();});
       body.querySelectorAll('#rScope [data-sc]').forEach(b=>b.onclick=()=>{const dm=b.dataset.sc==='demo';if(!!gmain.demo===dm)return;
         const all=estRunsOf(d.id),m=estRunMain(all,gid)||gmain,auto=m.label&&/^(Demo )?[A-Z]+ \d+$/.test(m.label);
@@ -9051,6 +9075,7 @@ function viewEstMeasure(app){
     vbar.innerHTML=`<div class="estrun tk-edit"><span class="tk-edl"><i class="tk-dot" style="background:${DUCT_KINDS[k].color}"></i><b>${esc(m.label||'Run')}</b>${r.id!==m.id?(estIsFill(r)?' · fill':' · branch'):''}</span>
       ${area?`<button type="button" class="btn" id="edFill" title="Fill the edit area (F)">${I.fill} Fill <kbd>F</kbd></button><button type="button" class="btn" id="edErase" title="Erase from the edit area (E)">${I.x} Erase <kbd>E</kbd></button>`:''}
       <button type="button" class="btn" id="edBranch">${I.plus} Add branch</button>
+      ${inst?`<span class="tk-seg tk-shp tk-eds">${[['rect','Rect'],['round','Round']].map(([kk,l])=>`<button type="button" data-es="${kk}" class="${r.shape===kk?'on':''}" title="This ${r.id===m.id?'main line':estIsFill(r)?'fill':'branch'} only">${SHAPE_IC[kk]}${l}</button>`).join('')}</span>`:''}
       <span class="estkinds tk-edk">${Object.keys(DUCT_KINDS).map(kk=>`<button type="button" data-ek="${kk}" class="${kk===k?'on':''}" style="--kc:${DUCT_KINDS[kk].color}">${DUCT_KINDS[kk].short}</button>`).join('')}</span>
       <button type="button" class="btn" id="edProps" title="Double-click the run for this too">Properties…</button>
       <button type="button" class="btn danger" id="edDel" title="Delete">${I.trash}</button>
@@ -9059,6 +9084,7 @@ function viewEstMeasure(app){
     if(area){q('#edFill').onclick=()=>keyEdit('f');q('#edErase').onclick=()=>keyEdit('e');}
     q('#edBranch').onclick=()=>{const g=gid;selNone();startRun(g);};
     vbar.querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>retypeSel(b.dataset.ek));
+    vbar.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>setShape([selId],b.dataset.es));
     q('#edProps').onclick=()=>runSheet(selId);
     q('#edDel').onclick=()=>delMarkup(selId);
     q('#edDone').onclick=()=>{selNone();refresh();};}
