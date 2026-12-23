@@ -1310,7 +1310,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612231956';
+const BUILD='202612232012';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -8192,7 +8192,7 @@ function viewEstMeasure(app){
   /* ---- desktop takeoff workspace: tool ribbon, sheets, markups list and status bar (wide screens only) ---- */
   const PRO=()=>matchMedia('(min-width:1100px)').matches;
   const sheetStat={},tkOpen=new Set();let runForced=false;
-  let estShape=(()=>{try{return localStorage.getItem('ductpro-est-shape')==='round'?'round':'rect';}catch(e){return 'rect';}})();
+  let estShape=(()=>{try{const v=localStorage.getItem('ductpro-est-shape2');return v==='round'||v==='rect'?v:'mix';}catch(e){return 'mix';}})();
   const SHAPE_IC={rect:'<svg viewBox="0 0 16 16" width="14" height="14"><rect x="2" y="4" width="12" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',round:'<svg viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'};
   // round / rectangular for the picked pieces only — a branch can differ from its main line
   function setShape(ids,sh){const rs=ids.map(id=>S.estruns.find(x=>x.id===id)).filter(Boolean);if(!rs.length)return;
@@ -8230,13 +8230,13 @@ function viewEstMeasure(app){
       <div class="tk-grp"><div class="tk-row">${tb('run',I.pen,'Run','r',!d.cal)}${tb('fill',I.fill,'Fill','f',!d.cal)}</div><div class="tk-gl">Measure</div></div>
       <div class="tk-grp"><div class="tk-row">${tb('grille',I.grid||I.plus,'Grilles'+(ng?' · '+ng:''),'g')}${tb('tu',I.check,'Equipment'+(nt?' · '+nt:''),'t')}${inst?'':tb('doors',I.door||I.plan,'Doors'+(d.cal&&per>0?' · '+estDoorsOf(d,per).length:''),'d',!(d.cal&&per>0))}</div><div class="tk-gl">Count</div></div>
       <div class="tk-grp"><div class="tk-kinds">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-tk="${k}" class="${k===estKind?'on':''}" style="--kc:${DUCT_KINDS[k].color}" title="${DUCT_KINDS[k].label}"><i></i>${DUCT_KINDS[k].short}</button>`).join('')}</div><div class="tk-gl">Duct type</div></div>
-      ${inst?`<div class="tk-grp"><div class="tk-row tk-seg tk-shp">${[['rect','Rect'],['round','Round']].map(([k,l])=>`<button type="button" data-tshp="${k}" class="${estShape===k?'on':''}" title="New runs, branches and fills are ${k==='round'?'round':'rectangular'}">${SHAPE_IC[k]}${l}</button>`).join('')}</div><div class="tk-gl">Shape</div></div>`:''}
+      ${inst?`<div class="tk-grp"><div class="tk-row tk-seg tk-shp">${[['mix','Not marked'],['rect','Rect'],['round','Round']].map(([k,l])=>`<button type="button" data-tshp="${k}" class="${estShape===k?'on':''}" title="${k==='mix'?'New runs, branches and fills start not marked: pick round or rect on each one':'New runs, branches and fills are '+(k==='round'?'round':'rectangular')}">${SHAPE_IC[k]||''}${l}</button>`).join('')}</div><div class="tk-gl">Shape</div></div>`:''}
       ${inst?`<div class="tk-grp"><div class="tk-row tk-seg"><button type="button" data-tsc="new" class="${demoMode?'':'on'}">New</button><button type="button" data-tsc="demo" class="${demoMode?'on':''}">Demo</button></div><div class="tk-gl">Scope</div></div>`:''}
       <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm${straight?' on':''}" data-tsnap="straight" title="Snap every point horizontal, vertical or 45° (or hold Shift)">${I.rule45}<span>Straight</span></button><button type="button" class="tk-tool sm${tieSnap?' on':''}" data-tsnap="tie" title="Starting on a run ties onto it as a branch">${I.tie}<span>Tie-in</span></button></div><div class="tk-gl">Snap</div></div>
       <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm" id="tkUndo" title="Undo (Ctrl+Z)">${I.undo}<span>Undo</span></button><button type="button" class="tk-tool sm tkredo" id="tkRedo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)">${I.undo}<span>Redo</span></button><button type="button" class="tk-tool sm" id="tkBack" title="Back to the estimate">${I.list}<span>Estimate</span></button></div><div class="tk-gl">Edit</div></div>`;
     rib.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>pickTool(b.dataset.tool));
-    rib.querySelectorAll('[data-tshp]').forEach(b=>b.onclick=()=>{estShape=b.dataset.tshp;try{localStorage.setItem('ductpro-est-shape',estShape);}catch(e){}
-      const ids=selId&&mode==='view'?[selId,...selX]:[];if(ids.length)setShape(ids,estShape);else{renderPro();toast('New pieces: '+(estShape==='round'?'round':'rectangular'));}});
+    rib.querySelectorAll('[data-tshp]').forEach(b=>b.onclick=()=>{estShape=b.dataset.tshp;try{localStorage.setItem('ductpro-est-shape2',estShape);}catch(e){}
+      const ids=selId&&mode==='view'?[selId,...selX]:[];if(ids.length)setShape(ids,estShape);else{renderPro();toast('New pieces: '+(estShape==='round'?'round':estShape==='rect'?'rectangular':'not marked'));}});
     estTradeWire(rib,e,d,()=>{window.removeEventListener('keydown',onKey);});
     rib.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{estKind=b.dataset.tk;try{localStorage.setItem('ductpro-est-kind',estKind);}catch(e){}
       if(mode==='fill'&&fillTarget&&fillTarget.mode==='new'&&!fillGroupId)fillTarget.kind=estKind;refresh();});
@@ -8616,7 +8616,7 @@ function viewEstMeasure(app){
         fillGroupId=groupId;fillLeadId=id;
       }else{const m=estRunMain(rs,fillGroupId);kind=m?m.kind:(fillTarget.kind||'mps');groupId=fillGroupId;role='fill';}
       const fm=role==='main'?null:estRunMain(rs,groupId),fDemo=inst&&(fm?!!fm.demo:!!fillTarget.demo);
-      const run={id,estId:d.estId,drawId:d.id,trade,kind,demo:fDemo,...(inst?{shape:estShape}:{}),widthMode:'fill',fillFrac:res.fillFrac,fillPoly:res.fillPoly,center:[],autoCenter:res.autoCenter||[],pts:[+nx.toFixed(5),+ny.toFixed(5)],groupId,role,label,createdAt:now()};
+      const run={id,estId:d.estId,drawId:d.id,trade,kind,demo:fDemo,...(inst&&estShape!=='mix'?{shape:estShape}:{}),widthMode:'fill',fillFrac:res.fillFrac,fillPoly:res.fillPoly,center:[],autoCenter:res.autoCenter||[],pts:[+nx.toFixed(5),+ny.toFixed(5)],groupId,role,label,createdAt:now()};
       S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));refresh();
       {const a=estAreaFt(run,d),lf=estRunLenFt(run,d),wi=estFillWidthFt(run,d)*12;toast((role==='main'?label+' · ':'')+(a<100?ft1(a):Math.round(a))+' sq ft · '+ft1(lf)+' lf'+(wi>0?' · '+(Math.round(wi*2)/2)+'" wide':''));}
     }catch(e){console.warn(e);toast('Fill failed — try again');renderBar();}}
@@ -9051,7 +9051,7 @@ function viewEstMeasure(app){
     const gm=role==='main'?null:estRunMain(estRunsOf(d.id),groupId),myDemo=inst&&(gm?!!gm.demo:myDemoTap);
     const pts=buf.slice();if(role==='main')label=estAutoLabel(estRunsOf(d.id),myKind,myDemo);
     const o=estOptsFor(d);
-    const run={id,estId:d.estId,drawId:d.id,trade,pts,kind:myKind,demo:myDemo,...(inst?{shape:myShape}:{}),widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
+    const run={id,estId:d.estId,drawId:d.id,trade,pts,kind:myKind,demo:myDemo,...(inst&&myShape!=='mix'?{shape:myShape}:{}),widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
     if(exit){runGroup=null;}   // Add run stays on the same run; Finish ends it
     S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
     refresh();
