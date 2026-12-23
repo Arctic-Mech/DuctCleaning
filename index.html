@@ -1297,7 +1297,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612230025';
+const BUILD='202612231431';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3720,10 +3720,11 @@ const EST_EQUIP=[
   ['efin','Exhaust fan · inline','Fans',4],
   ['efroof','Exhaust fan · roof or wall','Fans',6],
   ['uh','Unit heater','Fans',4],
-  ['grille','Grille / register / diffuser','Air distribution',0.5],
+  ['grille','Grille / register / diffuser','Air distribution',0.6],
+  ['flex','Flex duct · per ft','Air distribution',0.0833],
   ['louv','Louver','Air distribution',3],
   ['fsd','Fire / smoke damper','Dampers',2],
-  ['mvd','Manual volume damper','Dampers',0.5],
+  ['mvd','Duct accessory · volume damper, access door','Dampers',0.37],
   ['zd','Motorized zone damper','Dampers',1.5],
   ['tstat','Thermostat / sensor','Controls',1],
   ['curb','Roof curb / penetration','Roof work',4]];
@@ -3762,13 +3763,21 @@ function estMatStd(v){const num=(x,f)=>(typeof x==='number'&&isFinite(x)&&x>=0)?
 /* Weight takeoff, the way a sheet-metal shop prices duct: pounds of metal. Plan square feet (what the drawings
    show) × surface per plan sq ft (π for round, about 3 for rectangular) × the gauge's weight per sq ft × seams
    & reinforcement, then connectors on top. Field hours and material dollars are per pound.
-   Starting figures come from a real shop takeoff: 1,898 sq ft of surface, 2,202 lb of metal, 2,393 lb with
-   connectors, 161.7 field hours for duct and hangers, $5,860 of duct and hanger material. */
-const EST_WT_LBSF=[0.906,1.156,1.406,1.656,2.156];   // galvanized 26 / 24 / 22 / 20 / 18 ga, lb per sq ft
-const EST_WT_START={on:true,surf:3.14,seam:1.12,conn:1.087,hpl:0.0676,dhpl:0.0225,dpl:2.45};   // seams set so a typical 26/24 ga mix weighs what the shop's did: 1.16 lb per sq ft of metal
-function estWtStd(w){w=(w&&typeof w==='object')?w:{};const n=(x,f,mx)=>(typeof x==='number'&&isFinite(x)&&x>0&&x<mx)?x:f,B=EST_WT_START;
-  return {on:typeof w.on==='boolean'?w.on:B.on,surf:n(w.surf,B.surf,10),seam:n(w.seam,B.seam,5),conn:n(w.conn,B.conn,3),hpl:n(w.hpl,B.hpl,2),dhpl:n(w.dhpl,B.dhpl,2),dpl:n(w.dpl,B.dpl,100),
-    lbsf:EST_WT_LBSF.map((f,i)=>n(Array.isArray(w.lbsf)?w.lbsf[i]:null,f,10))};}
+   The figures come only from the shop takeoffs (EST reports) of two jobs, duct + hangers, rectangular + round:
+     Prov St Vincent 1st Floor Cardiac CT: 1,897 sq ft · 2,202.4 lb · 2,382.7 lb w/ connectors & hangers · 161.70 field h · $5,860.39
+     Maclaren YCF Infirmary & Pharmacy:    3,975 sq ft · 4,637.1 lb · 5,111.1 lb w/ connectors & hangers · 349.12 field h · $12,692.17
+     together: 1.1648 lb per sq ft of metal · ×1.0957 connectors & hangers · 0.06817 h/lb · $2.4757/lb
+     flex 403 ft · 33.56 h · $2,861.91 (0.0833 h/ft, $7.10/ft) · air devices 133 · 79.72 h (0.60 h each)
+   Two figures aren't in the reports: metal sq ft per plan sq ft (π for round duct, about 3 for rectangular —
+   the reports never show the plan) and demo hours per lb (no demo on either job). Both are flagged as
+   assumptions, and a finished job's shop weight and demo hours calibrate them. */
+const EST_WT_LB1=1.1648;   // lb per sq ft of metal, both shop takeoffs together
+const EST_WT_START={on:true,surf:3.14,seam:1,conn:1.0957,hpl:0.06817,dhpl:0.0225,dpl:2.4757,fpl:7.10};
+const EST_WT_V=2;   // standards saved before the figures came only from the shop takeoffs are not used
+function estWtStd(w){w=(w&&typeof w==='object')?w:{};const old=w.v!==EST_WT_V;const n=(x,f,mx)=>(!old&&typeof x==='number'&&isFinite(x)&&x>0&&x<mx)?x:f,B=EST_WT_START;
+  const lb1=n(w.lb1,EST_WT_LB1,10);
+  return {v:EST_WT_V,on:typeof w.on==='boolean'?w.on:B.on,surf:n(w.surf,B.surf,10),seam:n(w.seam,B.seam,5),conn:n(w.conn,B.conn,3),hpl:n(w.hpl,B.hpl,2),dhpl:n(w.dhpl,B.dhpl,2),dpl:n(w.dpl,B.dpl,100),fpl:n(w.fpl,B.fpl,100),
+    lb1,lbsf:[lb1,lb1,lb1,lb1,lb1]};}
 // the duct sizes on an install estimate: [{k, win, lf, sf, demo}] (the same grouping the takeoff sheet uses)
 const estTick=new Map();let estTickQ=false;
 function estTickMemo(key,fn){if(estTick.has(key))return estTick.get(key);const v=fn();estTick.set(key,v);
@@ -3837,6 +3846,9 @@ function estBuildStd(s,pk){const P=EST_PROF[pk],v=(s&&s[P.key])||{},num=(x,f)=>(
     ?v.equip.filter(q=>q&&q.id).map(q=>({id:String(q.id),name:String(q.name||'Item'),group:String(q.group||'Other'),hr:num(q.hr,0)}))
     :P.equip.map(([id,name,group,hr])=>({id,name,group,hr}));
   P.auto.forEach(id=>{if(!eq.some(q=>q.id===id)){const d=P.equip.find(x=>x[0]===id);eq.push({id,name:d[1],group:d[2],hr:d[3]});}});
+  if(pk==='install'){   // figures from the shop takeoffs replace the old starting ones that were never changed
+    const fix={grille:[0.5,0.6],mvd:[0.5,0.37]};eq.forEach(q=>{const f=fix[q.id];if(f&&Math.abs(q.hr-f[0])<1e-9)q.hr=f[1];});
+    if(!eq.some(q=>q.id==='flex')){const d=P.equip.find(x=>x[0]==='flex');eq.push({id:'flex',name:d[1],group:d[2],hr:d[3]});}}
   const hf=Array.isArray(v.heightF)?v.heightF:[],cf=(v.condF&&typeof v.condF==='object')?v.condF:{},condF={};
   const conds=Array.isArray(v.conds)?v.conds.filter(c=>c&&c.k).map(c=>({k:String(c.k),label:String(c.label||'Condition'),f:num(+c.f,1)||1}))
     :P.conds.map(([k,l,f])=>({k,label:l,f:num(cf[k],f)||f}));
@@ -3913,8 +3925,9 @@ function estMatFrom(e,sizes){if(!estIsInstall(e))return null;const M=estInstStdF
   const sum=k=>gauges.reduce((t,g)=>t+g[k],0);
   const W=estWtRates(e,estInstStdFor(e));
   if(W.on){const w=estWeightOf(e,Object.assign({},M,{wt:W}),W.seam,(sizes||[]).map(z=>({k:z.k,win:z.win,lf:z.lf,sf:z.sf,demo:z.demo})));
-    const sub=w.lbC*W.dpl,tax=sub*M.tax/100;
-    return {rows,gauges,lf:sum('lf'),metal:sum('metal'),sheets:sum('sheets'),sub,extra:0,tax,total:sub+tax,M,start:false,byWt:true,wt:w,W};}
+    const flexFt=estInstParts(e).eqRows.filter(r=>r.id==='flex').reduce((t,r)=>t+r.qty,0),flex=flexFt*W.fpl;
+    const sub=w.lbC*W.dpl+flex,tax=sub*M.tax/100;
+    return {rows,gauges,lf:sum('lf'),metal:sum('metal'),sheets:sum('sheets'),sub,duct:w.lbC*W.dpl,flexFt,flex,extra:0,tax,total:sub+tax,M,start:false,byWt:true,wt:w,W};}
   const sub=sum('cost'),extra=sub*M.extra/100,tax=(sub+extra)*M.tax/100;
   return {rows,gauges,lf:sum('lf'),metal:sum('metal'),sheets:sum('sheets'),sub,extra,tax,total:sub+extra+tax,M,start:estMatIsStart(M)};}
 function estMaterials(e){return estIsInstall(e)?estTakeoff(e).mat:null;}
@@ -4351,17 +4364,18 @@ function estStandardsSheet(tab0){
   const M0=T0.install.mat,W0=M0.wt;
   const wtHtml=`<div class="cl-subhead" style="margin-top:2px">How material and install hours are figured</div>
     <div class="seg" id="wtOn" style="max-width:360px;margin:6px 0 10px"><button type="button" data-wt="1"${W0.on?' class="on"':''}>By weight (lb)</button><button type="button" data-wt="0"${W0.on?'':' class="on"'}>By sheets &amp; lf/sf rates</button></div>
-    <p class="cl-note" style="font-size:12.5px">By weight works like a shop takeoff: plan sq ft → sq ft of metal → lb by gauge → hours and $ per lb. The starting figures come from a real shop takeoff; finished jobs ticked for calibration fine-tune them.</p>
+    <p class="cl-note" style="font-size:12.5px">By weight works like your shop takeoff: plan sq ft → sq ft of metal → lb → hours and $ per lb. Every figure marked <b>shop</b> comes only from your two EST reports (Prov St Vincent and Maclaren YCF, duct + hangers). The two marked <b>assumed</b> aren't in the reports; a finished job's shop weight and demo hours calibrate them.</p>
     <div class="facgrid" style="grid-template-columns:repeat(3,1fr)">
-      <div class="field"><label>Field hours per lb</label><input class="inp" id="w_hpl" inputmode="decimal" value="${+(+W0.hpl).toFixed(4)}"></div>
-      <div class="field"><label>Demo hours per lb</label><input class="inp" id="w_dhpl" inputmode="decimal" value="${+(+W0.dhpl).toFixed(4)}"></div>
-      <div class="field"><label>Material $ per lb</label><input class="inp" id="w_dpl" inputmode="decimal" value="${+(+W0.dpl).toFixed(4)}"></div>
-      <div class="field"><label>Metal sq ft per plan sq ft</label><input class="inp" id="w_surf" inputmode="decimal" value="${+(+W0.surf).toFixed(4)}"></div>
-      <div class="field"><label>Seams &amp; reinforcement ×</label><input class="inp" id="w_seam" inputmode="decimal" value="${+(+W0.seam).toFixed(4)}"></div>
-      <div class="field"><label>Connectors ×</label><input class="inp" id="w_conn" inputmode="decimal" value="${+(+W0.conn).toFixed(4)}"></div></div>
-    <div class="cl-subhead" style="margin-top:8px;font-size:11px">Weight per sq ft by gauge (galvanized)</div>
-    <div class="facgrid" style="grid-template-columns:repeat(5,1fr)">${M0.gauges.map((g,i)=>`<div class="field"><label>${g.ga} ga lb/sq ft</label><input class="inp" id="w_lbsf_${i}" inputmode="decimal" value="${+(+W0.lbsf[i]).toFixed(4)}"></div>`).join('')}</div>
-    <p class="cl-note" style="font-size:12.5px">Hours per lb cover duct and hangers in the field. Shop fab isn't counted — it goes in your shop software. $ per lb covers duct and hangers.</p>
+      <div class="field"><label>Field hours per lb · shop</label><input class="inp" id="w_hpl" inputmode="decimal" value="${+(+W0.hpl).toFixed(4)}"></div>
+      <div class="field"><label>Demo hours per lb · assumed</label><input class="inp" id="w_dhpl" inputmode="decimal" value="${+(+W0.dhpl).toFixed(4)}"></div>
+      <div class="field"><label>Material $ per lb · shop</label><input class="inp" id="w_dpl" inputmode="decimal" value="${+(+W0.dpl).toFixed(4)}"></div>
+      <div class="field"><label>Metal sq ft per plan sq ft · assumed</label><input class="inp" id="w_surf" inputmode="decimal" value="${+(+W0.surf).toFixed(4)}"></div>
+      <div class="field"><label>Weight adjustment × · from shop weights</label><input class="inp" id="w_seam" inputmode="decimal" value="${+(+W0.seam).toFixed(4)}"></div>
+      <div class="field"><label>Connectors &amp; hangers × · shop</label><input class="inp" id="w_conn" inputmode="decimal" value="${+(+W0.conn).toFixed(4)}"></div></div>
+    <div class="facgrid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="field"><label>lb per sq ft of metal · shop</label><input class="inp" id="w_lb1" inputmode="decimal" value="${+(+W0.lb1).toFixed(4)}"></div>
+      <div class="field"><label>Flex material $ per ft · shop</label><input class="inp" id="w_fpl" inputmode="decimal" value="${+(+W0.fpl).toFixed(2)}"></div></div>
+    <p class="cl-note" style="font-size:12.5px">Hours per lb cover duct and hangers in the field (purchased round fittings included). Flex and air devices are their own lines under Equipment: 0.0833 h per ft of flex and 0.60 h per grille, from the same reports. Shop fab isn't counted — it goes in your shop software. $ per lb covers duct and hangers.</p>
     <div class="cl-subhead" style="margin-top:18px">Sheets (used for the shop cut list, and for pricing when By sheets is picked)</div>`;
   const matHtml=wtHtml+`<p class="cl-note">Install estimates price the <b>new duct's sheet metal</b> from the takeoff. Each duct size is a top and a bottom panel (width + seam) cut from 5′ × 10′ sheets; the panels are nested so offcuts get used, and the sheets are priced by gauge. Demo isn't priced, and nothing else is — labor stays in hours.</p>
     <div class="cl-subhead" style="margin-top:14px">Gauge by duct width — $ per 5′ × 10′ sheet</div>
@@ -4424,7 +4438,7 @@ function estStandardsSheet(tab0){
     const allowList=[...body.querySelectorAll(`.alw-list[data-pk="${pk}"] .an`)].map(i=>i.value.trim()).filter(Boolean);
     const mat=pk==='install'?{gauges:T.mat.gauges.map((g,i)=>({max:g.max?numOr('#m_gmax_'+i,g.max):0,price:numOr('#m_gpr_'+i,g.price)})),seam:Math.min(12,numOr('#m_seam',T.mat.seam)),
       depth:Math.min(120,numOr('#m_depth',0)),extra:Math.min(100,numOr('#m_extra',T.mat.extra)),tax:Math.min(50,numOr('#m_tax',T.mat.tax)),
-      wt:{on:!!(body.querySelector('#wtOn [data-wt="1"].on')),hpl:numOr('#w_hpl',T.mat.wt.hpl),dhpl:numOr('#w_dhpl',T.mat.wt.dhpl),dpl:numOr('#w_dpl',T.mat.wt.dpl),surf:numOr('#w_surf',T.mat.wt.surf),seam:numOr('#w_seam',T.mat.wt.seam),conn:numOr('#w_conn',T.mat.wt.conn),lbsf:T.mat.wt.lbsf.map((f,i)=>numOr('#w_lbsf_'+i,f))}}:undefined;
+      wt:{on:!!(body.querySelector('#wtOn [data-wt="1"].on')),hpl:numOr('#w_hpl',T.mat.wt.hpl),dhpl:numOr('#w_dhpl',T.mat.wt.dhpl),dpl:numOr('#w_dpl',T.mat.wt.dpl),surf:numOr('#w_surf',T.mat.wt.surf),seam:numOr('#w_seam',T.mat.wt.seam),conn:numOr('#w_conn',T.mat.wt.conn),lb1:numOr('#w_lb1',T.mat.wt.lb1),fpl:numOr('#w_fpl',T.mat.wt.fpl),v:EST_WT_V}}:undefined;
     return {...(mat?{mat}:{}),equip:LIB[pk].map(q=>({id:q.id,name:q.name,group:q.group,hr:q.hr})),zoneHr:numOr('#'+pre+'Zone',T.zoneHr),
       heightF:EST_HEIGHTS.map((_,i)=>numOr('#'+pre+'H'+i,T.heightF[i])||T.heightF[i]),condF,conds,allowList,
       contingency:Math.min(100,numOr('#'+pre+'Cont',T.contingency)),crew:Math.max(1,Math.round(numOr('#'+pre+'Crew',T.crew))||1),dayHr:numOr('#'+pre+'Day',T.dayHr)||8};};
@@ -6776,7 +6790,7 @@ function viewEstimate(app){
   {const d=app.querySelector('details.ins-more');if(d)d.addEventListener('toggle',()=>{EST_FOLD.insBd=d.open;try{localStorage.setItem('ductpro-estfold',JSON.stringify(EST_FOLD));}catch(x){}});}
   {const ap=app.querySelector('#wtCalApply');if(ap)ap.onclick=async()=>{const C=estWtCal();const v0=S.estsetArr&&S.estsetArr[0];if(!C||!v0){toast('Standards not loaded yet');return;}
     const v=JSON.parse(JSON.stringify(v0));v.inst=v.inst||{};v.inst.mat=v.inst.mat||{};const w=Object.assign({},estWtStd(v.inst.mat.wt));
-    ['hpl','dhpl','dpl','seam'].forEach(k=>{if(C[k]>0)w[k]=+C[k].toFixed(4);});v.inst.mat.wt=w;S.estsetArr=[v];estWtMemo=null;
+    ['hpl','dhpl','dpl','seam'].forEach(k=>{if(C[k]>0)w[k]=+C[k].toFixed(5);});w.v=EST_WT_V;v.inst.mat.wt=w;S.estsetArr=[v];estWtMemo=null;
     await pPut('estsettings',v).catch(()=>toast('Not saved — check connection'));toast('Saved to the Standards');render();};}
   {const t=app.querySelector('#actTune');if(t)t.onchange=async()=>{e.tuneUse=t.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));const auto=estSettings().autoTune;if(auto)await estAutoRetune().catch(()=>{});toast(t.checked?(auto?'Used for fine-tuning — estimates updated':'This job will fine-tune the multipliers (Standards → Fine-tune)'):'No longer used for fine-tuning');render();};}
   {const lo=app.querySelector('#estLfOnly');if(lo)lo.onchange=async()=>{e.lfOnly=lo.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));toast(lo.checked?'Linear feet only — new runs are plain lines, no square feet':'Square feet back on');render();};}
@@ -6861,12 +6875,13 @@ function estCutHtml(m){if(!m||!m.gauges.length)return '';
 function estMatHtml(e){const m=estMaterials(e);if(!m)return '';const M=m.M;
   if(m.byWt){const w=m.wt,W=m.W,f0=x=>Math.round(x).toLocaleString(),cal=W.cal&&W.cal.dpl>0;
     const body=w.lb>0?`<div class="ins-bd mat-bd">${w.gauges.map(g=>estBdRow(g.ga+' ga <span class="mat-rng">'+g.label+'</span>',`${f0(g.plan)} sq ft on plan → ${f0(g.plan*W.surf)} sq ft of metal`,f0(g.lb)+' lb')).join('')}
-      ${estBdRow('Connectors','×'+(+(+W.conn).toFixed(3)),'+'+f0(w.lbC-w.lb)+' lb','ib-adj')}
+      ${estBdRow('Connectors &amp; hangers','×'+(+(+W.conn).toFixed(4)),'+'+f0(w.lbC-w.lb)+' lb','ib-adj')}
       ${estBdRow('Duct weight','',f0(w.lbC)+' lb','ib-tot')}
-      ${estBdRow('Material',`${f0(w.lbC)} lb × $${fq(W.dpl)}/lb${cal?` <b>· calibrated from ${W.cal.nM} job${W.cal.nM>1?'s':''}</b>`:''}`,fmMoney(m.sub))}
+      ${estBdRow('Duct &amp; hangers',`${f0(w.lbC)} lb × $${+(+W.dpl).toFixed(4)}/lb${cal?` <b>· calibrated from ${W.cal.nM} job${W.cal.nM>1?'s':''}</b>`:''}`,fmMoney(m.duct))}
+      ${m.flexFt>0?estBdRow('Flex duct',`${f0(m.flexFt)} ft × $${fq(W.fpl)}/ft`,fmMoney(m.flex)):''}
       ${m.tax>0?estBdRow('Sales tax',fq(M.tax)+'%','+'+fmMoney(m.tax),'ib-adj'):''}
       ${estBdRow('Duct material','',fmMoney(m.total),'ib-tot')}</div>
-      <p class="cl-note mat-note">Plan sq ft × ${fq(W.surf)} sq ft of metal per plan sq ft × the gauge's lb per sq ft × ${fq(W.seam)} seams &amp; reinforcement${W.cal&&W.cal.seam>0?' (calibrated)':''}. $ per lb includes hangers. Demo isn't priced.</p>${estCutHtml(m)}`
+      <p class="cl-note mat-note">Plan sq ft × ${fq(W.surf)} sq ft of metal per plan sq ft (assumed) × ${+(+W.lb1).toFixed(4)} lb per sq ft (your shop takeoffs)${Math.abs(W.seam-1)>1e-6?` × ${+(+W.seam).toFixed(3)}${W.cal&&W.cal.seam>0?' calibrated from shop weights':''}`:''}, then connectors &amp; hangers ×${+(+W.conn).toFixed(4)}. $ per lb includes hangers and purchased fittings. Demo isn't priced.</p>${estCutHtml(m)}`
       :'<p class="cl-note" style="margin:6px 0 0">Measure new duct on the drawings to weigh and price it.</p>';
     return `<div class="card ins-card" id="estMat"><div class="ins-top"><span class="eyebrow">Duct material · by weight</span><span class="ins-links"><button type="button" class="linkbtn ib-set" data-std="mat">Prices</button></span></div>
       ${w.lb>0?`<div class="mat-hero"><b>${fmMoney(m.total)}</b><span><b>${f0(w.lbC)}</b> lb · ${f0(w.lb)} lb of metal + connectors · ${ft1(m.lf)} lf new duct</span></div>`:''}${body}</div>`;}
