@@ -705,6 +705,9 @@ details.ins-fold[open]>summary.ins-h>span:first-child::before{transform:rotate(4
 .dpk-bar{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}.dpk-bar .act{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.dpk-bar .act svg{width:15px;height:15px;flex:none}.act.danger{color:var(--danger,#dc2626)}.act[disabled]{opacity:.45;pointer-events:none}
 .row.dpick{gap:10px}.dpk-box{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:inline-grid;place-items:center;font-weight:800;font-size:13px;color:#fff}
 .row.dpick.on .dpk-box{background:var(--accent);border-color:var(--accent)}.row.dpick.on{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.tk-fade #eplan,.tk-fade #ehires{opacity:.38}
+.est-trades{max-width:420px;margin:12px 0 0}
+.tk-trade button,.tk-disc button{padding:3px 9px;font-size:12px}
 .lib-auto{font-size:11.5px;color:var(--faint);width:52px;text-align:center}
 @media (max-width:420px){.ins-total{font-size:34px}.ins-card{padding:14px}.eq-meta{flex-basis:100%;text-align:left}}
 .estgate{max-width:340px;margin:8vh auto 0;text-align:center;padding:0 4px}
@@ -1194,7 +1197,7 @@ function pScrub(v,depth){   // drop undefined at every level: one buried field r
   const o={};for(const k in v){if(!Object.prototype.hasOwnProperty.call(v,k))continue;
     const y=pScrub(v[k],depth+1);if(y!==undefined)o[k]=y;}
   return o;}
-async function pPut(store,val){
+async function pPut(store,val){val=(typeof EST_RAW!=='undefined'&&EST_RAW.get(val))||val;
   const clean={};for(const k in val){const v=pScrub(val[k],0);if(v===undefined||v instanceof Blob||k.charAt(0)==='_')continue;clean[k]=v;}
   await settleWrite(trackWrite(fdb.collection(store).doc(String(val[_keyField(store)])).set(clean,{merge:false})));
 }
@@ -1307,7 +1310,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612231706';
+const BUILD='202612231758';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3674,6 +3677,36 @@ function reportEditor(r,isNew,resume){
    The detected width shows as a shaded band you can confirm or override. */
 const estDrawsOf=id=>S.estdraws.filter(d=>d.estId===id).sort((a,b)=>a.createdAt-b.createdAt);
 const estRunsOf=drawId=>S.estruns.filter(r=>r.drawId===drawId).sort((a,b)=>a.createdAt-b.createdAt);
+const estRunsAll=estRunsOf;   // every trade's runs (the takeoff shadows estRunsOf with its own trade's)
+/* One job, any mix of trades. Each run, branch, fill, grille and equipment mark carries the trade it was taken off
+   for — cleaning, install or piping (pipe markups live on the drawing). Marks made before trades existed belong to
+   the trade their job was made as. The estimate page and the takeoff look at one trade at a time through estAs(),
+   a live view of the job whose kind reads as that trade; everything written through it lands on the job itself. */
+const EST_TRADES=[['clean','Cleaning'],['install','Install'],['piping','Piping']];
+const estBaseTrade=e=>{const r=e&&(EST_RAW.get(e)||e);return r&&(r.kind==='install'||r.kind==='piping')?r.kind:'clean';};
+const estMarkTr=(x,estId)=>(x&&(x.trade==='clean'||x.trade==='install'||x.trade==='piping'))?x.trade:estBaseTrade(estFind(x&&x.estId||estId));
+const estRunTr=r=>estMarkTr(r,r&&r.estId);
+const EST_RAW=new WeakMap();
+function estAs(e,t){if(!e)return e;const raw=EST_RAW.get(e)||e;
+  const px=new Proxy(raw,{get:(o,k)=>k==='kind'?(t==='clean'?'clean':t):k==='__trade'?t:o[k],set:(o,k,v)=>{if(k!=='kind')o[k]=v;return true;}});
+  EST_RAW.set(px,raw);return px;}
+const estRawOf=e=>EST_RAW.get(e)||e;
+// the trades a job has takeoff for, in order; a job with none yet shows the trade it was made as
+function estTradesOf(e){const raw=estRawOf(e);if(!raw)return ['clean'];const has=new Set();
+  estDrawsOf(raw.id).forEach(d=>{estRunsAll(d.id).forEach(r=>has.add(estRunTr(r)));
+    (Array.isArray(d.grilles)?d.grilles:[]).forEach(g=>has.add(estMarkTr(g,raw.id)));(Array.isArray(d.tus)?d.tus:[]).forEach(o=>has.add(estMarkTr(o,raw.id)));
+    if(['pruns','prisers','pfix','pvalves'].some(k=>Array.isArray(d[k])&&d[k].length))has.add('piping');});
+  if(raw.pipe&&Array.isArray(raw.pipe.items)&&raw.pipe.items.length)has.add('piping');
+  const out=EST_TRADES.map(x=>x[0]).filter(k=>has.has(k));return out.length?out:[estBaseTrade(raw)];}
+const estHasTrade=(e,t)=>estTradesOf(e).indexOf(t)>=0;
+function estTkTrade(e){let t=null;try{t=localStorage.getItem('ductpro-tktrade-'+estRawOf(e).id);}catch(x){}
+  return EST_TRADES.some(x=>x[0]===t)?t:estTradesOf(e)[0];}
+function estTkTradeSet(e,t){try{localStorage.setItem('ductpro-tktrade-'+estRawOf(e).id,t);localStorage.setItem('ductpro-esttab-'+estRawOf(e).id,t);}catch(x){}}
+// the takeoff's trade switch, on both the duct and the piping ribbons
+function estTradeGrp(cur,e){const raw=estRawOf(e);return `<div class="tk-grp"><div class="tk-row tk-seg tk-trade">${EST_TRADES.map(([k,l])=>`<button type="button" data-ttr="${k}" class="${k===cur?'on':''}" title="Take off for ${l.toLowerCase()}">${l}</button>`).join('')}</div>${cur==='piping'?`<div class="tk-row tk-seg tk-disc" style="margin-top:3px">${[['plumb','Plumbing'],['mech','Mechanical']].map(([k,l])=>`<button type="button" data-tdc="${k}" class="${(raw.disc==='mech'?'mech':'plumb')===k?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="tk-gl">Takeoff for</div></div>`;}
+function estTradeWire(rib,e,d,before){const raw=estRawOf(e);
+  rib.querySelectorAll('[data-ttr]').forEach(b=>b.onclick=()=>{const t=b.dataset.ttr;if(t===estTkTrade(raw))return;if(before)before();estTkTradeSet(raw,t);EVW=null;go('estmeasure',{estDrawId:d.id,replace:true});toast('Taking off for '+EST_TRADES.find(x=>x[0]===t)[1].toLowerCase());});
+  rib.querySelectorAll('[data-tdc]').forEach(b=>b.onclick=async()=>{if((raw.disc==='mech'?'mech':'plumb')===b.dataset.tdc)return;if(before)before();raw.disc=b.dataset.tdc;await pPut('estimates',raw).catch(()=>{});EVW=null;go('estmeasure',{estDrawId:d.id,replace:true});});}
 const estFind=id=>S.estimates.find(e=>e.id===id);
 const estDrawFind=id=>S.estdraws.find(d=>d.id===id);
 // duct types and their colors (medium-pressure supply orange, low-pressure supply yellow,
@@ -3701,7 +3734,7 @@ const EST_CATS=[['clean','Cleaning'],['install','Install'],['fab','Shop fab'],['
 // an estimate is a cleaning job or an install job; old estimates have no kind and are cleaning
 const estIsInstall=e=>!!(e&&e.kind==='install');
 // which runs a kind of labor counts: demo is the duct coming out, every other kind is the duct going in
-function estRunFilt(e,c){const F=estKindFilt(e),want=c==='demo';return r=>(!!(r&&r.demo))===want&&(!F||F(r));}
+function estRunFilt(e,c){const F=estKindFilt(e),want=c==='demo';const G=r=>(!!(r&&r.demo))===want&&(!F||F(r));if(F){G.t=F.t;G.kinds=F.kinds;}return G;}
 // the kinds of labor that belong on an estimate of this type
 function estCatsFor(e){return estIsInstall(e)?EST_CATS.filter(([c])=>c!=='clean'):EST_CATS.filter(([c])=>c!=='demo');}
 /* ---------- install estimating: what a ductwork / HVAC install bid is built from ----------
@@ -3803,7 +3836,7 @@ const estShapeOf=r=>r&&(r.shape==='round'||r.shape==='rect')?r.shape:'mix';
 const estTick=new Map();let estTickQ=false;
 function estTickMemo(key,fn){if(estTick.has(key))return estTick.get(key);const v=fn();estTick.set(key,v);
   if(!estTickQ){estTickQ=true;Promise.resolve().then(()=>{estTick.clear();estTickQ=false;});}return v;}
-function estSizesOf(e){return estTickMemo('sz:'+e.id+':'+(e.kinds||'')+':'+JSON.stringify(estKindsOn(e.id)),()=>estSizesOf0(e));}
+function estSizesOf(e){return estTickMemo('sz:'+e.id+':'+(estIsInstall(e)?'i':'c')+':'+JSON.stringify(estKindsOn(e.id)),()=>estSizesOf0(e));}
 function estSizesOf0(e){const by={},inst=estIsInstall(e);
   estDrawsOf(e.id).forEach(d=>{const rs=estRunsVis(e,d),groups=[];rs.forEach(r=>{const g=estGroupOf(r);if(groups.indexOf(g)<0)groups.push(g);});
     groups.forEach(g=>{const mem=rs.filter(r=>estGroupOf(r)===g),main=estRunMain(rs,g)||mem[0],dm=inst&&!!main.demo;
@@ -3821,7 +3854,7 @@ function estWeightOf(e,M,kW,sizes){const W=M.wt,kw=kW>0?kW:W.seam,B={};let lb=0,
    dollars, weight (from the shop's weight). Demo hours per lb come straight from demo actuals. A blank actual is
    never used, and nothing of the starting figures is blended in. */
 let estWtMemo=null;
-function estWtCal(){const js=(S.estimates||[]).filter(x=>estIsInstall(x)&&x.tuneUse&&x.actual&&['install','demo','mat','lb','fab'].some(k=>+x.actual[k]>0));
+function estWtCal(){const js=(S.estimates||[]).filter(x=>x.tuneUse&&x.actual&&['install','demo','mat','lb','fab'].some(k=>+x.actual[k]>0)&&estHasTrade(x,'install')).map(x=>estAs(x,'install'));
   if(!js.length)return null;
   const sig=js.map(x=>x.id+JSON.stringify(x.actual)+JSON.stringify(x.inst||{})).join('|')+'#'+(S.estruns||[]).map(r=>r.shape||'').join('')+(S.estruns||[]).length+'#'+JSON.stringify((estSettings().inst||{}).mat||{});
   if(estWtMemo&&estWtMemo.sig===sig&&estTick.has('wtcal'))return estWtMemo.v;estTickMemo('wtcal',()=>1);
@@ -3895,7 +3928,7 @@ function estInstParts(e,live){const T=estInstStdFor(e,live),pk=T.pk,PR=EST_PROF[
   const hi=Math.max(0,Math.min(EST_HEIGHTS.length-1,(+x.height)|0));let cf=T.heightF[hi];
   T.conds.forEach(c=>{if(x.cond&&x.cond[c.k])cf*=c.f;});
   const ah=x.autoHr||{},eqRows=[];
-  const autoN=pk==='install'?[['grille',estGrilleCount(e.id,F),estGrilleUnits(e,F)],['tu',estTusOn(F)?estTuCount(e.id):0,estTusOn(F)?estTuUnits(e):0]]
+  const autoN=pk==='install'?[['grille',estGrilleCount(e.id,F),estGrilleUnits(e,F)],['tu',estTusOn(F)?estTuCount(e.id,F):0,estTusOn(F)?estTuUnits(e):0]]
     :[['door',(()=>{const per=estLockS(e).lfPerDoor;return per>0?estDoorCount(e.id,per,F):0;})()]];
   autoN.forEach(([id,n,u])=>{if(!n)return;const L=lib[id];if(!L)return;const fac=u>0?u/n:1;
     eqRows.push({key:'auto:'+id,id,name:L.name,group:L.group,qty:n,hr:hrOf(ah[id],L.hr)*fac,std:L.hr*fac,fac,auto:true});});
@@ -4092,7 +4125,7 @@ function estCatHours(e,c){const s=estLockS(e),m=estCatFor(e,c),F=estRunFilt(e,c)
   // Grilles carry their own duct type. A TU box is supply equipment, so its time goes with supply —
   // counted whenever MPS or LPS is on, and left out of a return/exhaust-only reading. Either way it is
   // counted once, which is what stops the subtotals adding up to more than the whole job.
-  const grilles=estGrilleCount(e.id,F),tusAll=estTuCount(e.id),tus=estTusOn(F)?tusAll:0,
+  const grilles=estGrilleCount(e.id,F),tusAll=estTuCount(e.id,F),tus=estTusOn(F)?tusAll:0,
     xtra=c==='clean'?estGrilleUnits(e,F)*s.hrPerGrille+(tus?estTuUnits(e):0)*s.hrPerTu:0;   // install prices grilles and equipment as equipment rows
   const lf=m.hrPerLf>0?L*kL*m.hrPerLf+br+xtra:null,sf=m.hrPerSf>0?uA*kA*m.hrPerSf+br+xtra:null;
   return {lf,sf,br,kL,kA,branches,grilles,tus,tusAll,tusHeld:!tus&&tusAll>0,xtra,L,uA,m,one:estBlend(lf,sf,m),wRatio:estWRatio(L*kL*m.hrPerLf,uA*kA*m.hrPerSf)};}
@@ -4128,7 +4161,7 @@ function estTune(c,src,opt){opt=opt||{};const s=estSettings(),m=estTuneBase(s,c)
      (types left blank share what is left of the total), so even ONE job pins down the type multipliers. Grille, TU and
      build-up time and branches are shared out by each part's footage. */
   const jobs=[];
-  S.estimates.filter(e=>e.tuneUse&&e.actual&&+e.actual[c]>0).forEach(e=>{const r=src(e),div=r.div>0?r.div:1,tot=+e.actual[c],xtra=+r.xtra||0,all=estAggRows(r.rows);
+  S.estimates.filter(e=>e.tuneUse&&e.actual&&+e.actual[c]>0).map(e=>estAs(e,c==='clean'?'clean':'install')).forEach(e=>{const r=src(e),div=r.div>0?r.div:1,tot=+e.actual[c],xtra=+r.xtra||0,all=estAggRows(r.rows);
     const sp={};EST_KINDS.forEach(([k],i)=>{const h=+e.actual[c+':'+k];if(h>0&&all.some(q=>q.k===i))sp[i]=h;});
     const ks=Object.keys(sp).map(Number),L=all.reduce((t,q)=>t+q.lf,0)||1;
     const push=(rows,h,nm)=>{const sh=rows.reduce((t,q)=>t+q.lf,0)/L,act=(h-xtra*sh)/div;if(rows.length&&act>0)jobs.push({e,act,rows,n:(r.n||0)*sh,nm});};
@@ -4302,9 +4335,9 @@ function estGrStyle(C,g){return C.styles.find(x=>x.k===(g&&g.st))||C.styles[0]||
 function estGrF(C,g){return estGrStyle(C,g).f*(C.ceil[(g&&g.ce)||'drop']||1)*(C.acc[(g&&g.ac)||'ladder']||1);}
 const estEqWt=o=>(o&&+o.wt>0)?+o.wt:50;
 function estEqF(C,o){const w=estEqWt(o),b=C.wt.find(x=>x.max>0&&w<=x.max)||C.wt[C.wt.length-1]||{f:1};return b.f*(C.mount[(o&&o.mt)||'susp']||1);}
-function estEqList(d){return (Array.isArray(d&&d.tus)?d.tus:[]).map((o,i)=>{const p=estPt(o);return p?{i,p,wt:estEqWt(o),mt:(o&&o.mt)||'susp',nm:(o&&o.nm)||''}:null;}).filter(Boolean);}
-function estGrilleUnits(e,filt){const C=estCnt(estLockS(e));let n=0;estDrawsOf(e.id).forEach(d=>estGrilleList(d).forEach(g=>{if(!filt||filt({kind:g.k}))n+=estGrF(C,g)*estRep(d);}));return n;}
-function estTuUnits(e){const C=estCnt(estLockS(e));let n=0;estDrawsOf(e.id).forEach(d=>estEqList(d).forEach(o=>{n+=estEqF(C,o)*estRep(d);}));return n;}
+function estEqList(d){return (Array.isArray(d&&d.tus)?d.tus:[]).map((o,i)=>{const p=estPt(o);return p?{i,p,wt:estEqWt(o),mt:(o&&o.mt)||'susp',nm:(o&&o.nm)||'',trade:o&&o.trade}:null;}).filter(Boolean);}
+function estGrilleUnits(e,filt){filt=filt||estTradeFilt(e);const C=estCnt(estLockS(e));let n=0;estDrawsOf(e.id).forEach(d=>estGrilleList(d).forEach(g=>{if(filt({kind:g.k,trade:g.trade,estId:e.id}))n+=estGrF(C,g)*estRep(d);}));return n;}
+function estTuUnits(e){const C=estCnt(estLockS(e)),t=estIsInstall(e)?'install':'clean';let n=0;estDrawsOf(e.id).forEach(d=>estEqList(d).forEach(o=>{if(estMarkTr(o,e.id)===t)n+=estEqF(C,o)*estRep(d);}));return n;}
 function estGrilleSizes(d){if(Array.isArray(d.grilleSizes)&&d.grilleSizes.length)return d.grilleSizes;
   if(d.grilleW>0&&d.grilleH>0){const hw=d.grilleW/2,hh=d.grilleH/2;   // the one box this sheet was sized with before
     return [{id:'box',name:'Box',poly:[-hw,-hh,hw,-hh,hw,hh,-hw,hh],w:d.grilleW,h:d.grilleH}];}
@@ -4312,15 +4345,16 @@ function estGrilleSizes(d){if(Array.isArray(d.grilleSizes)&&d.grilleSizes.length
 function estGrilleSize(d,id){const a=estGrilleSizes(d);return (id&&a.find(z=>z.id===id))||a[a.length-1]||null;}
 function estGrilleList(d){const out=[];(Array.isArray(d.grilles)?d.grilles:[]).forEach((g,i)=>{
   if(Array.isArray(g)&&g.length>=2)out.push({i,p:[g[0],g[1]],k:'lps',s:null});
-  else if(g&&Array.isArray(g.p))out.push({i,p:g.p,k:g.k||'lps',s:g.s||null,st:g.st||'',ce:g.ce||'drop',ac:g.ac||'ladder'});});
+  else if(g&&Array.isArray(g.p))out.push({i,p:g.p,k:g.k||'lps',s:g.s||null,st:g.st||'',ce:g.ce||'drop',ac:g.ac||'ladder',trade:g.trade});});
   return out;}
 function estGrillePoly(d,g){const z=estGrilleSize(d,g.s);if(!z||!Array.isArray(z.poly)||z.poly.length<6)return null;
   const o=[];for(let i=0;i<z.poly.length;i+=2)o.push(g.p[0]+z.poly[i],g.p[1]+z.poly[i+1]);return o;}
-function estGrilleCount(estId,filt){let n=0;estDrawsOf(estId).forEach(d=>estGrilleList(d).forEach(g=>{if(!filt||filt({kind:g.k}))n+=estRep(d);}));return n;}
+function estGrilleCount(estId,filt){let n=0;estDrawsOf(estId).forEach(d=>estGrilleList(d).forEach(g=>{if(!filt||filt({kind:g.k,trade:g.trade,estId}))n+=estRep(d);}));return n;}
 // a TU box is supply equipment: its time rides with MPS / LPS, never with return or exhaust
-function estTusOn(F){return !F||F({kind:'mps'})||F({kind:'lps'});}
+function estTusOn(F){return !F||!F.kinds||F.kinds.has('mps')||F.kinds.has('lps');}
+const estGrilleListAll=(...a)=>estGrilleList(...a),estEqListAll=(...a)=>estEqList(...a);
 function estTuList(d){return (Array.isArray(d&&d.tus)?d.tus:[]).map(estPt).filter(Boolean);}
-function estTuCount(estId){let n=0;estDrawsOf(estId).forEach(d=>{n+=estTuList(d).length*estRep(d);});return n;}
+function estTuCount(estId,filt){let n=0;estDrawsOf(estId).forEach(d=>{n+=(Array.isArray(d.tus)?d.tus:[]).filter(o=>estPt(o)&&(!filt||!filt.t||estMarkTr(o,estId)===filt.t)).length*estRep(d);});return n;}
 function estDoorsEdited(estId){return estDrawsOf(estId).some(d=>(d.doorSkip&&d.doorSkip.length)||(d.doorAdd&&d.doorAdd.length));}
 function estBranchCount(estId,filt){let n=0;estDrawsOf(estId).forEach(d=>{estRunsOf(d.id).forEach(r=>{if(filt&&!filt(r))return;if(r.role==='branch'||(!r.role&&r.tieStart&&r.widthMode!=='fill'))n+=estRep(d);});});return n;}
 /* Which duct types this estimate is being read with. All four to start; what gets switched off is
@@ -4331,10 +4365,12 @@ function estKindsOn(estId){const all=EST_KINDS.map(([k])=>k);
   return all;}
 function estKindsSet(estId,on){const off=EST_KINDS.map(([k])=>k).filter(k=>on.indexOf(k)<0);
   try{off.length?localStorage.setItem('ductpro-estkinds-'+estId,JSON.stringify(off)):localStorage.removeItem('ductpro-estkinds-'+estId);}catch(e){}}
-function estKindFilt(e){if(!e)return null;const on=estKindsOn(e.id);
-  if(on.length>=EST_KINDS.length)return null;const set=new Set(on);return r=>set.has(r.kind||'mps');}
+function estKindFilt(e){if(!e)return null;const on=estKindsOn(e.id),t=estIsInstall(e)?'install':'clean',all=on.length>=EST_KINDS.length,set=all?null:new Set(on);
+  const F=r=>(!set||set.has(r.kind||'mps'))&&estMarkTr(r,e.id)===t;F.t=t;F.kinds=set;return F;}
+// the trade alone (no duct-type switches): cleaning's grilles and equipment
+function estTradeFilt(e){const t=estIsInstall(e)?'install':'clean',F=r=>estMarkTr(r,e.id)===t;F.t=t;F.kinds=null;return F;}
 // the duct types actually measured on this estimate
-function estKindsUsed(e){const seen=new Set();estDrawsOf(e.id).forEach(d=>estRunsOf(d.id).forEach(r=>seen.add(r.kind||'mps')));
+function estKindsUsed(e){const seen=new Set(),T=estTradeFilt(e);estDrawsOf(e.id).forEach(d=>estRunsOf(d.id).forEach(r=>{if(T(r))seen.add(r.kind||'mps');}));
   return EST_KINDS.map(([k])=>k).filter(k=>seen.has(k));}
 function estRunsVis(e,d){const F=estKindFilt(e),rs=estRunsOf(d.id);return F?rs.filter(F):rs;}
 function estStandardsSheet(tab0,job){
@@ -6096,7 +6132,7 @@ function estAskBind(root){root.querySelectorAll('[data-ask]').forEach(b=>b.oncli
 /* ---------- estimates list ---------- */
 // desktop: the estimates as a sortable table — size, hours and duct material side by side
 const estKindKey=e=>estIsPiping(e)?'piping':estIsInstall(e)?'install':'clean';
-const estKindTag=e=>estIsPiping(e)?(pipeDisc(e)==='mech'?'Mech piping':'Plumbing'):estIsInstall(e)?'Install':'Cleaning';
+const estKindTag=e=>estTradesOf(e).map(t=>t==='piping'?(pipeDisc(e)==='mech'?'Mech piping':'Plumbing'):t==='install'?'Install':'Cleaning').join(' · ');
 function estListStats(e){const o={L:0,A:0,hrs:null,mat:null};
   if(estIsPiping(e)){try{const R=estPipe(e);o.L=R.lf+R.vlf;o.hrs=R.hrs.total>0?R.hrs.total:null;o.mat=R.mat.total>0.5?R.mat.total:null;}catch(x){console.warn(x);}return o;}
   try{const t=estTakeoff(e);o.L=t.totL;o.A=t.totA;o.mat=t.mat&&t.mat.rows.length?t.mat.total:null;
@@ -6124,7 +6160,9 @@ function viewEstimates(app){
   const wide=window.innerWidth>=960;
   let rows='';
   shown.forEach(e=>{const ds=estDrawsOf(e.id),nd=ds.length;let L=0;ds.forEach(d=>estRunsOf(d.id).forEach(r=>L+=estRunLenFt(r,d)*estRep(d)));
-    let hrs=null;try{if(estIsPiping(e)){const o=estListStats(e);L=o.L;hrs=o.hrs;}else if(estIsInstall(e)){const R=estInstall(e);hrs=R.total>0?R.total:null;}else{const R=estCleanBuild(e);hrs=R.duct!=null||R.any?R.total:null;}}catch(x){}
+    let hrs=null;try{estTradesOf(e).forEach(t=>{const x=estAs(e,t);let h=null;   // every trade on the job, added up
+      if(t==='piping'){const o=estListStats(x);L+=0;h=o.hrs;}else if(t==='install'){const R=estInstall(x);h=R.total>0?R.total:null;}else{const R=estCleanBuild(x);h=R.duct!=null||R.any?R.total:null;}
+      if(h!=null)hrs=(hrs||0)+h;});}catch(x){}
     const act=e.actual&&Object.values(e.actual).some(v=>+v>0);
     rows+=`<button class="row" data-est="${e.id}"><span class="thumb">${I.ruler}</span>
       <span class="grow"><h3>${esc(e.name)}<span class="esttag">${estKindTag(e)}</span></h3><span class="meta"><span class="mono">${esc(e.number||'—')}</span> · ${nd} drawing${nd!==1?'s':''}${L>0?' · '+Math.round(L).toLocaleString()+' lf':''}${hrs!=null&&(L>0||estIsInstall(e)||estIsPiping(e))?' · '+(Math.round(hrs*10)/10)+' hrs':''}</span>
@@ -6163,10 +6201,11 @@ const EST_KIND_NOTE={piping:'Plumbing or mechanical piping: pipe by system, size
 function estForm(existing){
   const e=existing||{};const body=document.createElement('div');let kind=estIsPiping(e)?'piping':estIsInstall(e)?'install':'clean',disc=pipeDisc(e);
   const pipeFixed=!!existing;   // duct and piping keep different takeoffs: an estimate stays the kind it was made as
-  body.innerHTML=`<div class="field"><label>Type of job</label>
+  const askKind=false;   // the trade is picked in the takeoff now; a job can have cleaning, install and piping
+  body.innerHTML=`<p class="cl-note" style="margin:0 0 12px">Pick cleaning, install or piping inside the drawing takeoff — one job can have all three.</p><div class="field" style="display:none"><label>Type of job</label>
       <div class="seg" id="e_kind">${pipeFixed&&kind==='piping'?'<button type="button" data-k="piping">Piping</button>':`<button type="button" data-k="clean">Duct cleaning</button><button type="button" data-k="install">Install</button>${pipeFixed?'':'<button type="button" data-k="piping">Piping</button>'}`}</div>
       <p class="cl-note" id="e_kindNote" style="margin-top:8px"></p></div>
-    <div class="field" id="e_discF"><label>Piping trade</label>
+    <div class="field" id="e_discF" data-hide="1"><label>Piping trade</label>
       <div class="seg" id="e_disc"><button type="button" data-dc="plumb">Plumbing</button><button type="button" data-dc="mech">Mechanical</button></div>
       <p class="cl-note" style="margin-top:8px;font-size:12.5px">Plumbing: water, waste, vent, storm, gas and fixtures. Mechanical: heating and chilled water, condenser water, steam, refrigerant, condensate and equipment.</p></div>
     <div class="field"><label>Estimate number <span class="req">*</span></label>
@@ -6178,14 +6217,14 @@ function estForm(existing){
   const num=body.querySelector('#e_num');if(!existing)setTimeout(()=>num.focus(),250);
   const nDemo=existing?estDrawsOf(e.id).reduce((t,d)=>t+estRunsOf(d.id).filter(r=>r.demo).length,0):0;
   const paintKind=()=>{body.querySelectorAll('#e_kind [data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
-    body.querySelector('#e_discF').style.display=kind==='piping'?'':'none';body.querySelectorAll('#e_disc [data-dc]').forEach(b=>b.classList.toggle('on',b.dataset.dc===disc));
+    body.querySelector('#e_discF').style.display='none';body.querySelectorAll('#e_disc [data-dc]').forEach(b=>b.classList.toggle('on',b.dataset.dc===disc));
     body.querySelector('#e_kindNote').textContent=EST_KIND_NOTE[kind]+(kind==='clean'&&nDemo?` Its ${nDemo} demo run${nDemo>1?'s':''} will be left out — they come back if you switch to Install.`:'');};
   body.querySelectorAll('#e_kind [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;paintKind();});body.querySelectorAll('#e_disc [data-dc]').forEach(b=>b.onclick=()=>{disc=b.dataset.dc;paintKind();});paintKind();
   foot.onclick=async()=>{const n=num.value.trim(),nm=body.querySelector('#e_name').value.trim();
     if(!n){toast('Enter an estimate number');num.focus();return;}
     if(!nm){toast('Enter a job name');return;}
-    if(existing){Object.assign(e,{number:n,name:nm,kind});if(kind==='piping')e.disc=disc;await pPut('estimates',e);ctl.close();render();toast('Saved');}
-    else{const est={id:uid(),number:n,name:nm,kind,createdAt:now()};if(kind==='piping')est.disc=disc;S.estimates.push(est);await pPut('estimates',est);
+    if(existing){Object.assign(e,{number:n,name:nm});await pPut('estimates',e);ctl.close();render();toast('Saved');}
+    else{const est={id:uid(),number:n,name:nm,createdAt:now()};S.estimates.push(est);await pPut('estimates',est);
       ctl.close();go('estimate',{estId:est.id,estDrawId:null});toast('Estimate created');}};
 }
 /* ============================ piping estimates (plumbing + mechanical) ============================
@@ -6450,7 +6489,7 @@ function estPipe(e,opt){opt=opt||{};const std=opt.std||pipeStdFor(e),o=pipeOpts(
   R.days=R.hrs.total/Math.max(1,(+std.crew||1)*(+std.day||8));R.std=std;R.opts=o;R.disc=disc;
   return R;}
 /* fine-tuning from finished jobs: your actual hours ÷ what the estimate said, averaged — used only once you say so */
-function pipeTuneJobs(disc){const out=[];S.estimates.forEach(x=>{if(!estIsPiping(x)||pipeDisc(x)!==disc||!x.ptune)return;const a=+x.pactual;if(!(a>0))return;
+function pipeTuneJobs(disc){const out=[];S.estimates.forEach(x0=>{if(!estHasTrade(x0,'piping'))return;const x=estAs(x0,'piping');if(pipeDisc(x)!==disc||!x.ptune)return;const a=+x.pactual;if(!(a>0))return;
   try{const R=estPipe(x,{noTune:true});const est=R.hrs.adj;if(est>0)out.push({e:x,act:a,est,r:a/est});}catch(err){}});return out;}
 function pipeTuneCalc(disc){const js=pipeTuneJobs(disc);if(!js.length)return {n:0,f:1,jobs:js};const lg=js.reduce((t,j)=>t+Math.log(j.r),0)/js.length;
   return {n:js.length,f:Math.max(0.4,Math.min(2.5,Math.exp(lg))),jobs:js};}
@@ -6745,8 +6784,16 @@ function pipeGuideSheet(disc,jump){const body=document.createElement('div');body
   if(jump==='fix')setTimeout(()=>{const h=body.querySelector('#ppgFix');if(h)h.scrollIntoView({block:'start'});},300);}
 /* ---------- one estimate: drawings + grand total ---------- */
 function viewEstimate(app){
-  const e=estFind(S.estId);if(!e){S.route=['jobs','estimates'];return render();}
-  if(estIsPiping(e))return viewPipeEstimate(app,e);
+  const e0=estFind(S.estId);if(!e0){S.route=['jobs','estimates'];return render();}
+  const trs=estTradesOf(e0);let t=null;try{t=localStorage.getItem('ductpro-esttab-'+e0.id);}catch(x){}
+  if(trs.indexOf(t)<0)t=trs[0];
+  const e=estAs(e0,t);
+  if(t==='piping')viewPipeEstimate(app,e);else viewEstimate0(app,e);
+  if(trs.length>1){const hd=app.querySelector('.jobhead');const host=hd&&(hd.closest('.card')||hd);
+    if(host){const bar=document.createElement('div');bar.className='seg est-trades';
+      bar.innerHTML=trs.map(k=>`<button type="button" data-etr="${k}" class="${k===t?'on':''}">${EST_TRADES.find(x=>x[0]===k)[1]}</button>`).join('');
+      host.after(bar);bar.querySelectorAll('[data-etr]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('ductpro-esttab-'+e0.id,b.dataset.etr);localStorage.setItem('ductpro-tktrade-'+e0.id,b.dataset.etr);}catch(x){}render();});}}}
+function viewEstimate0(app,e){
   // estimates are locked by default: the first time one is opened with rates to capture, it keeps them
   {const s0=estSettings();   // wait for any pending fine-tune to settle, so the lock keeps what you were shown
    if(e.lock===undefined&&estCatUsed(s0,estIsInstall(e)?'install':'clean')&&(!s0.autoTune||s0.tunedSig===estTuneSig(s0))){
@@ -7102,7 +7149,7 @@ function estTakeoff(e){const rows=[],byKind={},bySize={};let totL=0,totA=0,demL=
   const ko=k=>EST_KINDS.findIndex(x=>x[0]===k);
   const cb=inst?null:estCleanBuild(e);
   const sizes=Object.values(bySize).sort((a,b)=>(a.demo-b.demo)||ko(a.k)-ko(b.k)||b.win-a.win);
-  return {inst,mat:inst?estMatFrom(e,sizes):null,ins:inst?estInstall(e):null,cb:cb&&cb.any?cb:null,demL,demA,newL:totL-demL,newA:totA-demA,rows,sizes:Object.values(bySize).sort((a,b)=>(a.demo-b.demo)||ko(a.k)-ko(b.k)||b.win-a.win),kinds:EST_KINDS.map(([k])=>byKind[k]).concat(EST_KINDS.map(([k])=>byKind[k+'|d'])).filter(Boolean),totL,totA,doors:inst?0:estDoorCount(e.id,s.lfPerDoor,F),branches:estBranchCount(e.id,F),hrs,actual:e.actual||{},filtered:!!F,grilles:estGrilleCount(e.id,F),tus:estTusOn(F)?estTuCount(e.id):0,tusAll:estTuCount(e.id),tusHeld:!estTusOn(F)&&estTuCount(e.id)>0};}
+  return {inst,mat:inst?estMatFrom(e,sizes):null,ins:inst?estInstall(e):null,cb:cb&&cb.any?cb:null,demL,demA,newL:totL-demL,newA:totA-demA,rows,sizes:Object.values(bySize).sort((a,b)=>(a.demo-b.demo)||ko(a.k)-ko(b.k)||b.win-a.win),kinds:EST_KINDS.map(([k])=>byKind[k]).concat(EST_KINDS.map(([k])=>byKind[k+'|d'])).filter(Boolean),totL,totA,doors:inst?0:estDoorCount(e.id,s.lfPerDoor,F),branches:estBranchCount(e.id,F),hrs,actual:e.actual||{},filtered:!!(F&&F.kinds),grilles:estGrilleCount(e.id,F),tus:estTusOn(F)?estTuCount(e.id):0,tusAll:estTuCount(e.id),tusHeld:!estTusOn(F)&&estTuCount(e.id)>0};}
 function estTakeoffText(e){const t=estTakeoff(e),f1=x=>x==null?'—':(Math.round(x*10)/10).toLocaleString(),f0=x=>Math.round(x).toLocaleString();
   const out=[`${e.number||''} · ${e.name||''}`.trim()+(t.inst?' · Install':''),'',t.inst?`New duct: ${f1(t.newL)} lf · ${f0(t.newA)} sq ft${t.demL?` · Demo: ${f1(t.demL)} lf · ${f0(t.demA)} sq ft`:''}`:`Total: ${f1(t.totL)} lf · ${f0(t.totA)} sq ft · ${t.branches} branches${t.doors?` · ${t.doors} access doors`:''}${t.grilles?` · ${t.grilles} grilles`:''}${t.tusAll?` · ${t.tusAll} equipment${t.tusHeld?' (with supply)':''}`:''}`];
   if(t.kinds.length){out.push('','By duct type:');t.kinds.forEach(k=>out.push(`  ${k.demo?'Demo · ':''}${k.type}: ${f1(k.lf)} lf · ${f0(k.sf)} sq ft`));}
@@ -7748,7 +7795,7 @@ function viewPipeMeasure(app,d,e){
     const ctx=mode==='fix'?`<div class="tk-grp"><div class="tk-row"><select class="pp-sel pp-wide" id="ppFix">${PIPE_FIX_LIST.filter(f=>f[3]===disc).map(f=>opt(f[0],f[1],f[0]===cur.fix)).join('')}</select></div><div class="tk-gl">Fixture / equipment</div></div>`
       :mode==='valve'?`<div class="tk-grp"><div class="tk-row"><select class="pp-sel pp-wide" id="ppVal">${PIPE_SPEC_LIST.filter(v=>v[7]===disc||v[7]==='both').map(v=>opt(v[0],v[1],v[0]===cur.valve)).join('')}</select></div><div class="tk-gl">Valve / specialty</div></div>`
       :mode==='riser'?`<div class="tk-grp"><div class="tk-row"><input class="pp-sel pp-num" id="ppRft" inputmode="decimal" value="${ft1(cur.rft)}" title="Vertical feet"><span class="pp-u">ft</span><div class="tk-row tk-seg" style="flex:none"><button type="button" data-rd="up" class="${cur.rdir==='up'?'on':''}">↑ Up</button><button type="button" data-rd="dn" class="${cur.rdir==='dn'?'on':''}">↓ Down</button></div></div><div class="tk-gl">Riser height</div></div>`:'';
-    rib.innerHTML=`<div class="tk-grp"><div class="tk-row">${TOOLS.slice(0,2).map(tb).join('')}</div><div class="tk-gl">Navigate</div></div>
+    rib.innerHTML=estTradeGrp('piping',e)+`<div class="tk-grp"><div class="tk-row">${TOOLS.slice(0,2).map(tb).join('')}</div><div class="tk-gl">Navigate</div></div>
       <div class="tk-grp"><div class="tk-row">${tb(TOOLS[2])}</div><div class="tk-gl">Calibrate</div></div>
       <div class="tk-grp"><div class="tk-row">${TOOLS.slice(3).map(tb).join('')}</div><div class="tk-gl">Take off</div></div>
       <div class="tk-grp"><div class="tk-kinds pp-sys">${SYSK.map(k=>{const s=PIPE_SYS[k];return `<button type="button" data-ps="${k}" class="${k===cur.sys?'on':''}" style="--kc:${s.color}" title="${esc(s.label)}"><i></i>${esc(s.short)}</button>`;}).join('')}</div><div class="tk-gl">System</div></div>
@@ -7758,6 +7805,7 @@ function viewPipeMeasure(app,d,e){
       ${ctx}
       <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm${straight?' on':''}" data-psn="straight" title="Every point horizontal, vertical or 45°">${I.rule45}<span>Straight</span></button><button type="button" class="tk-tool sm${tieSnap?' on':''}" data-psn="tie" title="Starting or ending on a pipe tees into it">${I.tie}<span>Tee-in</span></button><button type="button" class="tk-tool sm${showTags?' on':''}" data-psn="tags" title="Size tags on the plan">${I.note||I.list}<span>Tags</span></button></div><div class="tk-gl">Snap · show</div></div>
       <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm" id="ppUndo">${I.undo}<span>Undo</span></button><button type="button" class="tk-tool sm tkredo" id="ppRedo">${I.undo}<span>Redo</span></button><button type="button" class="tk-tool sm" id="ppEst">${I.list}<span>Estimate</span></button></div><div class="tk-gl">Edit</div></div>`;
+    estTradeWire(rib,e,d,()=>{window.removeEventListener('keydown',onKey);if(mode==='pipe'&&temp.length>=4)finishRun();clearTimeout(saveT);pPut('estdrawings',d).catch(()=>{});});
     rib.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>tool(b.dataset.pt));
     rib.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>setSys(b.dataset.ps));
     rib.querySelector('#ppSize').onchange=ev=>{cur.size=ev.target.value;saveCur();applyPick();};
@@ -7938,10 +7986,18 @@ function viewPipeMeasure(app,d,e){
 }
 function viewEstMeasure(app){
   const estS=()=>estLockS(estFind(d&&d.estId));
+  const tkFade=()=>{try{return localStorage.getItem('ductpro-tk-fade')==='1';}catch(e){return false;}};
+  const tkFadeSet=on=>{try{localStorage.setItem('ductpro-tk-fade',on?'1':'0');}catch(e){}app.classList.toggle('tk-fade',on);toast(on?'Drawing faded — Shift+D or FADE to undo':'Drawing at full strength');};
   const tkTips=()=>{try{return localStorage.getItem('ductpro-tk-tips')!=='0';}catch(e){return true;}};   // the drawing's estimate may be locked to older standards
   const d=estDrawFind(S.estDrawId);if(!d){S.route=['jobs','estimates','estimate'];return render();}
-  const e=estFind(d.estId)||{};
-  if(estIsPiping(e))return viewPipeMeasure(app,d,e);
+  const e0=estFind(d.estId)||{},trade=estTkTrade(e0);
+  if(trade==='piping')return viewPipeMeasure(app,d,estAs(e0,'piping'));
+  const e=estAs(e0,trade);
+  // this takeoff sees only its own trade's markups
+  const estRunsOf=id=>estRunsAll(id).filter(r=>estRunTr(r)===trade);
+  const estGrilleList=x=>estGrilleListAll(x).filter(g=>estMarkTr(g,x.estId)===trade);
+  const estEqList=x=>estEqListAll(x).filter(o=>estMarkTr(o,x.estId)===trade);
+  const estTuList=x=>(Array.isArray(x&&x.tus)?x.tus:[]).filter(o=>estMarkTr(o,x.estId)===trade).map(estPt).filter(Boolean);
   const inst=estIsInstall(e);   // install estimates take new duct and demo off the same sheets
   let demoMode=false;try{demoMode=inst&&localStorage.getItem('ductpro-est-demo')==='1';}catch(err){}
   const setDemo=v=>{demoMode=!!v;try{localStorage.setItem('ductpro-est-demo',demoMode?'1':'0');}catch(err){}};
@@ -8028,8 +8084,10 @@ function viewEstMeasure(app){
     if(segw&&segw.some(w=>Math.abs(w-segw[0])>segw[0]*0.03)){let o='';for(let i=0;i+3<r.pts.length;i+=2){const [x1,y1]=toPx(r.pts[i],r.pts[i+1]),[x2,y2]=toPx(r.pts[i+2],r.pts[i+3]);
         o+=`<path class="eband" d="M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${(segw[i/2]*1000).toFixed(2)}" stroke-linecap="butt" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}return o;}
     return `<path class="eband" d="${ptsPath(r.pts)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="butt" stroke-linejoin="round" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
-  function lineSvg(arr,col,id,temp,tieStart,demo){
-    let s=`<path d="${ptsPath(arr)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${temp?' stroke-dasharray="6 4"':`${demo?' stroke-dasharray="9 6"':''} data-run="${id}" style="cursor:pointer;pointer-events:auto"`}/>`;
+  function lineSvg(arr,col,id,temp,tieStart,demo,hiLite){
+    // a highlighter band under the line, so what's done stands out from the drawing's own linework
+    const hl=temp||!hiLite?'':`<path d="${ptsPath(arr)}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity="0.38" style="pointer-events:none"/><path d="${ptsPath(arr)}" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity="0.55" style="pointer-events:none"/>`;
+    let s=hl+`<path d="${ptsPath(arr)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${temp?' stroke-dasharray="6 4"':`${demo?' stroke-dasharray="9 6"':''} data-run="${id}" style="cursor:pointer;pointer-events:auto"`}/>`;
     return s;}
   function renderInk(){
     let h='';const rs=estRunsOf(d.id).filter(r=>!hideK.has(r.kind||'mps'));
@@ -8047,7 +8105,7 @@ function viewEstMeasure(app){
         const da=r.demo?' stroke-dasharray="9 6"':'';
         if(r.center&&r.center.length)r.center.forEach(cp=>{h+=`<path d="${ptsPath(cp.pts)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${da} data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;});
         else if(!estGroupTraced(r)&&r.autoCenter&&r.autoCenter.length>=4)h+=`<path d="${ptsPath(r.autoCenter)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${da} data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
-      else h+=lineSvg(r.pts,col,r.id,false,r.tieStart,r.demo);});
+      else h+=lineSvg(r.pts,col,r.id,false,r.tieStart,r.demo,r.widthMode==='line');});
     for(const hid of [...new Set([hlRun].concat(selIds()).filter(Boolean))]){const hr=S.estruns.find(x=>x.id===hid);
       if(hr){const w=(dotR()*3).toFixed(2);let dd='';
         if(hr.pts&&hr.pts.length>=4)dd=ptsPath(hr.pts);
@@ -8148,7 +8206,7 @@ function viewEstMeasure(app){
     const rib=app.querySelector('#tkRib'),sh=app.querySelector('#tkSheets'),mk=app.querySelector('#tkMarks'),st=app.querySelector('#tkStat');if(!rib)return;
     const tb=(t,ic,lab,key,dis)=>`<button type="button" class="tk-tool${toolOn(t)?' on':''}" data-tool="${t}" title="${lab} (${key.toUpperCase()})"${dis?' disabled':''}>${ic}<span>${lab}</span></button>`;
     const ng=estGrilleList(d).length,nt=estTuList(d).length,per=estS().lfPerDoor;
-    rib.innerHTML=`<div class="tk-grp"><div class="tk-row">${tb('pan',I.move,'Select','v')}${tb('ruler',I.ruler,'Measure','m',!d.cal)}</div><div class="tk-gl">Navigate</div></div>
+    rib.innerHTML=estTradeGrp(trade,e)+`<div class="tk-grp"><div class="tk-row">${tb('pan',I.move,'Select','v')}${tb('ruler',I.ruler,'Measure','m',!d.cal)}</div><div class="tk-gl">Navigate</div></div>
       <div class="tk-grp"><div class="tk-row">${tb('scale',I.ruler,d.cal?'Scale':'Set scale','k')}</div><div class="tk-gl">Calibrate</div></div>
       <div class="tk-grp"><div class="tk-row">${tb('run',I.pen,'Run','r',!d.cal)}${tb('fill',I.fill,'Fill','f',!d.cal)}</div><div class="tk-gl">Measure</div></div>
       <div class="tk-grp"><div class="tk-row">${tb('grille',I.grid||I.plus,'Grilles'+(ng?' · '+ng:''),'g')}${tb('tu',I.check,'Equipment'+(nt?' · '+nt:''),'t')}${inst?'':tb('doors',I.door||I.plan,'Doors'+(d.cal&&per>0?' · '+estDoorsOf(d,per).length:''),'d',!(d.cal&&per>0))}</div><div class="tk-gl">Count</div></div>
@@ -8160,6 +8218,7 @@ function viewEstMeasure(app){
     rib.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>pickTool(b.dataset.tool));
     rib.querySelectorAll('[data-tshp]').forEach(b=>b.onclick=()=>{estShape=b.dataset.tshp;try{localStorage.setItem('ductpro-est-shape',estShape);}catch(e){}
       const ids=selId&&mode==='view'?[selId,...selX]:[];if(ids.length)setShape(ids,estShape);else{renderPro();toast('New pieces: '+(estShape==='round'?'round':'rectangular'));}});
+    estTradeWire(rib,e,d,()=>{window.removeEventListener('keydown',onKey);});
     rib.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{estKind=b.dataset.tk;try{localStorage.setItem('ductpro-est-kind',estKind);}catch(e){}
       if(mode==='fill'&&fillTarget&&fillTarget.mode==='new'&&!fillGroupId)fillTarget.kind=estKind;refresh();});
     rib.querySelectorAll('[data-tsc]').forEach(b=>b.onclick=()=>{setDemo(b.dataset.tsc==='demo');refresh();});
@@ -8228,9 +8287,10 @@ function viewEstMeasure(app){
       <button type="button" class="tk-sb tk-tg${straight?' on':''}" data-tsnap="straight">STRAIGHT</button><button type="button" class="tk-sb tk-tg${tieSnap?' on':''}" data-tsnap="tie">TIE-IN</button>
       <span class="tk-sb tk-live" id="tkLive"></span><span class="tk-grow"></span>
       <span class="tk-sb">${rs.length} markup${rs.length!==1?'s':''} · <b>${ft1(TL)}</b> lf · <b>${fmtS(TA)}</b> sf${estRep(d)>1?` <span class="tk-repx">× ${estRep(d)} = <b>${ft1(TL*estRep(d))}</b> lf · <b>${fmtS(TA*estRep(d))}</b> sf</span>`:''}</span>
-      <button type="button" class="tk-sb tk-tg${tkTips()?' on':''}" id="tkTips" title="Show or hide the tips over the plan">TIPS</button><button type="button" class="tk-sb" id="tkKeys" title="Keyboard shortcuts (?)">?</button><span class="tk-zm"><button type="button" id="tkZo" title="Zoom out">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="tkZi" title="Zoom in">+</button><button type="button" id="tkZf" title="Fit the sheet">Fit</button></span>`;
+      <button type="button" class="tk-sb tk-tg${tkFade()?' on':''}" id="tkFade" title="Fade the drawing so your takeoff stands out (Shift+D)">FADE</button><button type="button" class="tk-sb tk-tg${tkTips()?' on':''}" id="tkTips" title="Show or hide the tips over the plan">TIPS</button><button type="button" class="tk-sb" id="tkKeys" title="Keyboard shortcuts (?)">?</button><span class="tk-zm"><button type="button" id="tkZo" title="Zoom out">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="tkZi" title="Zoom in">+</button><button type="button" id="tkZf" title="Fit the sheet">Fit</button></span>`;
     st.querySelector('#tkSc').onclick=scaleSheet;
     st.querySelector('#tkStDone').onclick=()=>setSheetDone('done');st.querySelector('#tkStNone').onclick=()=>setSheetDone('none');st.querySelector('#tkNext').onclick=nextOpenSheet;st.querySelector('#tkRep').onclick=repSheet;st.querySelector('#tkKeys').onclick=keysSheet;
+    st.querySelector('#tkFade').onclick=()=>{tkFadeSet(!tkFade());renderPro();};
     st.querySelector('#tkTips').onclick=()=>{const on=!tkTips();try{localStorage.setItem('ductpro-tk-tips',on?'1':'0');}catch(e){}app.classList.toggle('tk-notips',!on);renderPro();toast(on?'Tips shown':'Tips hidden — TIPS brings them back');};
     st.querySelectorAll('[data-tsnap]').forEach(b=>b.onclick=()=>rib.querySelector(`[data-tsnap="${b.dataset.tsnap}"]`).click());
     st.querySelector('#tkZo').onclick=()=>app.querySelector('#ezout').click();st.querySelector('#tkZi').onclick=()=>app.querySelector('#ezin').click();st.querySelector('#tkZf').onclick=fit;
@@ -8449,13 +8509,13 @@ function viewEstMeasure(app){
     if(grilleKind==='tu'){
       if(!Array.isArray(d.tus))d.tus=[];
       const R=Math.max(14,dotR()*2.4);let hit=-1,best=R;
-      d.tus.forEach((o,i)=>{const pt=estPt(o);if(!pt)return;const [x,y]=toPx(pt[0],pt[1]),dd=Math.hypot(x-px,y-py);if(dd<best){best=dd;hit=i;}});
-      if(hit>=0)d.tus.splice(hit,1);else d.tus.push({p:[+nx.toFixed(6),+ny.toFixed(6)],wt:+grDef.wt>0?+grDef.wt:50,mt:grDef.mt||'susp'});
+      d.tus.forEach((o,i)=>{const pt=estPt(o);if(!pt||estMarkTr(o,d.estId)!==trade)return;const [x,y]=toPx(pt[0],pt[1]),dd=Math.hypot(x-px,y-py);if(dd<best){best=dd;hit=i;}});
+      if(hit>=0)d.tus.splice(hit,1);else d.tus.push({p:[+nx.toFixed(6),+ny.toFixed(6)],wt:+grDef.wt>0?+grDef.wt:50,mt:grDef.mt||'susp',trade});
       grHist(before);saveGrilleSoon();refresh();return;}
     if(!Array.isArray(d.grilles))d.grilles=[];
     const hit=markerAt(cx,cy,'g');
     if(hit)d.grilles.splice(hit.i,1);
-    else{const C=estCnt(estS());d.grilles.push({p:[+nx.toFixed(6),+ny.toFixed(6)],k:grilleKind,st:grDef.st||C.styles[0].k,ce:grDef.ce||'drop',ac:grDef.ac||'ladder'});}
+    else{const C=estCnt(estS());d.grilles.push({p:[+nx.toFixed(6),+ny.toFixed(6)],k:grilleKind,st:grDef.st||C.styles[0].k,ce:grDef.ce||'drop',ac:grDef.ac||'ladder',trade});}
     grHist(before);saveGrilleSoon();refresh();}
   // the check mark or equipment box under the pointer: {t:'g'|'e', i}
   function markerAt(cx,cy,only){const {nx,ny}=toNorm(cx,cy),[px,py]=toPx(nx,ny),R=Math.max(13,dotR()*2.4);let hit=null,best=R;
@@ -8537,7 +8597,7 @@ function viewEstMeasure(app){
         fillGroupId=groupId;fillLeadId=id;
       }else{const m=estRunMain(rs,fillGroupId);kind=m?m.kind:(fillTarget.kind||'mps');groupId=fillGroupId;role='fill';}
       const fm=role==='main'?null:estRunMain(rs,groupId),fDemo=inst&&(fm?!!fm.demo:!!fillTarget.demo);
-      const run={id,estId:d.estId,drawId:d.id,kind,demo:fDemo,...(inst?{shape:estShape}:{}),widthMode:'fill',fillFrac:res.fillFrac,fillPoly:res.fillPoly,center:[],autoCenter:res.autoCenter||[],pts:[+nx.toFixed(5),+ny.toFixed(5)],groupId,role,label,createdAt:now()};
+      const run={id,estId:d.estId,drawId:d.id,trade,kind,demo:fDemo,...(inst?{shape:estShape}:{}),widthMode:'fill',fillFrac:res.fillFrac,fillPoly:res.fillPoly,center:[],autoCenter:res.autoCenter||[],pts:[+nx.toFixed(5),+ny.toFixed(5)],groupId,role,label,createdAt:now()};
       S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));refresh();
       {const a=estAreaFt(run,d),lf=estRunLenFt(run,d),wi=estFillWidthFt(run,d)*12;toast((role==='main'?label+' · ':'')+(a<100?ft1(a):Math.round(a))+' sq ft · '+ft1(lf)+' lf'+(wi>0?' · '+(Math.round(wi*2)/2)+'" wide':''));}
     }catch(e){console.warn(e);toast('Fill failed — try again');renderBar();}}
@@ -8965,7 +9025,7 @@ function viewEstMeasure(app){
     const gm=role==='main'?null:estRunMain(estRunsOf(d.id),groupId),myDemo=inst&&(gm?!!gm.demo:myDemoTap);
     const pts=buf.slice();if(role==='main')label=estAutoLabel(estRunsOf(d.id),myKind,myDemo);
     const o=estOptsFor(d);
-    const run={id,estId:d.estId,drawId:d.id,pts,kind:myKind,demo:myDemo,...(inst?{shape:myShape}:{}),widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
+    const run={id,estId:d.estId,drawId:d.id,trade,pts,kind:myKind,demo:myDemo,...(inst?{shape:myShape}:{}),widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
     if(exit){runGroup=null;}   // Add run stays on the same run; Finish ends it
     S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
     refresh();
@@ -9220,7 +9280,7 @@ function viewEstMeasure(app){
       +sec('While measuring',[['Enter','Add the run / done'],['Esc','Finish / cancel'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)'],['Ctrl','Hold to place anywhere — no straight or run snapping']])
       +sec('Picked markup',[['Click','Pick it to edit — fill, erase, branch, type, delete'],['Double-click','Properties'],['Shift / Ctrl click','Add or drop more picks'],['Ctrl A','Pick every run on the sheet'],['F / E','Fill / erase its area (paint bucket)'],['Delete','Delete it'],['Shift 1–4','Change its duct type'],['Ctrl C','Copy it'],['Ctrl Shift C','Copy the whole sheet, counts too'],['Ctrl V','Paste in place — on this or another sheet'],['Esc','Let go']])
       +sec('Edit',[['Ctrl Z','Undo — deletes, pastes and type changes too'],['Ctrl Shift Z or Ctrl Y','Redo']])
-      +sec('View',[['+ / −','Zoom in / out'],['0','Fit the sheet'],['PgUp / PgDn','Previous / next sheet'],['N','Next sheet not yet checked'],['Wheel','Zoom at the pointer'],['Middle-drag','Pan, in any tool'],['?','This list']]);
+      +sec('View',[['+ / −','Zoom in / out'],['0','Fit the sheet'],['Shift+D','Fade the drawing'],['PgUp / PgDn','Previous / next sheet'],['N','Next sheet not yet checked'],['Wheel','Zoom at the pointer'],['Middle-drag','Pan, in any tool'],['?','This list']]);
     sheetShell({title:'Keyboard shortcuts',bodyNode:body});}
   const onKey=e=>{if(S.route[S.route.length-1]!=='estmeasure'){window.removeEventListener('keydown',onKey);return;}
     if((e.ctrlKey||e.metaKey)&&((e.key==='z'||e.key==='Z')&&e.shiftKey||e.key==='y'||e.key==='Y')){if(mode==='filledit')return;e.preventDefault();redoLast();return;}
@@ -9239,6 +9299,7 @@ function viewEstMeasure(app){
     if(typing||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.scrim.open'))return;
     const vis=sel=>{const b=app.querySelector(sel);return b&&!b.disabled&&b.offsetParent?b:null;};
     const press=(...sels)=>{for(const q of sels){const b=vis(q);if(b){e.preventDefault();b.click();return true;}}return false;};
+    if(PRO()&&e.shiftKey&&(e.key==='D'||e.key==='d')){e.preventDefault();tkFadeSet(!tkFade());renderPro();return;}
     if(PRO()&&!e.shiftKey&&TOOLKEYS[e.key]&&mode!=='filledit'){e.preventDefault();pickTool(TOOLKEYS[e.key]);return;}
     if(PRO()){
       if(e.key==='?'){e.preventDefault();keysSheet();return;}
@@ -9262,7 +9323,7 @@ function viewEstMeasure(app){
       else press('#eUndo','#eFillUndo');}};
   if(window.__estKey)window.removeEventListener('keydown',window.__estKey);window.__estKey=onKey;   // one listener, however often this screen redraws
   window.addEventListener('keydown',onKey);
-  app.classList.toggle('tk-notips',!tkTips());
+  app.classList.toggle('tk-notips',!tkTips());app.classList.toggle('tk-fade',tkFade());
 
   // ---- pan / zoom / tap ----
   const ptrs=new Map();let panStart=null,pinch=null,moved=0,downXY=null;
