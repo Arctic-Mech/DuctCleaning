@@ -695,6 +695,8 @@ details.ins-fold[open]>summary.ins-h>span:first-child::before{transform:rotate(4
 .tk-ck{color:#dc2626;font-weight:800;font-size:14px;line-height:1}.tk-cg{cursor:pointer}.tk-ced td{padding:6px 4px 10px!important}.tk-ced .inp{width:auto;min-height:32px;padding:4px 8px;font-size:12.5px;margin:0 4px 4px 0}.tk-ced small{display:block;color:var(--muted);font-size:11.5px}.ced-w{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;margin-right:6px}.ced-w .inp{width:60px}
 .ins-more{margin-top:6px}.ins-more>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--accent);padding:6px 0;list-style:none}.ins-more>summary::-webkit-details-marker{display:none}.ins-more>summary::before{content:'▸ ';}.ins-more[open]>summary::before{content:'▾ ';}
 .wt-cal .cal-r{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:6px 0;border-top:1px solid var(--line)}.wt-cal .cal-r small{grid-column:1/-1;color:var(--muted);font-size:11.5px}
+#app:has(#tkRib) #evbar .estrun.tk-edit{gap:6px!important;max-width:none;flex-wrap:nowrap;justify-content:center}.tk-edit .btn svg{width:15px;height:15px}.tk-edl{display:inline-flex;align-items:center;gap:6px;font-size:13px;margin-right:4px}.tk-edit .btn{min-height:34px;padding:5px 10px;font-size:13px;width:auto;flex:none}.tk-edit kbd{font:600 10.5px var(--mono,monospace);opacity:.6;border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:2px}
+#app:has(#tkRib) #evbar .tk-edit>.estkinds.tk-edk{display:inline-flex!important;width:auto;margin:0}.tk-edk button{min-height:32px;padding:4px 10px;font-size:12px}
 .lib-auto{font-size:11.5px;color:var(--faint);width:52px;text-align:center}
 @media (max-width:420px){.ins-total{font-size:34px}.ins-card{padding:14px}.eq-meta{flex-basis:100%;text-align:left}}
 .estgate{max-width:340px;margin:8vh auto 0;text-align:center;padding:0 4px}
@@ -1297,7 +1299,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612231503';
+const BUILD='202612231556';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -8066,7 +8068,7 @@ function viewEstMeasure(app){
   const TOOLKEYS={v:'pan',k:'scale',m:'ruler',r:'run',f:'fill',g:'grille',t:'tu',d:'doors'};
   function toolOn(t){return t==='ruler'?mode==='ruler':t==='pan'?mode==='view':t==='scale'?mode==='cal':t==='run'?mode==='run':t==='fill'?(mode==='fill'||mode==='filledit'):t==='grille'?(mode==='grille'&&grilleKind!=='tu'):t==='tu'?(mode==='grille'&&grilleKind==='tu'):t==='doors'?mode==='doors':false;}
   function renderPro(){
-    vbar.classList.toggle('tk-idle',mode==='view');
+    vbar.classList.toggle('tk-idle',mode==='view'&&!(selId&&!selX.size&&S.estruns.some(x=>x.id===selId)));
     if(!PRO())return;
     const rib=app.querySelector('#tkRib'),sh=app.querySelector('#tkSheets'),mk=app.querySelector('#tkMarks'),st=app.querySelector('#tkStat');if(!rib)return;
     const tb=(t,ic,lab,key,dis)=>`<button type="button" class="tk-tool${toolOn(t)?' on':''}" data-tool="${t}" title="${lab} (${key.toUpperCase()})"${dis?' disabled':''}>${ic}<span>${lab}</span></button>`;
@@ -8141,7 +8143,7 @@ function viewEstMeasure(app){
       else cntOpen=['e',k==='wt'?(parseFloat(el.value)>0?parseFloat(el.value):50):o.wt,k==='mt'?el.value:o.mt].join('|');
       grHist(before);saveGrilleSoon();refresh();};});
     mk.querySelectorAll('[data-mr]').forEach(tr=>{tr.onclick=ev=>{if(ev&&(ev.shiftKey||ev.ctrlKey||ev.metaKey)&&selId){pickRun(tr.dataset.mr,true);return;}
-      mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=tr.dataset.mr;focusRun(tr.dataset.mr,true);renderBar();runSheet(tr.dataset.mr);};});
+      mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=tr.dataset.mr;focusRun(tr.dataset.mr,true);renderBar();};tr.ondblclick=()=>runSheet(tr.dataset.mr);});
     // status bar
     st.innerHTML=`<button type="button" class="tk-sb" id="tkSc" title="Change the scale">${I.ruler}<span>${d.cal?esc(estScaleLabel(d)):'No scale'}</span></button>
       <button type="button" class="tk-sb tk-st${d.done==='done'?' on':''}" id="tkStDone" title="Mark this sheet taken off">✓ DONE</button><button type="button" class="tk-sb tk-st nd${d.done==='none'?' on':''}" id="tkStNone" title="Nothing to take off on this sheet">NO DUCT</button><button type="button" class="tk-sb" id="tkNext" title="Next sheet not marked (N)">NEXT ›</button><button type="button" class="tk-sb tk-rep${estRep(d)>1?' on':''}" id="tkRep" title="Typical sheet: count everything on it more than once (identical floors)">×${estRep(d)}</button>
@@ -8179,7 +8181,7 @@ function viewEstMeasure(app){
     document.documentElement.classList.toggle('placing',mode!=='view');
     if(mode==='view'){
       const sl=PRO()?selLabel():'';
-      hint.innerHTML=sl?`${I.move}<span>${sl} · Del delete · Ctrl+C copy · Shift+1–4 type · ${selX.size?'Shift-click adds or drops':'F fill · E erase · Shift-click to add'} · Esc</span>`:d.cal?`${I.move}<span>${PRO()?'Scroll to zoom · drag to pan · R run · F fill · M measure · ? shortcuts':'Pinch to zoom · drag&nbsp;to&nbsp;pan'}</span>`:`${I.info}<span>Set the scale to start measuring</span>`;
+      hint.innerHTML=sl?`${I.move}<span>${sl} · Del delete · Ctrl+C copy · Shift+1–4 type · ${selX.size?'Shift-click adds or drops':'F fill · E erase · double-click properties · Shift-click to add'} · Esc</span>`:d.cal?`${I.move}<span>${PRO()?'Scroll to zoom · drag to pan · R run · F fill · M measure · ? shortcuts':'Pinch to zoom · drag&nbsp;to&nbsp;pan'}</span>`:`${I.info}<span>Set the scale to start measuring</span>`;
       const ng=estGrilleList(d).length,nt=estTuList(d).length;
       vbar.innerHTML=`<button class="btn" id="eCal">${I.ruler} ${d.cal?'Scale':'Set scale'}</button>
         <button class="btn primary block" id="eRun"${d.cal?'':' disabled style="opacity:.5"'}>${I.pen} Measure run</button>
@@ -8194,6 +8196,7 @@ function viewEstMeasure(app){
       vbar.querySelector('#eTu').onclick=()=>startGrille('tu');
       vbar.querySelector('#eDoors').onclick=()=>{if(!(estS().lfPerDoor>0)){toast('Set “access door every ___ feet” in Standards first');return;}
         if(!d.cal){toast('Set the scale first');return;}mode='doors';refresh();};
+      editStrip();
     }else if(mode==='ruler'){
       const L=temp.length>=4?estLenFt(temp,d):0;
       hint.innerHTML=`${I.ruler}<span>${temp.length>=4?`Measured <b>${ftIn(L)}</b> (${ft1(L)} ft) · ${temp.length/2} points`:'Click points to measure — nothing is saved'} · Shift = straight · Esc to leave</span>`;
@@ -9032,7 +9035,6 @@ function viewEstMeasure(app){
     if(!PRO()){runSheet(id);return;}
     if(add&&selId){const cur=[selId,...selX];if(cur.indexOf(id)>=0){if(id===selId){selId=[...selX][0]||null;selX.delete(selId);}else selX.delete(id);}else selX.add(id);}
     else{selX.clear();selId=id;}refresh();
-    if(!add)setTimeout(()=>{if(viewer.isConnected&&selId===id&&!document.querySelector('.scrim.open'))runSheet(id);},0);
     const tr=app.querySelector(`#tkMarks [data-mr="${id}"]`)||(()=>{const r=S.estruns.find(x=>x.id===id);return r?app.querySelector(`#tkMarks [data-mr="${(estRunMain(estRunsOf(d.id),estGroupOf(r))||r).id}"]`):null;})();
     if(tr)tr.scrollIntoView({block:'nearest'});}
   // what a pick covers: a fill or branch on its own; a run's main line brings its whole run
@@ -9042,6 +9044,24 @@ function viewEstMeasure(app){
   function selPicks(){return [selId,...selX].filter(id=>id&&S.estruns.some(x=>x.id===id&&x.drawId===d.id));}
   function selAll(){const out=[],seen=new Set();selPicks().forEach(id=>selParts(id).forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);out.push(x);}}));return out;}
   function selIds(){return selAll().map(x=>x.id);}
+  // one click on a run: edit it right here — fill / erase its area, branch it, retype, delete. Double-click: properties.
+  function editStrip(){const on=PRO()&&mode==='view'&&selId&&!selX.size,r=on?S.estruns.find(x=>x.id===selId):null;
+    vbar.classList.toggle('tk-idle',PRO()&&mode==='view'&&!r);if(!r)return;
+    const rs=estRunsOf(d.id),gid=estGroupOf(r),m=estRunMain(rs,gid)||r,k=m.kind||'mps',area=!(r.widthMode==='manual'||r.widthMode==='line');
+    vbar.innerHTML=`<div class="estrun tk-edit"><span class="tk-edl"><i class="tk-dot" style="background:${DUCT_KINDS[k].color}"></i><b>${esc(m.label||'Run')}</b>${r.id!==m.id?(estIsFill(r)?' · fill':' · branch'):''}</span>
+      ${area?`<button type="button" class="btn" id="edFill" title="Fill the edit area (F)">${I.fill} Fill <kbd>F</kbd></button><button type="button" class="btn" id="edErase" title="Erase from the edit area (E)">${I.x} Erase <kbd>E</kbd></button>`:''}
+      <button type="button" class="btn" id="edBranch">${I.plus} Add branch</button>
+      <span class="estkinds tk-edk">${Object.keys(DUCT_KINDS).map(kk=>`<button type="button" data-ek="${kk}" class="${kk===k?'on':''}" style="--kc:${DUCT_KINDS[kk].color}">${DUCT_KINDS[kk].short}</button>`).join('')}</span>
+      <button type="button" class="btn" id="edProps" title="Double-click the run for this too">Properties…</button>
+      <button type="button" class="btn danger" id="edDel" title="Delete">${I.trash}</button>
+      <button type="button" class="btn" id="edDone" title="Esc">Done</button></div>`;
+    const q=x=>vbar.querySelector(x);
+    if(area){q('#edFill').onclick=()=>keyEdit('f');q('#edErase').onclick=()=>keyEdit('e');}
+    q('#edBranch').onclick=()=>{const g=gid;selNone();startRun(g);};
+    vbar.querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>retypeSel(b.dataset.ek));
+    q('#edProps').onclick=()=>runSheet(selId);
+    q('#edDel').onclick=()=>delMarkup(selId);
+    q('#edDone').onclick=()=>{selNone();refresh();};}
   function selLabel(){if(selX.size){const ps=selAll();if(!ps.length)return '';let L=0;ps.forEach(x=>L+=estRunLenFt(x,d));return `<b>${selPicks().length} picked</b> · ${ps.length} part${ps.length!==1?'s':''} · ${ft1(L)} lf`;}
     const ps=selId?selParts(selId):[];if(!ps.length)return '';const rs=estRunsOf(d.id),m=estRunMain(rs,estGroupOf(ps[0]))||ps[0];
     let L=0;ps.forEach(x=>L+=estRunLenFt(x,d));const lab=ps.length===1&&estIsFill(ps[0])?'Fill':(m.label||estGroupLabel(rs,m)||'Run');
@@ -9112,7 +9132,7 @@ function viewEstMeasure(app){
     body.innerHTML=sec('Tools',[['V','Select / pan'],['M','Measure — check a length, nothing saved'],['K','Set or change the scale'],['R','Run'],['F','Fill'],['G','Grilles'],['T','Equipment']].concat(inst?[]:[['D','Access doors']]))
       +sec('Duct type',kinds.map((k,i)=>[String(i+1),DUCT_KINDS[k].label]))
       +sec('While measuring',[['Enter','Add the run / done'],['Esc','Finish / cancel'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)'],['Ctrl','Hold to place anywhere — no straight or run snapping']])
-      +sec('Picked markup',[['Click','Pick it and open its properties (on the plan or in the list)'],['Shift / Ctrl click','Add or drop more picks'],['Ctrl A','Pick every run on the sheet'],['F / E','Fill / erase its area (paint bucket)'],['Delete','Delete it'],['Shift 1–4','Change its duct type'],['Ctrl C','Copy it'],['Ctrl Shift C','Copy the whole sheet, counts too'],['Ctrl V','Paste in place — on this or another sheet'],['Esc','Let go']])
+      +sec('Picked markup',[['Click','Pick it to edit — fill, erase, branch, type, delete'],['Double-click','Properties'],['Shift / Ctrl click','Add or drop more picks'],['Ctrl A','Pick every run on the sheet'],['F / E','Fill / erase its area (paint bucket)'],['Delete','Delete it'],['Shift 1–4','Change its duct type'],['Ctrl C','Copy it'],['Ctrl Shift C','Copy the whole sheet, counts too'],['Ctrl V','Paste in place — on this or another sheet'],['Esc','Let go']])
       +sec('Edit',[['Ctrl Z','Undo — deletes, pastes and type changes too'],['Ctrl Shift Z or Ctrl Y','Redo']])
       +sec('View',[['+ / −','Zoom in / out'],['0','Fit the sheet'],['PgUp / PgDn','Previous / next sheet'],['N','Next sheet not yet checked'],['Wheel','Zoom at the pointer'],['Middle-drag','Pan, in any tool'],['?','This list']]);
     sheetShell({title:'Keyboard shortcuts',bodyNode:body});}
@@ -9190,6 +9210,7 @@ function viewEstMeasure(app){
   function up(ev){if(mode==='filledit'){editStrokeEnd();return;}if(!ptrs.has(ev.pointerId))return;const was1=ptrs.size===1;ptrs.delete(ev.pointerId);
     if(ptrs.size<2)pinch=null;if(ptrs.size===0){if(was1&&moved<6){if(mode==='grille')grilleTap(ev.clientX,ev.clientY);else if(mode==='doors')doorTap(ev.clientX,ev.clientY);else if(mode==='fill'){if(fillStep==='trace')fillAddPoint(ev.clientX,ev.clientY);else doFill(ev.clientX,ev.clientY);}else if(mode!=='view')addPoint(ev.clientX,ev.clientY,ev.shiftKey,ev.ctrlKey||ev.metaKey);else{const mh=markerAt(ev.clientX,ev.clientY);if(mh&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){markerSheet(mh);panStart=null;return;}const id=runAt(ev.clientX,ev.clientY);if(id)pickRun(id,ev.shiftKey||ev.ctrlKey||ev.metaKey);else if(selId&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){selNone();refresh();}}}panStart=null;}}
   viewer.addEventListener('pointerup',up);viewer.addEventListener('pointercancel',up);
+  viewer.addEventListener('dblclick',ev=>{if(mode!=='view'||!PRO())return;const id=runAt(ev.clientX,ev.clientY);if(id){ev.preventDefault();runSheet(id);}});
   viewer.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse')tkLive(ev);});
   viewer.addEventListener('pointerleave',()=>tkLive(null));
   viewer.addEventListener('pointerleave',()=>{if(!editPainting)brushHide();});
