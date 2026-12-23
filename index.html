@@ -702,6 +702,9 @@ details.ins-fold[open]>summary.ins-h>span:first-child::before{transform:rotate(4
 .stdbody.std-wt .byrate,.stdbody:not(.std-wt) .bywt{display:none}
 .jobstd-bn{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
 .jobstd-bn b{display:block}.jobstd-bn span{font-size:12.5px;color:var(--muted)}.jobstd-acts{display:flex;gap:6px}.jobstd-acts .btn{min-height:34px;padding:5px 10px;font-size:13px}
+.dpk-bar{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}.dpk-bar .act{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.dpk-bar .act svg{width:15px;height:15px;flex:none}.act.danger{color:var(--danger,#dc2626)}.act[disabled]{opacity:.45;pointer-events:none}
+.row.dpick{gap:10px}.dpk-box{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:inline-grid;place-items:center;font-weight:800;font-size:13px;color:#fff}
+.row.dpick.on .dpk-box{background:var(--accent);border-color:var(--accent)}.row.dpick.on{background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .lib-auto{font-size:11.5px;color:var(--faint);width:52px;text-align:center}
 @media (max-width:420px){.ins-total{font-size:34px}.ins-card{padding:14px}.eq-meta{flex-basis:100%;text-align:left}}
 .estgate{max-width:340px;margin:8vh auto 0;text-align:center;padding:0 4px}
@@ -1304,7 +1307,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612231701';
+const BUILD='202612231706';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -4048,6 +4051,16 @@ function estLockSnap(s0){const s=s0||estSettings(),o={at:Date.now(),s:{},cats:{}
   o.inst=estBuildStd(s,'install');o.cbuild=estBuildStd(s,'clean');
   return o;}
 const estLocked=e=>!!(e&&e.lock&&e.lock.cats);
+/* delete drawings and everything measured on them: runs, branches and fills (and with the drawing its grilles,
+   equipment and doors, which are kept on it), and its PDF unless another drawing still uses it */
+async function estDeleteDraws(ds){const ids=new Set(ds.map(d=>d.id));
+  for(const r of (S.estruns||[]).filter(r=>ids.has(r.drawId)))await pDel('estruns',r.id).catch(()=>{});
+  S.estruns=(S.estruns||[]).filter(r=>!ids.has(r.drawId));
+  for(const d of ds){S.estdraws=S.estdraws.filter(x=>x.id!==d.id);
+    if(!estPdfShared(d))try{const ch=await pdfChunksByKey(d.pdfKey);for(const x of ch)await pDel('pdfchunks',x.id);}catch(x){}
+    await pDel('estdrawings',d.id).catch(()=>{});}
+  if(typeof estTick!=='undefined')estTick.clear();}
+let estDrawPick=null;   // the drawings ticked on an estimate page while picking several to delete
 /* Standards just for one job: opened from inside a job, Standards edits a copy kept on that job (e.own). The job is
    priced from it exactly the way a locked job is priced from its snapshot, so nothing else moves. The copy starts as
    the figures the job uses right now (tuning and weight calibration baked in), so opening it changes nothing. */
@@ -6743,7 +6756,8 @@ function viewEstimate(app){
     const rp=estRep(d);rn.forEach(r=>{totL+=estRunLenFt(r,d)*rp;});if(inst)rv.forEach(r=>{if(r.demo)demL+=estRunLenFt(r,d)*rp;});totA+=estDrawAreaFt(d,rn)*rp;totG+=estGrilleList(d).length*rp;});
   let list='';
   draws.forEach(d=>{const rs=estRunsVis(e,d);let l=0;rs.forEach(r=>l+=estRunLenFt(r,d));const ng=estGrilleList(d).length,nt=estTuList(d).length;
-    list+=`<button class="row" data-d="${d.id}"><span class="thumb">${d.img?`<img src="${esc(d.img)}" alt="">`:I.plan}</span>
+    const pk=estDrawPick&&estDrawPick.est===e.id,on=pk&&estDrawPick.ids.has(d.id);
+    list+=`<button class="row${pk?' dpick':''}${on?' on':''}" data-d="${d.id}"${pk?` aria-pressed="${on}"`:''}>${pk?`<span class="dpk-box">${on?'✓':''}</span>`:''}<span class="thumb">${d.img?`<img src="${esc(d.img)}" alt="">`:I.plan}</span>
       <span class="grow"><h3>${esc(d.name)}${d.done?` <span class="dst${d.done==='done'?' ok':''}">${d.done==='done'?'Done':'No duct'}</span>`:''}</h3><span class="meta">${estRep(d)>1?`<b class="drep">×${estRep(d)} typical</b> · `:''}${d.cal?esc(estScaleLabel(d))+' · ':'No scale yet · '}${rs.length} run${rs.length!==1?'s':''}${rs.length?' · '+ft1(l)+' lf':''}${ng?' · '+ng+' grille'+(ng!==1?'s':''):''}${nt?' · '+nt+' TU':''}</span></span>
       <span class="chev">${I.chev}</span></button>`;});
   const P0=inst?estInstallHtml(e):(()=>{const Rc=estCleanBuild(e),s=estLockS(e),sh=s.show,bmode=(e.branchMode==='none')?'none':'flat';const H={};EST_CATS.forEach(([c])=>H[c]=estCatHours(e,c));
@@ -6808,7 +6822,8 @@ function viewEstimate(app){
         <label class="cl-row" style="display:flex;align-items:center;gap:10px;padding:7px 0"><input type="checkbox" id="estLfOnly"${e.lfOnly?' checked':''} style="width:20px;height:20px"><span>Linear feet only — single-line drawings (no square feet)</span></label>
         <p class="cl-note" style="margin:6px 0 0;font-size:12.5px">Lines always follow your taps — tap at each turn.</p>
       </div>${P0.tail?`<div class="est-tail">${P0.tail}</div>`:''}</div>
-      <aside class="est-draws"><div class="section-head"><h2>Drawings${draws.length>1&&draws.some(x=>x.done)?` <span class="dchk">${draws.filter(x=>x.done).length} of ${draws.length} checked</span>`:''}</h2><button type="button" class="act est-add2" id="addEst2">${I.upload} Add drawing</button></div>
+      <aside class="est-draws"><div class="section-head"><h2>Drawings${draws.length>1&&draws.some(x=>x.done)?` <span class="dchk">${draws.filter(x=>x.done).length} of ${draws.length} checked</span>`:''}</h2>${estDrawPick&&estDrawPick.est===e.id?`<span class="dpk-bar"><button type="button" class="act" id="dpkAll">${estDrawPick.ids.size===draws.length?'None':'All'}</button><button type="button" class="act danger" id="dpkDel"${estDrawPick.ids.size?'':' disabled'}>${I.trash} Delete${estDrawPick.ids.size?' '+estDrawPick.ids.size:''}</button><button type="button" class="act" id="dpkX">Cancel</button></span>`
+        :`<span class="dpk-bar">${draws.length?`<button type="button" class="act" id="dpkOn">Select</button>`:''}<button type="button" class="act est-add2" id="addEst2">${I.upload} Add drawing</button></span>`}</div>
       ${draws.length?`<div class="card" style="padding:0">${list}</div>`
         :`<div class="empty"><div class="ic">${I.plan}</div><h2>No drawings yet</h2><p>Upload a PDF to measure.</p></div>`}
       </aside></div>
@@ -6851,6 +6866,15 @@ function viewEstimate(app){
   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go('estmeasure',{estDrawId:b.dataset.d}));
   const input=app.querySelector('#estInput');
   app.querySelector('#addEst').onclick=()=>input.click();{const a2=app.querySelector('#addEst2');if(a2)a2.onclick=()=>input.click();}
+  {const qa=k=>app.querySelector(k),pk=()=>estDrawPick&&estDrawPick.est===e.id;
+    if(qa('#dpkOn'))qa('#dpkOn').onclick=()=>{estDrawPick={est:e.id,ids:new Set()};render();};
+    if(qa('#dpkX'))qa('#dpkX').onclick=()=>{estDrawPick=null;render();};
+    if(qa('#dpkAll'))qa('#dpkAll').onclick=()=>{const all=estDrawPick.ids.size===draws.length;estDrawPick.ids=new Set(all?[]:draws.map(d=>d.id));render();};
+    if(qa('#dpkDel'))qa('#dpkDel').onclick=async()=>{const ds=draws.filter(d=>estDrawPick.ids.has(d.id));if(!ds.length)return;
+      const nr=(S.estruns||[]).filter(r=>ds.some(d=>d.id===r.drawId)).length,ng=ds.reduce((t,d)=>t+estGrilleList(d).length+estTuList(d).length,0);
+      if(!await confirmDialog({title:`Delete ${ds.length} drawing${ds.length>1?'s':''}?`,message:`${ds.length>1?'These drawings':'This drawing'} and everything measured on ${ds.length>1?'them':'it'} — ${nr} run${nr!==1?'s':''}${ng?', '+ng+' grille and equipment marks':''} — will be removed, and this estimate's numbers drop them.`,confirmText:'Delete'}))return;
+      await estDeleteDraws(ds);estDrawPick=null;render();toast(ds.length+' drawing'+(ds.length>1?'s':'')+' deleted');};
+    if(pk())app.querySelectorAll('.est-draws [data-d]').forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopImmediatePropagation();const id=b.dataset.d;if(estDrawPick.ids.has(id))estDrawPick.ids.delete(id);else estDrawPick.ids.add(id);render();});}
   input.onchange=async()=>{const f=input.files[0];input.value='';if(f)await addEstPlanFlow(e,f);};
 }
 /* ---------- an install estimate: the bid, line by line, and the parts you set per job ---------- */
@@ -9045,9 +9069,7 @@ function viewEstMeasure(app){
     rc.onclick=()=>{c.close();setTimeout(scaleSheet,200);};
     rl.onclick=()=>{c.close();runsListSheet();};
     del.onclick=async()=>{c.close();if(!await confirmDialog({title:'Delete drawing?',message:'This drawing, its scale and its runs will be removed.',confirmText:'Delete'}))return;
-      for(const r of estRunsOf(d.id))await pDel('estruns',r.id).catch(()=>{});S.estruns=S.estruns.filter(r=>r.drawId!==d.id);
-      if(!estPdfShared(d))try{const ch=await pdfChunksByKey(d.pdfKey);for(const x of ch)await pDel('pdfchunks',x.id);}catch(x){}
-      S.estdraws=S.estdraws.filter(x=>x.id!==d.id);await pDel('estdrawings',d.id).catch(()=>{});
+      await estDeleteDraws([d]);
       EVW=null;S.route=['jobs','estimates','estimate'];render();toast('Drawing deleted');};
   };
   function runsListSheet(){
