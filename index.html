@@ -591,9 +591,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
   .est-add2{display:inline-flex}
   .content.est-page+.est-bar{display:none}
   .content.est-page:has(.est-3){padding-left:max(20px,calc((100% - 1760px)/2));padding-right:max(20px,calc((100% - 1760px)/2))}
-  .est-cols.est-3{grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(380px,430px)}
+  .est-cols.est-3{grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(400px,480px)}
   .est-3>.est-draws{grid-column:1;grid-row:1;position:sticky;top:12px;max-height:calc(100vh - 96px);overflow:auto}
-  .est-3>.est-main{grid-column:2}.est-3>.est-side{grid-column:3}
+  .est-3>.est-side{grid-column:2}.est-3>.est-main{grid-column:3}
   .est-draws>.section-head{margin-top:12px;flex-wrap:wrap;gap:8px}
   .est-draws .row .meta{white-space:normal}
 }
@@ -1304,7 +1304,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612231643';
+const BUILD='202612231701';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -3902,7 +3902,7 @@ function estInstParts(e,live){const T=estInstStdFor(e,live),pk=T.pk,PR=EST_PROF[
   const zones=Math.max(0,Math.round(+x.zones||0)),zoneHr=hrOf(x.zoneHr,T.zoneHr),zoneHrs=zones*zoneHr;
   const allowRows=(Array.isArray(x.allow)?x.allow:[]).map((a,i)=>({i,name:String((a&&a.name)||''),hr:Math.max(0,+(a&&a.hr)||0)}));
   const allow=allowRows.reduce((t,a)=>t+a.hr,0);
-  const pct=hrOf(x.contingency,T.contingency),crew=(+x.crew>0)?+x.crew:T.crew;
+  const pct=0,crew=(+x.crew>0)?+x.crew:T.crew;
   const contEx=Object.assign({},x.contEx||{});
   return {pk,PR,T,x,hi,cf,eqRows,equip,nEq,zones,zoneHr,zoneHrs,allowRows,allow,pct,crew,contEx};}
 // the whole install estimate, line by line
@@ -4391,8 +4391,7 @@ function estStandardsSheet(tab0,job){
     <div class="alw-list" data-pk="${pk}">${T.allowList.map(n=>alwRow(n)).join('')}</div>
     <button type="button" class="addrow" data-aadd="${pk}">${I.plus} Add allowance name</button>
     <div class="cl-subhead">Starting point for each ${what} estimate</div>
-    <div class="facgrid" style="grid-template-columns:repeat(3,1fr)">
-      <div class="field"><label>Contingency %</label><input class="inp" id="${pre}Cont" inputmode="decimal" value="${T.contingency}"></div>
+    <div class="facgrid" style="grid-template-columns:repeat(2,1fr)">
       <div class="field"><label>Crew size</label><input class="inp" id="${pre}Crew" inputmode="numeric" value="${T.crew}"></div>
       <div class="field"><label>Hours per day</label><input class="inp" id="${pre}Day" inputmode="decimal" value="${T.dayHr}"></div></div>`;};
   const M0=T0.install.mat,W0=M0.wt;
@@ -6782,13 +6781,13 @@ function viewEstimate(app){
         ${sh.factors&&facLine.length?`<div class="cl-statrow" id="estFac" style="margin-top:10px;font-size:12.5px"><span>${facLine.join('<br>')}</span></div>`:''}
         ${sh.note?(dv.any?`<p class="cl-note" style="margin:10px 0 0;font-size:12.5px">Hrs by lf and hrs by sf each already include branch time${facOn?' and your duct-type / size factors':''} — pick whichever your crew prices by. Branch load adds ${noteAdd}.</p>`:'<p class="cl-note" style="margin:10px 0 0">Set your standards (hours per lf and/or sf, access door spacing, branch load) to estimate labor and doors.</p>'):''}</div>`+estCleanTotalHtml(e,Rc),tail:estBuildCards(e,Rc),main:`${sh.actuals?(()=>{const a=e.actual||{};const cats=EST_CATS.filter(([c])=>c==='clean'||sh[c+'Lf']||sh[c+'Sf']||+a[c]>0);
           const cmp=c=>{const act=+a[c];if(!(act>0))return '';const h=H[c],parts=[];if(c==='clean'&&Rc.any&&Rc.sub>0)parts.push(`whole job ${ft1(Rc.sub)}h (${Rc.sub>=act?'+':''}${((Rc.sub/act-1)*100).toFixed(0)}%)`);if(h.lf!=null)parts.push(`by lf ${ft1(h.lf)}h (${h.lf>=act?'+':''}${((h.lf/act-1)*100).toFixed(0)}%)`);if(h.sf!=null)parts.push(`by sf ${ft1(h.sf)}h (${h.sf>=act?'+':''}${((h.sf/act-1)*100).toFixed(0)}%)`);return parts.length?`<div style="font-size:12px;color:var(--muted);margin-top:2px">Estimated ${parts.join(' · ')}</div>`:'';};
-          return `<div class="card" id="estActual" style="padding:14px 16px;margin-top:12px"><div class="eyebrow" style="margin-bottom:8px">Actual hours (after the job)</div>
+          return `<details class="card ins-fold" id="estActual" data-fold="actual"${EST_FOLD.actual?' open':''} style="padding:14px 16px;margin-top:12px"><summary class="ins-h"><span class="eyebrow">Actual hours (after the job)</span></summary>
           ${cats.map(([c,l])=>`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><label for="act_${c}" style="flex:1">${l}<span>${cmp(c)}</span></label><input class="inp" id="act_${c}" inputmode="decimal" style="width:96px" value="${+a[c]>0?+a[c]:''}" placeholder="hours"></div>`).join('')}
           ${(()=>{const ku=estKindsUsed(e);if(ku.length<2)return '';const sum=ku.reduce((t,k)=>t+(+a['clean:'+k]||0),0),open=sum>0,left=(+a.clean||0)-sum;
             return `<details class="actsplit"${open?' open':''}><summary>Split by duct type <span>optional — lets this job set the type multipliers</span></summary>
               <div class="actsplit-g">${ku.map(k=>`<label><span style="color:${DUCT_KINDS[k].color}">●</span> ${esc(DUCT_KINDS[k].short)}<input class="inp" data-acts="${k}" inputmode="decimal" value="${+a['clean:'+k]>0?+a['clean:'+k]:''}" placeholder="h"></label>`).join('')}</div>
               <p class="cl-note" style="margin:6px 0 0;font-size:12.5px">${sum>0?(left>0.05?`${ft1(left)} h of the ${ft1(+a.clean)} h total goes to the types left blank.`:left<-0.05?`<span style="color:var(--danger)">The split is ${ft1(-left)} h more than the total.</span>`:'Split matches the total.'):'Rough is fine — whatever you leave blank shares the rest of the total.'}</p></details>`;})()}
-          <label style="display:flex;align-items:center;gap:10px;margin-top:10px"><input type="checkbox" id="actTune"${e.tuneUse?' checked':''} style="width:20px;height:20px"><span>Use this job to fine-tune the multipliers</span></label></div>`;})():''}`};})();
+          <label style="display:flex;align-items:center;gap:10px;margin-top:10px"><input type="checkbox" id="actTune"${e.tuneUse?' checked':''} style="width:20px;height:20px"><span>Use this job to fine-tune the multipliers</span></label></details>`;})():''}`};})();
   app.innerHTML=`
     <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button>
       <div class="ttl"><h1>${esc(e.name)}</h1><div class="sub mono">${esc(e.number)}</div></div>
@@ -6914,9 +6913,9 @@ function estInstallHtml(e){
       ${calRow('Field hours','kH','×',W0.kH)}${calRow('Demo hours per lb','dhpl','h/lb',W0.dhpl)}${calRow('Shop hours','kS','×',W0.kS)}${calRow('Material $','kM','×',W0.kM)}${calRow('Weight','seam','×',W0.seam)}
       <p class="cl-note" style="font-size:12px;margin:6px 0 0">${estLocked(e)?'This estimate is locked, so it keeps the figures it was bid with.':auto?'In use on every unlocked install estimate (fine-tuning is on).':'Fine-tuning is off, so these aren’t used yet.'}</p>
       ${!auto?`<button type="button" class="btn block" id="wtCalApply" style="margin-top:8px">Save these to the Standards</button>`:''}</div>`:'';
-  const actual=`<div class="card ins-card" id="estActual"><div class="ins-h"><span>Actuals</span><span class="ins-hv ins-faint">after the job</span></div>
+  const actual=`<details class="card ins-card ins-fold" id="estActual" data-fold="actual"${EST_FOLD.actual?' open':''}><summary class="ins-h"><span>Actuals</span><span class="ins-hv ins-faint">${acts.some(([c])=>+a[c]>0)?'entered':'after the job'}</span></summary>
       ${acts.map(([c,l,sub,ph])=>`<div class="ins-line"><label class="ins-lab" for="act_${c}">${l}${sub?`<small>${sub}</small>`:''}${cmp(c)}</label><input class="inp eq-hr ins-act" id="act_${c}" inputmode="decimal" value="${+a[c]>0?+a[c]:''}" placeholder="${ph}"></div>`).join('')}
-      <label class="ins-chk" style="margin-top:6px"><input type="checkbox" id="actTune"${e.tuneUse?' checked':''}><span>Use this job to calibrate${wt?' field, demo and shop hours, $ and weight per lb':' the install rates'}</span></label>${calHtml}</div>`;
+      <label class="ins-chk" style="margin-top:6px"><input type="checkbox" id="actTune"${e.tuneUse?' checked':''}><span>Use this job to calibrate${wt?' field, demo and shop hours, $ and weight per lb':' the install rates'}</span></label>${calHtml}</details>`;
   return {side:summary+estMatHtml(e),main:actual,tail:estBuildCards(e,R)};}
 // shop cut list: how each 5′ × 10′ sheet is cut, identical sheets counted together
 const estCutFmt=c=>(c.n>1?c.n+' × ':'')+fq(Math.round(c.w*8)/8)+'″'+(c.lab?' ('+c.lab+')':'');
@@ -6961,7 +6960,7 @@ function estCleanTotalHtml(e,R){
       <div class="ins-bd">${rows}${estBdRow('Total labor','',fh(R.total)+' h','ib-tot')}</div></div>`;}
 // equipment, zones or systems, height, conditions, crew, contingency and allowances: the parts set per job
 const EST_FOLD=(()=>{try{return JSON.parse(localStorage.getItem('ductpro-estfold')||'{}')||{};}catch(e){return {};}})();
-function estFoldWire(app){{const t=app.querySelector('#estToTail');if(t)t.onclick=()=>{const ds=[...app.querySelectorAll('details.ins-fold')];ds.slice(0,2).forEach(d=>{d.open=true;});if(ds[0])ds[0].scrollIntoView({behavior:'smooth',block:'start'});};}
+function estFoldWire(app){{const t=app.querySelector('#estToTail');if(t)t.onclick=()=>{const ds=[...app.querySelectorAll('details.ins-fold:not(#estActual)')];ds.slice(0,2).forEach(d=>{d.open=true;});if(ds[0])ds[0].scrollIntoView({behavior:'smooth',block:'start'});};}
   app.querySelectorAll('details.ins-fold').forEach(d=>d.addEventListener('toggle',()=>{EST_FOLD[d.dataset.fold]=d.open;try{localStorage.setItem('ductpro-estfold',JSON.stringify(EST_FOLD));}catch(e){}}));}
 function estBuildCards(e,R){const P=R.PR,T=R.T,x=R.x,isI=R.pk==='install';
   const fo=k=>`<details class="card ins-card ins-fold" data-fold="${k}"${EST_FOLD[k]?' open':''}><summary class="ins-h">`;
@@ -6987,10 +6986,7 @@ function estBuildCards(e,R){const P=R.PR,T=R.T,x=R.x,isI=R.pk==='install';
       <p class="cl-note ins-help">Height and conditions multiply the field labor — ${P.field}. ${P.left}</p>
       <div class="ins-two">
         <div><div class="ins-sub" style="margin-top:0">Crew</div><span class="stepper" id="insCrew"><button type="button" data-dc="-1" aria-label="Smaller crew">−</button><input class="mono" inputmode="numeric" value="${R.crew}" aria-label="Crew size"><button type="button" data-dc="1" aria-label="Bigger crew">+</button></span></div>
-        <div><div class="ins-sub" style="margin-top:0">Contingency</div><span class="ins-pct"><input class="inp" id="insPct" inputmode="decimal" value="${fq(R.pct)}" aria-label="Contingency percent"><span>%</span></span></div></div>
-      <div class="ins-sub">Contingency applies to</div>
-      <div class="cont-on" id="insContOn">${estContParts(R).map(([k,l])=>`<label><input type="checkbox" data-cx="${k}"${R.contEx[k]?'':' checked'}><span>${esc(l)}</span></label>`).join('')}</div>
-      <p class="cl-note ins-help">Uncheck anything that shouldn’t get the contingency mark-up.${R.pct>0?` Now: ${fq(R.pct)}% of ${fh(R.contBase)} h = +${fh(R.cont)} h.`:''}</p></details>`;
+        <div></div></div></details>`;
   const have=new Set(R.allowRows.map(a=>a.name));
   const allow=`${fo('allow')}<span>Allowances</span><span class="ins-hv">${fh(R.allow)} h</span></summary>
       ${R.allowRows.map(a=>`<div class="al-row" data-i="${a.i}"><input class="inp" data-an value="${esc(a.name)}" placeholder="Description" aria-label="Allowance"><input class="inp eq-hr" data-ah inputmode="decimal" value="${a.hr?fq(a.hr):''}" placeholder="0" aria-label="Hours"><span class="eq-unit">h</span><button type="button" class="ib al-x" data-ax aria-label="Remove">${I.x}</button></div>`).join('')}
@@ -7024,7 +7020,7 @@ function estInstallWire(app,e){
   {const c=app.querySelector('#insCrew');c.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>{const x=X(),cur=+x.crew>0?+x.crew:estInstStdFor(e).crew;x.crew=Math.max(1,cur+(+b.dataset.dc));save();});
     c.querySelector('input').onchange=ev=>{X().crew=Math.max(1,Math.round(num(ev.target.value,1)));save();};}
   app.querySelectorAll('#insContOn [data-cx]').forEach(c=>c.onchange=()=>{const x=X(),ex=Object.assign({},x.contEx||{});if(c.checked)delete ex[c.dataset.cx];else ex[c.dataset.cx]=true;x.contEx=ex;save();});
-  app.querySelector('#insPct').onchange=ev=>{const v=num(ev.target.value,null),x=X();if(v==null)delete x.contingency;else x.contingency=Math.min(100,v);save();};
+  if(app.querySelector('#insPct'))app.querySelector('#insPct').onchange=ev=>{const v=num(ev.target.value,null),x=X();if(v==null)delete x.contingency;else x.contingency=Math.min(100,v);save();};
   // allowances
   const AL=()=>{const x=X();x.allow=Array.isArray(x.allow)?x.allow:[];return x.allow;};
   app.querySelectorAll('.al-row').forEach(rw=>{const i=+rw.dataset.i;
