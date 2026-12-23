@@ -1301,7 +1301,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612231611';
+const BUILD='202612231627';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -8024,7 +8024,7 @@ function viewEstMeasure(app){
       if(grilleTmp.length>=4)h+=`<path d="${ptsPath(grilleTmp)}" fill="none" stroke="${col}" stroke-width="2.4" stroke-dasharray="6 4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
       for(let i=0;i<grilleTmp.length;i+=2){const [x,y]=toPx(grilleTmp[i],grilleTmp[i+1]),first=i===0;
         h+=`<circle class="esc" cx="${x}" cy="${y}" r="${(dotR()*(first?1.55:1)).toFixed(2)}" fill="${first?'#fff':col}" stroke="${col}" stroke-width="${first?3:2.2}" vector-effect="non-scaling-stroke"/>`;}}
-    ink.innerHTML=h;ink.querySelectorAll('[data-run]').forEach(el=>el.addEventListener('click',ev=>{ev.stopPropagation();pickRun(el.getAttribute('data-run'),ev.shiftKey||ev.ctrlKey||ev.metaKey);}));
+    ink.innerHTML=h;ink.querySelectorAll('[data-run]').forEach(el=>el.addEventListener('click',ev=>{ev.stopPropagation();const id=runAt(ev.clientX,ev.clientY)||el.getAttribute('data-run');pickRun(id,ev.shiftKey||ev.ctrlKey||ev.metaKey);}));   // the same pick as a tap: the line drawn on top isn't always the one under the pointer
   }
   function drawLabels(){
     let h='';
@@ -8811,17 +8811,23 @@ function viewEstMeasure(app){
       const L2=((bx-ax)**2+(by-ay)**2)||1,t=Math.max(0,Math.min(1,((cx-ax)*(bx-ax)+(cy-ay)*(by-ay))/L2));
       const px=ax+(bx-ax)*t,py=ay+(by-ay)*t,dd=Math.hypot(cx-px,cy-py);if(dd<bd){bd=dd;best=[px,py];bestRun=estGroupOf(run);}}});
     return best?{x:best[0],y:best[1],runId:bestRun}:null;}
+  // what's under the pointer. A fill counts only as a near-miss, so a branch or line drawn over a filled main still
+  // gets the click; among overlapping fills the smallest wins; and where a branch meets its main, the branch wins.
   function runAt(cx,cy){const r=viewer.getBoundingClientRect();const sc=(nx,ny)=>[r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];
-    let best=null,bd=18;
+    const hits=[];
     estRunsOf(d.id).filter(run=>!hideK.has(run.kind||'mps')).forEach(run=>{   // a type switched off in the legend is not there to tap either
-      if(run.widthMode==='fill'&&run.fillPoly&&run.fillPoly.length>=6){const poly=run.fillPoly;let inside=false;
-        for(let i=0,j=poly.length-2;i<poly.length;j=i,i+=2){const [xi,yi]=sc(poly[i],poly[i+1]),[xj,yj]=sc(poly[j],poly[j+1]);
+      const sub=!estIsMain(run);
+      if(run.widthMode==='fill'&&run.fillPoly&&run.fillPoly.length>=6){const poly=run.fillPoly;let inside=false,A=0;
+        for(let i=0,j=poly.length-2;i<poly.length;j=i,i+=2){const [xi,yi]=sc(poly[i],poly[i+1]),[xj,yj]=sc(poly[j],poly[j+1]);A+=xj*yi-xi*yj;
           if(((yi>cy)!==(yj>cy))&&(cx<(xj-xi)*(cy-yi)/((yj-yi)||1)+xi))inside=!inside;}
-        if(inside){bd=0;best=run.id;}return;}
+        if(inside)hits.push({id:run.id,d:9,a:Math.abs(A)/2,sub});return;}
+      let bd=1e9;
       for(let i=0;i+3<run.pts.length;i+=2){const [ax,ay]=sc(run.pts[i],run.pts[i+1]),[bx,by]=sc(run.pts[i+2],run.pts[i+3]);
       const L2=((bx-ax)**2+(by-ay)**2)||1,t=Math.max(0,Math.min(1,((cx-ax)*(bx-ax)+(cy-ay)*(by-ay))/L2));
-      const px=ax+(bx-ax)*t,py=ay+(by-ay)*t,dd=Math.hypot(cx-px,cy-py);if(dd<bd){bd=dd;best=run.id;}}});
-    return best;}
+      const px=ax+(bx-ax)*t,py=ay+(by-ay)*t,dd=Math.hypot(cx-px,cy-py);if(dd<bd)bd=dd;}
+      if(bd<18)hits.push({id:run.id,d:bd-(sub?4:0),a:0,sub});});
+    if(!hits.length)return null;
+    hits.sort((p,q)=>(p.d-q.d)||(p.a-q.a)||((q.sub?1:0)-(p.sub?1:0)));return hits[0].id;}
   function undoTap(){const c=tempTaps.pop()||1;tempIds.pop();tempRaw.pop();tempPieces.length=Math.min(tempPieces.length,tempTaps.length);tempArc.length=Math.min(tempArc.length,tempTaps.length);temp.splice(Math.max(0,temp.length-2*c),2*c);}
   // hold Shift (or latch Straight) and the next tap lands dead horizontal, vertical or 45 degrees off the point before it.
   // Angles are measured on the sheet, not in normalized space, so 45 means 45 as drawn even on a page that isn't square.
