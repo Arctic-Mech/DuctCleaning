@@ -690,7 +690,7 @@ details.ins-fold[open]>summary.ins-h>span:first-child::before{transform:rotate(4
 .lib-row{display:flex;align-items:center;gap:8px;padding:6px 0}
 .lib-row .lib-name{flex:1;min-width:0;padding:8px 10px;min-height:0}
 .ins-edit{display:block;margin:10px 0 0;font-size:13px}.ib-was{color:var(--faint);font-weight:500;margin-right:2px}
-.tk-notips #evHint{display:none!important}
+#app:has(#tkRib) #evHint:not(.tk-keep){display:none!important}
 .grdef{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.grdef .inp{width:auto;min-height:36px;padding:6px 10px;font-size:13px}.grdef label{display:inline-flex;align-items:center;gap:6px;font-size:13px}.grdef #eGrWt{width:64px}.grdef-n{font-size:12px;color:var(--muted)}
 .tk-ck{color:#dc2626;font-weight:800;font-size:14px;line-height:1}.tk-cg{cursor:pointer}.tk-ced td{padding:6px 4px 10px!important}.tk-ced .inp{width:auto;min-height:32px;padding:4px 8px;font-size:12.5px;margin:0 4px 4px 0}.tk-ced small{display:block;color:var(--muted);font-size:11.5px}.ced-w{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;margin-right:6px}.ced-w .inp{width:60px}
 .ins-more{margin-top:6px}.ins-more>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--accent);padding:6px 0;list-style:none}.ins-more>summary::-webkit-details-marker{display:none}.ins-more>summary::before{content:'▸ ';}.ins-more[open]>summary::before{content:'▾ ';}
@@ -1314,7 +1314,7 @@ const SAFE=(function(){
   addEventListener('resize',apply);addEventListener('orientationchange',()=>setTimeout(apply,350));
   return S0;
 })();
-const BUILD='202612241507';
+const BUILD='202612241630';
 const S={jobs:[],drawings:[],reports:[],markers:[],users:[],groups:[],checklist:[],estimates:[],estdraws:[],estruns:[],estsetArr:[],pipeSet:[],user:null,route:['jobs'],jobId:null,drawId:null,estId:null,estDrawId:null,placing:false,focus:null};
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2));
 const now=()=>Date.now();
@@ -8339,11 +8339,11 @@ function viewEstMeasure(app){
       <button type="button" class="tk-sb tk-tg${straight?' on':''}" data-tsnap="straight">STRAIGHT</button><button type="button" class="tk-sb tk-tg${tieSnap?' on':''}" data-tsnap="tie">TIE-IN</button>
       <span class="tk-sb tk-live" id="tkLive"></span><span class="tk-grow"></span>
       <span class="tk-sb">${rs.length} markup${rs.length!==1?'s':''} · <b>${ft1(TL)}</b> lf · <b>${fmtS(TA)}</b> sf${estRep(d)>1?` <span class="tk-repx">× ${estRep(d)} = <b>${ft1(TL*estRep(d))}</b> lf · <b>${fmtS(TA*estRep(d))}</b> sf</span>`:''}</span>
-      <button type="button" class="tk-sb tk-tg${tkFade()?' on':''}" id="tkFade" title="Fade the drawing so your takeoff stands out (Shift+D)">FADE</button><button type="button" class="tk-sb tk-tg${tkTips()?' on':''}" id="tkTips" title="Show or hide the tips over the plan">TIPS</button><button type="button" class="tk-sb" id="tkKeys" title="Keyboard shortcuts (?)">?</button><span class="tk-zm"><button type="button" id="tkZo" title="Zoom out">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="tkZi" title="Zoom in">+</button><button type="button" id="tkZf" title="Fit the sheet">Fit</button></span>`;
+      <button type="button" class="tk-sb tk-tg${tkFade()?' on':''}" id="tkFade" title="Fade the drawing so your takeoff stands out (Shift+D)">FADE</button><button type="button" class="tk-sb" id="tkKeys" title="Keyboard shortcuts (?)">?</button><span class="tk-zm"><button type="button" id="tkZo" title="Zoom out">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="tkZi" title="Zoom in">+</button><button type="button" id="tkZf" title="Fit the sheet">Fit</button></span>`;
     st.querySelector('#tkSc').onclick=scaleSheet;
     st.querySelector('#tkStDone').onclick=()=>setSheetDone('done');st.querySelector('#tkStNone').onclick=()=>setSheetDone('none');st.querySelector('#tkNext').onclick=nextOpenSheet;st.querySelector('#tkRep').onclick=repSheet;st.querySelector('#tkKeys').onclick=keysSheet;
     st.querySelector('#tkFade').onclick=()=>{tkFadeSet(!tkFade());renderPro();};
-    st.querySelector('#tkTips').onclick=()=>{const on=!tkTips();try{localStorage.setItem('ductpro-tk-tips',on?'1':'0');}catch(e){}app.classList.toggle('tk-notips',!on);renderPro();toast(on?'Tips shown':'Tips hidden — TIPS brings them back');};
+    if(0)st.querySelector('#tkTips').onclick=()=>{const on=!tkTips();try{localStorage.setItem('ductpro-tk-tips',on?'1':'0');}catch(e){}app.classList.toggle('tk-notips',!on);renderPro();toast(on?'Tips shown':'Tips hidden — TIPS brings them back');};
     st.querySelectorAll('[data-tsnap]').forEach(b=>b.onclick=()=>rib.querySelector(`[data-tsnap="${b.dataset.tsnap}"]`).click());
     st.querySelector('#tkZo').onclick=()=>app.querySelector('#ezout').click();st.querySelector('#tkZi').onclick=()=>app.querySelector('#ezin').click();st.querySelector('#tkZf').onclick=fit;
   }
@@ -8368,7 +8368,7 @@ function viewEstMeasure(app){
     rb.style.stroke=mode==='cal'?'var(--warn)':mode==='ruler'?'#0284c7':DUCT_KINDS[estKind].color;
     if(lv)lv.innerHTML=`Segment <b>${ftIn(seg)}</b>${mode==='cal'?'':mode==='ruler'?` · Total <b>${ftIn(tot+seg)}</b>`:` · Run <b>${ft1(tot+seg)} ft</b>`}`;}
   function renderBar(){
-    document.documentElement.classList.toggle('placing',mode!=='view');
+    document.documentElement.classList.toggle('placing',mode!=='view');hint.classList.toggle('tk-keep',mode==='ruler'&&temp.length>=4);
     if(mode==='view'){
       const sl=PRO()?selLabel():'';
       hint.innerHTML=sl?`${I.move}<span>${sl} · Del delete · Ctrl+C copy · Shift+1–4 type · ${selX.size?'Shift-click adds or drops':'F fill · E erase · double-click properties · Shift-click to add'} · Esc</span>`:d.cal?`${I.move}<span>${PRO()?'Scroll to zoom · drag to pan · R run · F fill · M measure · ? shortcuts':'Pinch to zoom · drag&nbsp;to&nbsp;pan'}</span>`:`${I.info}<span>Set the scale to start measuring</span>`;
@@ -8389,7 +8389,7 @@ function viewEstMeasure(app){
       editStrip();
     }else if(mode==='ruler'){
       const L=temp.length>=4?estLenFt(temp,d):0;
-      hint.innerHTML=`${I.ruler}<span>${temp.length>=4?`Measured <b>${ftIn(L)}</b> (${ft1(L)} ft) · ${temp.length/2} points`:'Click points to measure — nothing is saved'} · Shift = straight · Esc to leave</span>`;
+      hint.innerHTML=`${I.ruler}<span>${temp.length>=4?`Measured <b>${ftIn(L)}</b> (${ft1(L)} ft) · ${temp.length/2} points`:''}</span>`;
       vbar.innerHTML=`<button class="btn block" id="eUndo"${temp.length?'':' disabled style="opacity:.5"'}>${I.undo} Undo</button>
         <button class="btn block" id="eRClear"${temp.length?'':' disabled style="opacity:.5"'}>Clear</button>
         <button class="btn primary block" id="eCancel">Done</button>`;
@@ -9444,7 +9444,7 @@ function viewEstMeasure(app){
       else press('#eUndo','#eFillUndo');}};
   if(window.__estKey)window.removeEventListener('keydown',window.__estKey);window.__estKey=onKey;   // one listener, however often this screen redraws
   window.addEventListener('keydown',onKey);
-  app.classList.toggle('tk-notips',!tkTips());app.classList.toggle('tk-fade',tkFade());
+  app.classList.toggle('tk-fade',tkFade());
 
   // ---- pan / zoom / tap ----
   const ptrs=new Map();let panStart=null,pinch=null,moved=0,downXY=null;
