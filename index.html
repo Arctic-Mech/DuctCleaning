@@ -126,7 +126,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);
   padding:16px max(16px,env(safe-area-inset-right,0px)) 120px max(16px,env(safe-area-inset-left,0px))}
 .content.flush{padding:0}
 /* wide screens (desktop estimating, iPad landscape): keep lists and cards a readable width */
-@media (min-width:960px){.content:not(.flush){padding-left:calc((100% - 920px)/2);padding-right:calc((100% - 920px)/2)}
+@media (min-width:960px){.content:not(.flush){padding-left:calc((100% - 920px)/2);padding-right:calc((100% - 920px)/2)}}
+@media (min-width:1180px){.content.estlist:not(.flush){padding-left:calc((100% - 1080px)/2);padding-right:calc((100% - 1080px)/2)}}
+@media (min-width:960px){
   body .bottombar{padding-left:calc((100% - 920px)/2);padding-right:calc((100% - 920px)/2)}}
 
 /* ---------- bottom bar ---------- */
@@ -630,7 +632,13 @@ details.ins-fold[open]>summary.ins-h>span:first-child::before{transform:rotate(4
 .esttbl td b{font-weight:600}.esttbl .esttag{margin-left:7px;font-size:9.5px}
 .esttbl th:first-child,.esttbl td:first-child{padding-left:14px}.esttbl th:last-child,.esttbl td:last-child{padding-right:14px}
 .esttbl tfoot td{font-weight:600;border-bottom:0;color:var(--muted)}
-.eststat{display:inline-flex;gap:6px}.eststat span{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
+.estdue{font-size:12.5px;white-space:nowrap;color:var(--fg)}.estdue i{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:4px;background:var(--surface-2);color:var(--muted)}
+.estdue.week i{background:rgba(47,155,230,.14);color:var(--accent)}.estdue.soon{color:var(--warn,#b45309);font-weight:600}.estdue.soon i{background:rgba(245,158,11,.18);color:var(--warn,#b45309)}
+.estdue.past{color:var(--muted)}.estdue.past i{background:transparent;border:1px solid var(--line)}
+.estdue.stk{display:inline-flex;flex-direction:column;line-height:1.25}.estdue.stk small{font-size:11.5px;color:var(--muted);font-weight:500}.estdue.stk small i{margin-left:0}.estdue.stk small:empty{display:none}.estdue.stk.soon small{color:inherit}
+.estdue.stk small i:not(:first-child){margin-left:5px}
+.jobhead .estdue-b{font-family:var(--font-body);margin-left:8px;padding:0;font-size:12.5px;vertical-align:baseline}.jobhead .estdue-b.faint{color:var(--muted)}
+.eststat{display:inline-flex;gap:6px;flex-wrap:wrap}.eststat span{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
 .eststat .lk{color:var(--muted)}.eststat .lv{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}.eststat .ac{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,transparent)}
 #stdTabs{flex-wrap:wrap;row-gap:2px}#stdTabs button{flex:1 0 auto;white-space:nowrap;padding:9px 12px}
 .mat-hero{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 10px}.mat-hero b{font-size:26px;font-weight:700;letter-spacing:-.01em}.mat-hero span{font-size:12.5px;color:var(--muted)}
@@ -6184,22 +6192,33 @@ function estListStats(e){const o={L:0,A:0,hrs:null,mat:null};
   try{const t=estTakeoff(e);o.L=t.totL;o.A=t.totA;o.mat=t.mat&&t.mat.rows.length?t.mat.total:null;
     if(estIsInstall(e)){const R=t.ins||estInstall(e);o.hrs=R.total>0?R.total:null;}else{const R=estCleanBuild(e);o.hrs=(R.duct!=null||R.any)&&o.L>0?R.total:null;}}catch(x){console.warn(x);}
   return o;}
+/* Bid due: e.due = 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM', local time. */
+function estDueTs(e){const m=e&&typeof e.due==='string'&&e.due.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/);if(!m)return null;
+  const t=new Date(+m[1],+m[2]-1,+m[3],m[4]!=null?+m[4]:23,m[5]!=null?+m[5]:59).getTime();return isFinite(t)?{t,hasTime:m[4]!=null}:null;}
+function estDueInfo(e){const o=estDueTs(e);if(!o)return null;const t=o.t,d=new Date(t),nw=Date.now();
+  const sod=x=>{const z=new Date(x);z.setHours(0,0,0,0);return z.getTime();},dd=Math.round((sod(t)-sod(nw))/864e5);
+  const day=d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',...(sameYear(t)?{}:{year:'numeric'})}),time=o.hasTime?d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'';
+  const past=t<nw,rel=past?'past':dd===0?'today':dd===1?'tomorrow':dd<7?'in '+dd+' days':'';
+  return {t,day,time,rel,cls:past?'past':dd<=1?'soon':dd<7?'week':'',text:day+(time?' · '+time:'')};}
+function estDueHtml(e,lead,stack){const o=estDueInfo(e);if(!o)return '';
+  if(stack)return `<span class="estdue stk ${o.cls}" title="Bid due ${esc(o.text)}">${esc(o.day)}<small>${esc(o.time)}${o.rel?`<i>${o.rel}</i>`:''}</small></span>`;
+  return `<span class="estdue ${o.cls}" title="Bid due ${esc(o.text)}">${lead?'Bid due ':''}${esc(o.text)}${o.rel?` <i>${o.rel}</i>`:''}</span>`;}
 function estTableHtml(list){const st=S.estSort||{k:'date',d:-1},kf=S.estKindF||'all';
   const rows=list.filter(e=>kf==='all'||estKindKey(e)===kf).map(e=>({e,nd:estDrawsOf(e.id).length,...estListStats(e)}));
-  const key={name:r=>String(r.e.name||'').toLowerCase(),num:r=>String(r.e.number||'').toLowerCase(),nd:r=>r.nd,lf:r=>r.L,sf:r=>r.A,hrs:r=>r.hrs==null?-1:r.hrs,mat:r=>r.mat==null?-1:r.mat,date:r=>r.e.createdAt||0}[st.k]||(r=>r.e.createdAt||0);
+  const key={name:r=>String(r.e.name||'').toLowerCase(),num:r=>String(r.e.number||'').toLowerCase(),nd:r=>r.nd,lf:r=>r.L,sf:r=>r.A,hrs:r=>r.hrs==null?-1:r.hrs,mat:r=>r.mat==null?-1:r.mat,date:r=>r.e.createdAt||0,due:r=>{const o=estDueTs(r.e);return o?o.t:(st.d>0?Infinity:-Infinity);}}[st.k]||(r=>r.e.createdAt||0);
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*st.d;});
   const th=(k,l,n)=>`<th class="${n?'n ':''}${st.k===k?'on':''}" data-sort="${k}">${l}${st.k===k?(st.d>0?' ▲':' ▼'):''}</th>`;
   const tot=rows.reduce((t,r)=>{t.L+=r.L;t.A+=r.A;t.h+=r.hrs||0;t.m+=r.mat||0;return t;},{L:0,A:0,h:0,m:0});
   const nI=list.filter(estIsInstall).length,nP=list.filter(estIsPiping).length,mc=rows.some(r=>estIsInstall(r.e)||estIsPiping(r.e));
   return `<div class="estfilt">${[['all','All',list.length],['clean','Cleaning',list.length-nI-nP],['install','Install',nI]].concat(nP?[['piping','Piping',nP]]:[]).map(([k,l,n])=>`<button type="button" data-kf="${k}" class="${kf===k?'on':''}">${l} <span>${n}</span></button>`).join('')}</div>
-    <div class="card esttbl-wrap"><table class="esttbl" id="estTbl"><thead><tr>${th('name','Estimate')}${th('num','No.')}${th('nd','Sheets',1)}${th('lf','Linear ft',1)}${th('sf','Sq ft',1)}${th('hrs','Labor hrs',1)}${mc?th('mat','Material',1):''}<th>Status</th>${th('date','Created',1)}</tr></thead>
+    <div class="card esttbl-wrap"><table class="esttbl" id="estTbl"><thead><tr>${th('name','Estimate')}${th('num','No.')}${th('nd','Sheets',1)}${th('lf','Linear ft',1)}${th('sf','Sq ft',1)}${th('hrs','Labor hrs',1)}${mc?th('mat','Material',1):''}${th('due','Bid due')}<th>Status</th>${th('date','Created',1)}</tr></thead>
     <tbody>${rows.map(r=>{const e=r.e,act=e.actual&&Object.values(e.actual).some(v=>+v>0);
       return `<tr data-est="${e.id}" tabindex="0"><td><b>${esc(e.name)}</b><span class="esttag">${estKindTag(e)}</span></td><td class="mono">${esc(e.number||'—')}</td>
         <td class="n">${r.nd}</td><td class="n">${r.L>0?Math.round(r.L).toLocaleString():'—'}</td><td class="n">${r.A>0&&!e.lfOnly&&!estIsPiping(e)?Math.round(r.A).toLocaleString():'—'}</td>
         <td class="n"><b>${r.hrs!=null?fh(r.hrs):'—'}</b></td>${mc?`<td class="n">${r.mat!=null?fmMoney(r.mat):'<span class="faint">—</span>'}</td>`:''}
-        <td><span class="eststat">${estLocked(e)||pipeLocked(e)?'<span class="lk">Locked</span>':'<span class="lv">Live</span>'}${act?'<span class="ac" title="Actual hours logged'+(e.tuneUse?' — used for fine-tuning':'')+'">Actuals</span>':''}</span></td>
+        <td>${estDueHtml(e,0,1)||'<span class="faint">—</span>'}</td><td><span class="eststat">${estLocked(e)||pipeLocked(e)?'<span class="lk">Locked</span>':'<span class="lv">Live</span>'}${act?'<span class="ac" title="Actual hours logged'+(e.tuneUse?' — used for fine-tuning':'')+'">Actuals</span>':''}</span></td>
         <td class="n faint">${e.createdAt?esc(fmtDay(e.createdAt)):''}</td></tr>`;}).join('')}</tbody>
-    ${rows.length>1?`<tfoot><tr><td>${rows.length} estimates</td><td></td><td class="n">${rows.reduce((t,r)=>t+r.nd,0)}</td><td class="n">${Math.round(tot.L).toLocaleString()}</td><td class="n">${Math.round(tot.A).toLocaleString()}</td><td class="n">${fh(tot.h)}</td>${mc?`<td class="n">${tot.m>0?fmMoney(tot.m):''}</td>`:''}<td></td><td></td></tr></tfoot>`:''}</table></div>`;}
+    ${rows.length>1?`<tfoot><tr><td>${rows.length} estimates</td><td></td><td class="n">${rows.reduce((t,r)=>t+r.nd,0)}</td><td class="n">${Math.round(tot.L).toLocaleString()}</td><td class="n">${Math.round(tot.A).toLocaleString()}</td><td class="n">${fh(tot.h)}</td>${mc?`<td class="n">${tot.m>0?fmMoney(tot.m):''}</td>`:''}<td></td><td></td><td></td></tr></tfoot>`:''}</table></div>`;}
 function viewEstimates(app){
   const ests=[...S.estimates].sort((a,b)=>b.createdAt-a.createdAt);
   const q=(S.estQuery||'').trim().toLowerCase(),shown=q?ests.filter(e=>[e.name,e.number].some(x=>String(x||'').toLowerCase().includes(q))):ests;
@@ -6212,6 +6231,7 @@ function viewEstimates(app){
     const act=e.actual&&Object.values(e.actual).some(v=>+v>0);
     rows+=`<button class="row" data-est="${e.id}"><span class="thumb">${I.ruler}</span>
       <span class="grow"><h3>${esc(e.name)}<span class="esttag">${estKindTag(e)}</span></h3><span class="meta"><span class="mono">${esc(e.number||'—')}</span> · ${nd} drawing${nd!==1?'s':''}${L>0?' · '+Math.round(L).toLocaleString()+' lf':''}${hrs!=null&&(L>0||estIsInstall(e)||estIsPiping(e))?' · '+(Math.round(hrs*10)/10)+' hrs':''}</span>
+        ${estDueHtml(e)?`<span class="meta">${estDueHtml(e,true)}</span>`:''}
         ${act?`<span class="meta" style="color:var(--good)">Actual hours logged${e.tuneUse?' · used for fine-tuning':''}</span>`:''}</span>
       <span class="chev">${I.chev}</span></button>`;});
   app.innerHTML=`
@@ -6219,7 +6239,7 @@ function viewEstimates(app){
       <div class="ttl"><h1>Estimates</h1><div class="sub">Measure takeoffs</div></div>
       <button class="estlink" id="estStd">Standards</button>
       <button class="iconbtn" id="estLockNow" aria-label="Lock estimates" title="Lock estimates">${LOCK_SVG}</button></div>
-    <div class="content">
+    <div class="content estlist">
       ${estAskHtml()}
       <div class="eyebrow">Estimates</div>
       ${ests.length>=6||(wide&&ests.length>1)?`<div class="jobsearch"><input class="inp" id="estQ" type="search" placeholder="Search estimates" value="${esc(S.estQuery||'')}" autocomplete="off"></div>`:''}
@@ -6238,7 +6258,7 @@ function viewEstimates(app){
   app.querySelectorAll('[data-est]').forEach(b=>{b.onclick=()=>go('estimate',{estId:b.dataset.est,estDrawId:null});
     if(b.tagName==='TR')b.onkeydown=ev=>{if(ev.key==='Enter')b.onclick();};});
   app.querySelectorAll('#estTbl [data-sort]').forEach(h=>h.onclick=()=>{const k=h.dataset.sort,st=S.estSort||{k:'date',d:-1};
-    S.estSort={k,d:st.k===k?-st.d:(k==='name'||k==='num'?1:-1)};render();});
+    S.estSort={k,d:st.k===k?-st.d:(k==='name'||k==='num'||k==='due'?1:-1)};render();});
   app.querySelectorAll('[data-kf]').forEach(b=>b.onclick=()=>{S.estKindF=b.dataset.kf;render();});
   estAskBind(app);
 }
@@ -6257,7 +6277,9 @@ function estForm(existing){
     <div class="field"><label>Estimate number <span class="req">*</span></label>
       <input class="inp mono" id="e_num" placeholder="e.g. EST-104" value="${esc(e.number||'')}"></div>
     <div class="field"><label>Job name <span class="req">*</span></label>
-      <input class="inp" id="e_name" placeholder="e.g. Lincoln HS Gym" value="${esc(e.name||'')}"></div>`;
+      <input class="inp" id="e_name" placeholder="e.g. Lincoln HS Gym" value="${esc(e.name||'')}"></div>
+    <div class="field"><label>Bid due</label><div style="display:flex;gap:10px"><input class="inp" type="date" id="e_dueD" value="${esc(String(e.due||'').slice(0,10))}" style="flex:1.4"><input class="inp" type="time" id="e_dueT" value="${esc(String(e.due||'').slice(11,16))}" style="flex:1"></div>
+      <p class="cl-note" style="font-size:12.5px;margin-top:6px">Shows on the estimates list and the job. Time is optional.</p></div>`;
   const foot=document.createElement('button');foot.className='btn primary block';foot.textContent=existing?'Save':'Create estimate';
   const ctl=sheetShell({title:existing?'Edit estimate':'New estimate',bodyNode:body,footNode:foot,full:true});
   const num=body.querySelector('#e_num');if(!existing)setTimeout(()=>num.focus(),250);
@@ -6267,10 +6289,12 @@ function estForm(existing){
     body.querySelector('#e_kindNote').textContent=EST_KIND_NOTE[kind]+(kind==='clean'&&nDemo?` Its ${nDemo} demo run${nDemo>1?'s':''} will be left out — they come back if you switch to Install.`:'');};
   body.querySelectorAll('#e_kind [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;paintKind();});body.querySelectorAll('#e_disc [data-dc]').forEach(b=>b.onclick=()=>{disc=b.dataset.dc;paintKind();});paintKind();
   foot.onclick=async()=>{const n=num.value.trim(),nm=body.querySelector('#e_name').value.trim();
+    const dD=body.querySelector('#e_dueD').value,dT=body.querySelector('#e_dueT').value,due=/^\d{4}-\d{2}-\d{2}$/.test(dD)?dD+(/^\d{2}:\d{2}/.test(dT)?'T'+dT.slice(0,5):''):'';
+    if(!dD&&dT){toast('Pick the bid due date too');return;}
     if(!n){toast('Enter an estimate number');num.focus();return;}
     if(!nm){toast('Enter a job name');return;}
-    if(existing){Object.assign(e,{number:n,name:nm});await pPut('estimates',e);ctl.close();render();toast('Saved');}
-    else{const est={id:uid(),number:n,name:nm,createdAt:now()};S.estimates.push(est);await pPut('estimates',est);
+    if(existing){Object.assign(e,{number:n,name:nm});if(due)e.due=due;else delete e.due;await pPut('estimates',e);ctl.close();render();toast('Saved');}
+    else{const est={id:uid(),number:n,name:nm,createdAt:now(),...(due?{due}:{})};S.estimates.push(est);await pPut('estimates',est);
       ctl.close();go('estimate',{estId:est.id,estDrawId:null});toast('Estimate created');}};
 }
 /* ============================ piping estimates (plumbing + mechanical) ============================
@@ -6574,7 +6598,7 @@ function pipeReportCsv(e){const R=estPipe(e),q=v=>{v=v==null?'':String(v);return
 function pipeDrainFor(dfu){const T=[[21,'2'],[24,'2-1/2'],[42,'3'],[216,'4'],[480,'5'],[840,'6'],[1920,'8'],[3500,'10'],[5600,'12']];for(const [m,s] of T)if(dfu<=m)return s;return '12+';}
 /* ---------- a piping estimate: bill of material, hours, what you add by hand, job conditions ---------- */
 const pipeF0=x=>Math.round(+x||0).toLocaleString(),pipeF1=x=>(Math.round((+x||0)*10)/10).toLocaleString();
-function viewPipeEstimate(app,e){
+function viewPipeEstimate(app,e){setTimeout(()=>app.querySelectorAll('[data-due-ed]').forEach(b=>b.onclick=()=>estForm(estRawOf(e))),0);
   if(e.plock===undefined){e.plock=pipeLockSnap(e);pPut('estimates',e).catch(()=>{});}   // locked by default, like every estimate
   const disc=pipeDisc(e),o=pipeOpts(e),draws=estDrawsOf(e.id);let R;try{R=estPipe(e);}catch(err){console.error(err);R=null;}
   if(!R){app.innerHTML=`<div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button><div class="ttl"><h1>${esc(e.name)}</h1></div></div><div class="content"><p class="cl-note">This estimate could not be worked out.</p></div>`;app.querySelector('#back').onclick=back;return;}
@@ -6604,7 +6628,7 @@ function viewPipeEstimate(app,e){
       <div class="ttl"><h1>${esc(e.name)}</h1><div class="sub mono">${esc(e.number)}</div></div>
       <button class="iconbtn" id="estMenu" aria-label="Estimate options">${I.dots}</button></div>
     <div class="content est-page pp-page">
-      <div class="jobhead"><div class="num mono">${esc(e.number)} · ${PIPE_DISC_LABEL[disc]}</div><h2>${esc(e.name)}<button type="button" class="lockchip${lk?' on':''}" id="ppLock" title="${lk?'Locked'+(when?' '+esc(when):'')+' — these rates stay put. Tap to follow the standards again.':'Following the piping standards — tap to lock today’s rates in.'}">${LOCK_SVG}<span>${lk?'Locked':'Live'}</span></button></h2>
+      <div class="jobhead"><div class="num mono">${esc(e.number)} · ${PIPE_DISC_LABEL[disc]}${estDueHtml(e)?` <button type="button" class="linkbtn estdue-b" data-due-ed>${estDueHtml(e,true)}</button>`:` <button type="button" class="linkbtn estdue-b faint" data-due-ed>+ Bid due date</button>`}</div><h2>${esc(e.name)}<button type="button" class="lockchip${lk?' on':''}" id="ppLock" title="${lk?'Locked'+(when?' '+esc(when):'')+' — these rates stay put. Tap to follow the standards again.':'Following the piping standards — tap to lock today’s rates in.'}">${LOCK_SVG}<span>${lk?'Locked':'Live'}</span></button></h2>
         <div class="stats"><div class="s"><b>${draws.length}</b><span>Drawings</span></div><div class="s"><b>${pipeF0(R.lf+R.vlf)}</b><span>Pipe lf${R.vlf>0?' ('+pipeF0(R.vlf)+' vertical)':''}</span></div>
           <div class="s"><b>${pipeF0(R.fixN)}</b><span>${disc==='mech'?'Equipment':'Fixtures'}</span></div><div class="s"><b>${pipeF1(hb.total)}</b><span>Labor hrs</span></div><div class="s"><b>${fmMoney(mt.total)}</b><span>Material</span></div></div></div>
       ${R.warn.map(w=>`<div class="pkgbanner" style="margin:0 0 12px">${I.info}<div>${esc(w)}</div></div>`).join('')}
@@ -6710,7 +6734,7 @@ function pipeItemSheet(e,idx){const o=pipeOpts(e),disc=pipeDisc(e),it=idx!=null?
     const keep={type:it.type};(it.type==='pipe'?['sys','mat','size','conn','lf','vert','ells','tees','label']:it.type==='valve'?['t','size','qty']:['label','qty','price','hrs']).forEach(k=>{if(it[k]!==undefined&&it[k]!==null&&it[k]!=='')keep[k]=it[k];});
     if(idx!=null)o.items[idx]=keep;else o.items.push(keep);e.pipe=o;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));ctl.close();render();toast(idx!=null?'Saved':'Added');};}
 function pipeMenu(e){const body=document.createElement('div');body.className='actionlist';
-  const ren=mkAction(I.edit,'Rename estimate'),dup=mkAction(I.plus,'Duplicate — a revision or alternate'),rep=mkAction(I.list,'Takeoff report — copy or print'),std=mkAction(I.ruler,'Piping standards'),
+  const ren=mkAction(I.edit,'Name, number & bid due'),dup=mkAction(I.plus,'Duplicate — a revision or alternate'),rep=mkAction(I.list,'Takeoff report — copy or print'),std=mkAction(I.ruler,'Piping standards'),
     guide=mkAction(I.info,'How to take off '+(pipeDisc(e)==='mech'?'mechanical piping':'plumbing')),scl=mkAction(I.ruler,'Drawing scales'),del=mkAction(I.trash,'Delete estimate','danger');
   body.append(ren,dup,rep,std,guide,scl,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
   ren.onclick=()=>{ctl.close();estForm(e);};rep.onclick=()=>{ctl.close();setTimeout(()=>pipeReportSheet(e),200);};std.onclick=()=>{ctl.close();setTimeout(()=>pipeStdSheet(),200);};
@@ -6839,7 +6863,7 @@ function viewEstimate(app){
     if(host){const bar=document.createElement('div');bar.className='seg est-trades';
       bar.innerHTML=trs.map(k=>`<button type="button" data-etr="${k}" class="${k===t?'on':''}">${EST_TRADES.find(x=>x[0]===k)[1]}</button>`).join('');
       host.after(bar);bar.querySelectorAll('[data-etr]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('ductpro-esttab-'+e0.id,b.dataset.etr);localStorage.setItem('ductpro-tktrade-'+e0.id,b.dataset.etr);}catch(x){}render();});}}}
-function viewEstimate0(app,e){
+function viewEstimate0(app,e){setTimeout(()=>app.querySelectorAll('[data-due-ed]').forEach(b=>b.onclick=()=>estForm(estRawOf(e))),0);
   // estimates are locked by default: the first time one is opened with rates to capture, it keeps them
   {const s0=estSettings();   // wait for any pending fine-tune to settle, so the lock keeps what you were shown
    if(e.lock===undefined&&estCatUsed(s0,estIsInstall(e)?'install':'clean')&&(!s0.autoTune||s0.tunedSig===estTuneSig(s0))){
@@ -6901,7 +6925,7 @@ function viewEstimate0(app,e){
       <button class="iconbtn" id="estMenu" aria-label="Estimate options">${I.dots}</button></div>
     <div class="content est-page">
       ${estAskHtml()}
-      <div class="jobhead"><div class="num mono">${esc(e.number)}</div><h2>${esc(e.name)}${(()=>{const lk=estLocked(e);
+      <div class="jobhead"><div class="num mono">${esc(e.number)}${estDueHtml(e)?` <button type="button" class="linkbtn estdue-b" data-due-ed>${estDueHtml(e,true)}</button>`:` <button type="button" class="linkbtn estdue-b faint" data-due-ed>+ Bid due date</button>`}</div><h2>${esc(e.name)}${(()=>{const lk=estLocked(e);
         const when=lk&&e.lock.at?new Date(e.lock.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
         return `<button type="button" class="lockchip${lk?' on':''}" id="estLock" title="${lk?(estOwnOf(e)?'This job uses its own standards (Standards on this job). Tap to follow the company standards again.':'Locked'+(when?' '+esc(when):'')+' — these rates stay put. Tap to let it follow the standards again.'):'Following the standards — tap to lock today\u2019s rates in.'}"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"10\" width=\"16\" height=\"11\" rx=\"2\"/>${lk?'<path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/>':'<path d=\"M8 10V7a4 4 0 0 1 7.5-2\"/>'}</svg> ${lk?(estOwnOf(e)?'Job standards':'Locked'):'Live'}</button>`;})()}</h2>
         <div class="stats"><div class="s"><b>${draws.length}</b><span>Drawings</span></div>
@@ -7583,7 +7607,7 @@ async function estDuplicate(e){
   toast('Copied — '+nd.length+' sheet'+(nd.length!==1?'s':'')+', '+nr.length+' markup'+(nr.length!==1?'s':''));}
 function estMenu(e){
   const body=document.createElement('div');body.className='actionlist';
-  const ren=mkAction(I.edit,'Rename estimate');const del=mkAction(I.trash,'Delete estimate','danger');
+  const ren=mkAction(I.edit,'Name, number & bid due');const del=mkAction(I.trash,'Delete estimate','danger');
   const dup=mkAction(I.plus,'Duplicate — a revision or alternate');
   const tk=mkAction(I.list,'Takeoff — quantities, sizes, hours');
   const cal=mkAction(I.ruler,'Set standards from this job (target hours)');
