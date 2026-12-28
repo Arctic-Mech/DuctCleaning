@@ -3350,7 +3350,8 @@ function truckCheckForJob(jobId){
 }
 // reactive auto-flag: a form made (even on another device, or without going through newReport) for a job
 // that hasn't used its reset flags the shared list on its own — one reset per job is still enforced.
-function truckSyncFlags(){const pend=truckPendingJobs();if(!pend.length)return;
+let TRUCK_FRESH=false;   // true once this phone has the server's copy: a stale saved copy can't see recent check-offs, so it must never reset the list
+function truckSyncFlags(){if(!TRUCK_FRESH)return;const pend=truckPendingJobs();if(!pend.length)return;
   pend.forEach(j=>{j.truckChecked=now();pPut('jobs',j).catch(()=>{});});
   truckResetList();}
 // ---- manual reset of the truck checklist (PIN-protected, with undo / redo) ----
@@ -9989,11 +9990,12 @@ const BOOT_STORES=[['jobs','jobs'],['drawings','drawings'],['reports','reports']
   ['estimates','estimates'],['estdraws','estdrawings'],['estruns','estruns'],['estsetArr','estsettings'],['pipeSet','pipesettings']];
 // all collections at once. source 'cache' = what this phone already saved (instant, works with no signal)
 async function loadStores(source){
-  const out={};
+  const out={};let stale=!!source;
   await Promise.all(BOOT_STORES.map(async([k,coll])=>{
-    try{const snap=await fdb.collection(coll).get(source?{source}:undefined);out[k]=snap.docs.map(x=>x.data());}
+    try{const snap=await fdb.collection(coll).get(source?{source}:undefined);out[k]=snap.docs.map(x=>x.data());if(snap.metadata&&snap.metadata.fromCache)stale=true;}
     catch(e){if(k==='jobs'||k==='drawings'||k==='reports')throw e;console.warn(coll+' load failed',e);out[k]=null;}
   }));
+  Object.defineProperty(out,'fresh',{value:!stale,enumerable:false});
   return out;
 }
 function applyStores(d){for(const k in d)if(d[k])S[k]=d[k];}
@@ -10039,7 +10041,7 @@ function checkForUpdate(){
   try{const c=await loadStores('cache');
     if(c.jobs&&(c.jobs.length||(c.checklist&&c.checklist.length))){applyStores(c);show();}}catch(e){}
   // 2) then the latest from the server
-  try{const f=await loadStores();applyStores(f);
+  try{const f=await loadStores();applyStores(f);TRUCK_FRESH=f.fresh;
     if(!shown)show();else{restoreUser();refreshAfterSync();}
     setTimeout(()=>rdResume(true),900);
     migrateRevisit().catch(()=>{});try{migrateReportNumbers();}catch(e){}migratePlanNames().then(()=>render()).catch(()=>{});}
