@@ -8163,7 +8163,10 @@ function viewEstMeasure(app){
     if(estHasEdges(r)){let dd='';const L=r.edgeL,R=r.edgeR;
       for(let i=0;i<L.length;i+=2){const [x,y]=toPx(L[i],L[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}
       for(let i=R.length-2;i>=0;i-=2){const [x,y]=toPx(R[i],R[i+1]);dd+='L'+x.toFixed(1)+','+y.toFixed(1);}
-      dd+='Z';return `<path class="eband" d="${dd}" fill="${col}" stroke="none" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
+      dd+='Z';
+      let under='';if(r.pts&&r.pts.length>=4){const sg=estSegW(r),w=(sg?Math.min(...sg):estEffFrac(r,d))*1000;
+        if(w>0)under=`<path d="${ptsPath(r.pts)}" fill="none" stroke="${col}" stroke-width="${w.toFixed(2)}" stroke-linecap="butt" stroke-linejoin="round" style="pointer-events:none"/>`;}
+      return under+`<path class="eband" d="${dd}" fill="${col}" stroke="none" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
     const sw=r.widthMode==='manual'||estSegW(r)||r.widthFrac?estEffFrac(r,d)*1000:0;if(!(sw>0))return '';
     const segw=estSegW(r);
     if(segw&&segw.some(w=>Math.abs(w-segw[0])>segw[0]*0.03)){let o='';for(let i=0;i+3<r.pts.length;i+=2){const [x1,y1]=toPx(r.pts[i],r.pts[i+1]),[x2,y2]=toPx(r.pts[i+2],r.pts[i+3]);
@@ -8183,8 +8186,7 @@ function viewEstMeasure(app){
       if(r.widthMode==='fill'){if(!r.fillPoly||r.fillPoly.length<6||editHides(r.id))return;let dd='';for(let i=0;i<r.fillPoly.length;i+=2){const [x,y]=toPx(r.fillPoly[i],r.fillPoly[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}dd+='Z';
         a+=`<path class="efill" d="${dd}" fill="${col}" stroke="none" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
       else a+=bandSvg(r,col);});
-      if(a){const dm=areaG[g][0].demo;h+=`<g class="erun${dm?' edemo':''}" opacity="0.3">${a}</g>`;if(dm)h+=`<g opacity="0.55" style="pointer-events:none">${a.replace(/fill="[^"]*"/g,'fill="url(#demoHatch)"').replace(/stroke="(?!none)[^"]*"/g,'stroke="url(#demoHatch)"').replace(/data-run="[^"]*"/g,'')}</g>`;}});
-    h=`<defs><pattern id="demoHatch" patternUnits="userSpaceOnUse" width="${(dotR()*1.6).toFixed(2)}" height="${(dotR()*1.6).toFixed(2)}" patternTransform="rotate(45)"><rect width="${(dotR()*0.55).toFixed(2)}" height="${(dotR()*1.6).toFixed(2)}" fill="#dc2626"/></pattern></defs>`+h;
+      if(a)h+=`<g class="erun${areaG[g][0].demo?' edemo':''}" opacity="0.3">${a}</g>`;});
     // strokes (centerlines for fills, bands+lines for drawn runs) at full opacity on top
     rs.forEach(r=>{const col=estKindOf(r).color;
       if(r.widthMode==='fill'){
