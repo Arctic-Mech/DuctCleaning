@@ -6162,7 +6162,7 @@ function estJoinPlan(d,rs,only){const W=d.w||1,H=d.h||1,f=estFpp(d),sc=f>0?f:1,t
   return {after,n};}
 /* A job can mix real drawings and single-line ones: each run remembers how it was drawn (widthMode 'line' = single line).
    Any single-line run puts the whole job on lf rates (single-line runs have no sq ft) and gives those runs the average size. */
-function estLineAny(e){if(!e)return false;if(e.lfOnly)return true;const id=e.id;return estTickMemo('la:'+id,()=>S.estruns.some(r=>r.estId===id&&r.widthMode==='line'));}
+function estLineAny(e){if(!e)return false;if(e.lfOnly)return true;const id=e.id;return estTickMemo('la:'+id,()=>S.estruns.some(r=>r.estId===id&&(r.widthMode==='line'||r.sl)));}
 function estAvgW(estId){return estTickMemo('aw:'+estId,()=>{const e=estFind(estId);if(!e||!estLineAny(e))return null;try{return estInstStdFor(estAs(e,'install')).mat.wt.aw;}catch(x){return EST_AVGW;}});}
 function estGroupParts(d,members){const parts=[],aw=d&&estAvgW(d.estId);
   members.forEach(r=>{const av=aw&&estRunTr(r)==='install';estRunParts(r,d).forEach(p=>{const sh=estShapeOf(r);
@@ -8274,6 +8274,7 @@ function viewEstMeasure(app){
     impact(()=>{putRuns(after);HIST.u.push({k:'edit',before,after,at:now()});HIST.r=[];refresh();},(rs.length>1?rs.length+' pieces':'This piece')+' · '+shN);}   // other sheets don't change while this one is open: measure them once
   function sheetTotals(x){const rs=estRunsOf(x.id);let L=0;rs.forEach(r=>{L+=estRunLenFt(r,x);});return {n:rs.length,L,A:rs.length?estDrawAreaFt(x,rs):0};}
   async function leaveTool(){
+    typedW='';typedShow();
     if(mode==='run')await addRun(true);
     else if(mode==='fill')fillFinish();
     else if(mode==='filledit')editDone();
@@ -9138,8 +9139,16 @@ function viewEstMeasure(app){
       d.cal={a:[temp[0],temp[1]],b:[temp[2],temp[3]],ft};await pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));
       ctl.close();mode='view';temp=[];refresh();toast('Scale set');offerScaleToOthers(d);};
   }
+  // width typed while drawing (inches); blank = the run measures or averages as usual
+  let typedW='';
+  function typedShow(){let b=document.getElementById('tkWidIn');const v=+typedW;
+    if(!typedW||mode!=='run'){if(b)b.remove();return;}
+    if(!b){b=document.createElement('div');b.id='tkWidIn';document.body.appendChild(b);}
+    {const rc=viewer.getBoundingClientRect();b.style.cssText=`position:fixed;right:${Math.round(innerWidth-rc.right+12)}px;top:${Math.round(rc.top+12)}px;z-index:60;background:#111827;color:#fff;border-radius:8px;padding:6px 10px;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none`;}
+    b.innerHTML=`Width <span style="font-size:16px">${typedW}″</span> <span style="opacity:.65;font-weight:500">· Enter to save · Esc clears</span>`+(v>0?'':' <span style="color:#fca5a5">enter a size</span>');}
   async function addRun(exit){
     if(temp.length<4){if(exit){mode='view';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];tempTie=false;tempTieRun=null;runGroup=null;refresh();}else toast('Tap at least two points');return;}
+    const tw=+typedW>0?+typedW:0;typedW='';typedShow();
     const buf=temp,raw=[].concat(...tempRaw),myTie=tempTie,myTieRun=tempTieRun,myKind=estKind,myDemoTap=demoMode,myShape=estShape;
     // which run this piece belongs to is decided now, at the tap — Finish right after must not split it off
     const id=uid();let groupId,role,label='';
@@ -9155,13 +9164,14 @@ function viewEstMeasure(app){
     const pts=buf.slice();if(role==='main')label=estAutoLabel(estRunsOf(d.id),myKind,myDemo);
     const o=estOptsFor(d);
     const run={id,estId:d.estId,drawId:d.id,trade,pts,kind:myKind,demo:myDemo,...(inst&&myShape!=='mix'?{shape:myShape}:{}),widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
+    if(tw){run.widthMode='manual';run.manualWidthFt=tw/12;if(o.lfOnly)run.sl=true;}   // typed size: used as is, nothing measured
     if(exit){runGroup=null;}   // Add run stays on the same run; Finish ends it
     if(role==='main'){const jp=estJoinPlan(d,estRunsOf(d.id).concat([run]),run.id),me=jp.after.find(x=>x.id===run.id);
       if(me){run.groupId=me.groupId;run.role='branch';run.label='';role='branch';}}   // drawn on its own but touching a run of the same type: a branch of it
     S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
     if(estShape!=='mix'){estShape='mix';renderPro();}
     refresh();
-    if(o.lfOnly){toast((role==='branch'?'Branch':run.label)+' · '+ft1(estLenFt(run.pts,d))+' lf'+(run.demo?' demo':'')+' added');return;}   // linear feet only: the line is exactly your taps, no width/sf
+    if(o.lfOnly||tw){toast((role==='branch'?'Branch':run.label)+' · '+ft1(estLenFt(run.pts,d))+' lf'+(tw?' · '+tw+'″':'')+(run.demo?' demo':'')+' added');return;}   // linear feet only: the line is exactly your taps, no width/sf
     hint.innerHTML=`${I.info}<span>Reading width…</span>`;
     const two=!o.noSnap&&!run.tieStart&&(raw.length?raw.length:pts.length)===4;if(two)hint.innerHTML=`${I.info}<span>Finding the duct path…</span>`;
     try{const m=await estMeasureRun(d,pts,!o.noSnap,raw.length===pts.length?null:raw,{route:two,onNoRoute:()=>toast('Couldn’t follow the duct between the two taps — add a tap at each turn')});
@@ -9470,7 +9480,7 @@ function viewEstMeasure(app){
     const body=document.createElement('div');body.className='keys-sheet';
     body.innerHTML=sec('Tools',[['V','Select / pan'],['M','Measure — check a length, nothing saved'],['K','Set or change the scale'],['R','Run'],['F','Fill'],['G','Grilles'],['T','Equipment']].concat(inst?[]:[['D','Access doors']]))
       +sec('Duct type',kinds.map((k,i)=>[String(i+1),DUCT_KINDS[k].label]))
-      +sec('While measuring',[['Enter','Add the run / done'],['Esc','Finish and save, same as Enter'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)'],['Ctrl','Hold to place anywhere — no straight or run snapping']])
+      +sec('While measuring',[['Enter','Add the run / done'],['Type a number','Width in inches for this run or branch (after the first point) — Enter saves it'],['Esc','Finish and save, same as Enter'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)'],['Ctrl','Hold to place anywhere — no straight or run snapping']])
       +sec('Picked markup',[['Click','Pick it to edit — fill, erase, branch, type, delete'],['Double-click','Properties'],['Shift / Ctrl click','Add or drop more picks'],['Ctrl A','Pick every run on the sheet'],['F / E','Fill / erase its area (paint bucket)'],['Delete','Delete it'],['Shift 1–4','Change its duct type'],['Ctrl C','Copy it'],['Ctrl Shift C','Copy the whole sheet, counts too'],['Ctrl V','Paste in place — on this or another sheet'],['Esc','Let go']])
       +sec('Painting (fill / erase)',[['Drag','Straight line from where you start'],['Ctrl drag','Paint or erase freely'],['B','Brush / bucket'],['+ / −','Brush size (it stays that size next time)'],['Enter or Esc','Save the area']])
       +sec('Access doors',[['Click','Add a door — click a door to move or remove it'],['Shift click','Take a door off'],['Ctrl Z','Undo the last door change']])
@@ -9494,6 +9504,10 @@ function viewEstMeasure(app){
     if(typing||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.scrim.open'))return;
     const vis=sel=>{const b=app.querySelector(sel);return b&&!b.disabled&&b.offsetParent?b:null;};
     const press=(...sels)=>{for(const q of sels){const b=vis(q);if(b){e.preventDefault();b.click();return true;}}return false;};
+    if(mode==='run'&&temp.length>=2&&!e.shiftKey){   // typing a size while drawing: inches, no box to click
+      if(/^[0-9.]$/.test(e.key)&&!(e.key==='.'&&typedW.includes('.'))&&typedW.length<5){e.preventDefault();typedW+=e.key;typedShow();return;}
+      if(typedW&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();typedW=typedW.slice(0,-1);typedShow();return;}
+      if(typedW&&e.key==='Escape'){e.preventDefault();typedW='';typedShow();return;}}
     if(PRO()&&e.shiftKey&&(e.key==='D'||e.key==='d')){e.preventDefault();tkFadeSet(!tkFade());renderPro();return;}
     if(mode==='filledit'&&(e.key==='b'||e.key==='B')){e.preventDefault();editFill=!editFill;if(editFill)brushHide();renderBar();if(!editFill)brushFlash();toast(editFill?'Bucket':'Brush · '+(Math.round(editBrushIn()*2)/2)+'″');return;}
     if(mode==='filledit'&&!editFill&&(e.key==='+'||e.key==='='||e.key==='-'||e.key==='_')){e.preventDefault();const b=app.querySelector(e.key==='-'||e.key==='_'?'#efMinus':'#efPlus');if(b)b.click();return;}
