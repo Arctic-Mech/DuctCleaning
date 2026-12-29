@@ -8416,7 +8416,7 @@ function viewEstMeasure(app){
         if(ev&&(ev.ctrlKey||ev.metaKey)){mkAnchor=id;   // Ctrl: add or take off just this one
           if(!selId){selId=id;}else{const cur=[selId,...selX];if(cur.indexOf(id)>=0){if(id===selId){selId=[...selX][0]||null;selX.delete(selId);}else selX.delete(id);}else selX.add(id);}
           refresh();winBox(false);return;}
-        mkAnchor=id;mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=id;focusRun(id,true,true);renderBar();winBox(true);};tr.ondblclick=()=>runSheet(tr.dataset.mr);});
+        mkAnchor=id;mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=id;focusRun(id,!tr.classList.contains('sub'),true);renderBar();winBox(true);};tr.ondblclick=()=>runSheet(tr.dataset.mr);});
     winBox(false);
     {const jb=mk.querySelector('#tkJoin');if(jb)jb.onclick=()=>{const jp=estJoinPlan(d,estRunsOf(d.id));if(!jp.after.length)return;const ids=new Set(jp.after.map(x=>x.id)),before=S.estruns.filter(x=>ids.has(x.id)).map(histClone);
       putRuns(jp.after);HIST.u.push({k:'edit',before,after:jp.after.map(histClone),at:now()});HIST.r=[];selNone();refresh();toast(jp.n+' connected run'+(jp.n!==1?'s':'')+' joined · Ctrl+Z to undo');};}
