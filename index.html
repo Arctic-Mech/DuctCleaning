@@ -3743,6 +3743,22 @@ function estSplitKinds(d){const rs=S.estruns.filter(r=>r.drawId===d.id),by={},ou
     by[g].slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(r=>{const k=r.kind||'mps';if(r===m||k===k0)return;
       if(!nw[k]){nw[k]=r.id;r.groupId=r.id;if(!estIsFill(r)){r.label=estAutoLabel(S.estruns.filter(x=>x.drawId===d.id),k,!!r.demo);r.role='main';}}
       else{r.groupId=nw[k];if(!estIsFill(r))r.role='branch';}out.push(r);});});
+  // once per sheet: pieces of one run that don't touch any of the others become runs of their own
+  if(!d.connSplit){const W=d.w||1,H=d.h||1,f=estFpp(d),sc=f>0?f:1,tol0=f>0?2:0.004*Math.max(W,H),rs2=S.estruns.filter(r=>r.drawId===d.id),by2={};
+    rs2.forEach(r=>{const g=estGroupOf(r);(by2[g]=by2[g]||[]).push(r);});
+    const P=r=>{const o=[];for(let i=0;i+1<r.pts.length;i+=2)o.push([r.pts[i]*W*sc,r.pts[i+1]*H*sc]);return o;};
+    const ds=(q,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],L2=vx*vx+vy*vy||1e-12,t=Math.max(0,Math.min(1,((q[0]-a[0])*vx+(q[1]-a[1])*vy)/L2));return Math.hypot(q[0]-a[0]-vx*t,q[1]-a[1]-vy*t);};
+    const hw=r=>{try{return f>0?estWidthFt(r,d)/2:0;}catch(x){return 0;}};
+    const touch=(a,b)=>{const A=P(a),B=P(b),t=tol0+hw(a)+hw(b),hit=(Q,L)=>[Q[0],Q[Q.length-1]].some(q=>{for(let i=0;i+1<L.length;i++)if(ds(q,L[i],L[i+1])<=t)return true;return false;});return hit(A,B)||hit(B,A);};
+    Object.keys(by2).forEach(g=>{const m=estRunMain(rs2,g),lines=by2[g].filter(r=>!estIsFill(r)&&Array.isArray(r.pts)&&r.pts.length>=4);if(!m||lines.length<2)return;
+      const par=new Map(lines.map(r=>[r,r])),fnd=r=>{while(par.get(r)!==r)r=par.get(r);return r;};
+      for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++)if(fnd(lines[i])!==fnd(lines[j])&&touch(lines[i],lines[j]))par.set(fnd(lines[j]),fnd(lines[i]));
+      const comp=new Map();lines.forEach(r=>{const k=fnd(r);if(!comp.has(k))comp.set(k,[]);comp.get(k).push(r);});
+      const mainC=lines.indexOf(m)>=0?fnd(m):null;
+      [...comp.entries()].filter(([k])=>k!==mainC).forEach(([,mem])=>{mem.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));const h=mem[0];
+        h.label=estAutoLabel(S.estruns.filter(x=>x.drawId===d.id),h.kind||'mps',!!h.demo);h.role='main';h.groupId=h.id;h.tieStart=false;
+        mem.slice(1).forEach(r=>{r.groupId=h.id;r.role='branch';});mem.forEach(r=>{if(out.indexOf(r)<0)out.push(r);});});});
+    d.connSplit=1;pPut('estdrawings',d).catch(()=>{});}
   out.forEach(r=>pPut('estruns',r).catch(()=>{}));return out.length;}
 function estAutoLabel(rs,kind,demo){const n=rs.filter(x=>estIsMain(x)&&(x.kind||'mps')===kind&&!!x.demo===!!demo).length+1;return (demo?'Demo ':'')+(LABELCODE[kind]||String(kind).toUpperCase())+' '+n;}
 function estDefaultKind(){try{const k=localStorage.getItem('ductpro-est-kind');if(DUCT_KINDS[k])return k;}catch(e){}return 'mps';}
@@ -8100,7 +8116,7 @@ function viewEstMeasure(app){
   const estEqList=x=>estEqListAll(x).filter(o=>estMarkTr(o,x.estId)===trade);
   const estTuList=x=>(Array.isArray(x&&x.tus)?x.tus:[]).filter(o=>estMarkTr(o,x.estId)===trade).map(estPt).filter(Boolean);
   const inst=estIsInstall(e);   // install estimates take new duct and demo off the same sheets
-  {const nSp=estSplitKinds(d);if(nSp)setTimeout(()=>toast(nSp+' piece'+(nSp!==1?'s':'')+' of another duct type moved to their own runs'),600);}
+  {const nSp=estSplitKinds(d);if(nSp)setTimeout(()=>toast(nSp+' piece'+(nSp!==1?'s':'')+' that weren’t connected (or were another duct type) moved to their own runs · Join puts them back'),600);}
   let demoMode=false;try{demoMode=inst&&localStorage.getItem('ductpro-est-demo')==='1';}catch(err){}
   const setDemo=v=>{demoMode=!!v;try{localStorage.setItem('ductpro-est-demo',demoMode?'1':'0');}catch(err){}};
   const scopeSeg=(id,on)=>inst?`<div class="seg estscope" id="${id}"><button type="button" data-sc="new"${on?'':' class="on"'}>New duct</button><button type="button" data-sc="demo"${on?' class="on"':''}>Demo</button></div>`:'';
