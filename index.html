@@ -8481,11 +8481,13 @@ function viewEstMeasure(app){
       vbar.querySelector('#efDone').onclick=()=>editDone();
     }else if(mode==='doors'){
       const per=estS().lfPerDoor,n=estDoorsOf(d,per).length,ed=(d.doorSkip||[]).length+(d.doorAdd||[]).length;
-      hint.innerHTML=`${I.door||I.plan}<span><b>${n}</b> doors · every ${ft1(per)} ft · click adds a door · Shift-click a door to take it off</span>`;
+      hint.innerHTML=`${I.door||I.plan}<span><b>${n}</b> doors · every ${ft1(per)} ft</span>`;
       vbar.innerHTML=`<div class="estrun"><div class="drawbar">
-        <button class="btn block" id="eDrReset"${ed?'':' disabled style="opacity:.5"'}>${I.undo} Reset</button>
+        <button class="dt" id="eDrUndo" aria-label="Undo the last door change" title="Undo (Ctrl+Z)">${I.undo}</button>
+        <button class="btn block" id="eDrReset"${ed?'':' disabled style="opacity:.5"'}>Reset</button>
         <button class="btn primary done" id="eDrDone">${I.check} Done</button></div></div>`;
-      vbar.querySelector('#eDrReset').onclick=()=>{delete d.doorSkip;delete d.doorAdd;saveGrilleSoon();refresh();toast('Back to every '+ft1(per)+' ft');};
+      vbar.querySelector('#eDrUndo').onclick=()=>undoLast();
+      vbar.querySelector('#eDrReset').onclick=()=>{drChange(()=>{delete d.doorSkip;delete d.doorAdd;});toast('Back to every '+ft1(per)+' ft · Ctrl+Z undoes');};
       vbar.querySelector('#eDrDone').onclick=()=>{clearTimeout(grilleSaveT);pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));
         mode='view';refresh();render();toast(n+' access door'+(n!==1?'s':'')+' on this sheet');};
     }else if(mode==='grille'){
@@ -8608,17 +8610,33 @@ function viewEstMeasure(app){
     if(only!=='g')estTuList(d).forEach((pt,i)=>{const [x,y]=toPx(pt[0],pt[1]),dd=Math.hypot(x-px,y-py);if(dd<best){best=dd;hit={t:'e',i};}});
     return hit;}
   function grHist(before){HIST.u.push({k:'gr',b:before,a:grSnap(),at:now()});HIST.r=[];}
+  // access doors: a click on empty plan adds one of yours, a click on a door opens it (move / remove),
+  // Shift-click takes one off. Every change goes on the undo list.
+  const drSnap=()=>({add:histClone(d.doorAdd||[]),skip:histClone(d.doorSkip||[])});
+  function setDr(o){if(!o)return;if(o.add.length)d.doorAdd=histClone(o.add);else delete d.doorAdd;if(o.skip.length)d.doorSkip=histClone(o.skip);else delete d.doorSkip;saveGrilleSoon();}
+  function drChange(fn){const b=drSnap();fn();HIST.u.push({k:'dr',b,a:drSnap(),at:now()});HIST.r=[];saveGrilleSoon();refresh();}
+  let doorMove=null;
+  function doorHit(nx,ny){const list=estDoorsOf(d,estS().lfPerDoor),[tx0,ty0]=toPx(nx,ny);let hit=null,best=Math.max(14,dotR()*2.6);   // a finger's width, measured on screen
+    list.forEach(o=>{const [x,y]=toPx(o.p[0],o.p[1]),r=Math.hypot(x-tx0,y-ty0);if(r<best){best=r;hit=o;}});return hit;}
+  function doorDrop(hit){if(hit.add){const i=+hit.key.slice(4);(d.doorAdd||[]).splice(i,1);}else d.doorSkip=(d.doorSkip||[]).concat([hit.key]);}
   function doorTap(cx,cy,rm){
     const {nx,ny}=toNorm(cx,cy);if(nx<0||nx>1||ny<0||ny>1){toast('Tap on the drawing');return;}
-    if(!rm){d.doorAdd=(d.doorAdd||[]).concat([{p:[+nx.toFixed(6),+ny.toFixed(6)]}]);saveGrilleSoon();refresh();return;}   // a click always adds one of yours
-    const per=estS().lfPerDoor,list=estDoorsOf(d,per);
-    const [tx0,ty0]=toPx(nx,ny);let hit=null,best=Math.max(14,dotR()*2.6);   // a finger's width, measured on screen
-    list.forEach(o=>{const [x,y]=toPx(o.p[0],o.p[1]),r=Math.hypot(x-tx0,y-ty0);if(r<best){best=r;hit=o;}});
-    if(hit){
-      if(hit.add){const i=+hit.key.slice(4);(d.doorAdd||[]).splice(i,1);}
-      else{d.doorSkip=(d.doorSkip||[]).concat([hit.key]);}
-    }else{toast('No door there');return;}
-    saveGrilleSoon();refresh();}
+    const P={p:[+nx.toFixed(6),+ny.toFixed(6)]};
+    if(doorMove){const h=doorMove;doorMove=null;
+      drChange(()=>{if(h.add){const i=+h.key.slice(4);if(d.doorAdd&&d.doorAdd[i])d.doorAdd[i]=P;}else{d.doorSkip=(d.doorSkip||[]).concat([h.key]);d.doorAdd=(d.doorAdd||[]).concat([P]);}});toast('Door moved');return;}
+    const hit=doorHit(nx,ny);
+    if(rm){if(!hit){toast('No door there');return;}drChange(()=>doorDrop(hit));toast('Door taken off');return;}
+    if(hit){doorSheet(hit);return;}
+    drChange(()=>{d.doorAdd=(d.doorAdd||[]).concat([P]);});}
+  function doorSheet(hit){const body=document.createElement('div');
+    body.innerHTML=`<p class="cl-note" style="margin:0 0 14px">${hit.add?'A door you added.':'Placed by the app, every '+ft1(estS().lfPerDoor)+' ft along the run.'}</p>
+      <div style="display:flex;gap:10px"><button type="button" class="btn block" id="drMove">${I.move} Move</button><button type="button" class="btn danger block" id="drDel">${I.trash} Remove</button></div>`;
+    const ctl0=sheetShell({title:'Access door',bodyNode:body});
+    const esc=ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();ctl.close();}};window.addEventListener('keydown',esc,true);
+    const ctl={close:()=>{window.removeEventListener('keydown',esc,true);ctl0.close();}};
+    {const sc=body.closest('.scrim');if(sc)new MutationObserver((m,o)=>{if(!sc.classList.contains('open')){window.removeEventListener('keydown',esc,true);o.disconnect();}}).observe(sc,{attributes:true,attributeFilter:['class']});}
+    body.querySelector('#drMove').onclick=()=>{ctl.close();doorMove=hit;toast('Click where this door goes');};
+    body.querySelector('#drDel').onclick=()=>{ctl.close();drChange(()=>doorDrop(hit));toast('Door removed · Ctrl+Z brings it back');};}
   // one check mark or equipment box: its own style / ceiling / access, or weight / mounting
   function markerSheet(h){const isG=h.t==='g',arr=isG?d.grilles:d.tus,t0=arr&&arr[h.i];if(!t0)return;
     if(Array.isArray(t0))arr[h.i]={p:[t0[0],t0[1]],k:'lps'};
@@ -9271,6 +9289,7 @@ function viewEstMeasure(app){
     if(top&&(!last||top.at>=(+last.createdAt||0))){HIST.u.pop();HIST.r.push(top);
       if(top.k==='edit'){putRuns(top.before);refresh();toast('Undid the type change');return;}
       if(top.k==='gr'){setGr(top.b);cntPick=null;refresh();toast('Undid the count');return;}
+      if(top.k==='dr'){setDr(top.b);doorMove=null;refresh();toast('Undid the door');return;}
       if(top.k==='add'){dropRuns(top.runs.map(r=>r.id));if(top.gr)setGr(top.gr.b);selNone();refresh();toast('Undid the paste');return;}
       putBack(top.runs);refresh();
       toast('Restored '+(top.runs.length>1?top.runs.length+' parts':(top.runs[0].widthMode==='fill'?'fill':'run')));return;}
@@ -9405,9 +9424,10 @@ function viewEstMeasure(app){
     toast(ps.length+' markup'+(ps.length!==1?'s':'')+' deleted · Ctrl+Z to undo');}
   function redoLast(){
     const nx0=HIST.r[HIST.r.length-1];
-    if(mode!=='view'&&!(nx0&&nx0.k==='gr'&&mode==='grille')){toast('Finish or cancel first');return;}
+    if(mode!=='view'&&!(nx0&&((nx0.k==='gr'&&mode==='grille')||(nx0.k==='dr'&&mode==='doors')))){toast('Finish or cancel first');return;}
     const t=HIST.r.pop();if(!t){toast('Nothing to redo');return;}
     if(t.k==='gr'){setGr(t.a);HIST.u.push(Object.assign({},t,{at:now()}));refresh();toast('Redone');return;}
+    if(t.k==='dr'){setDr(t.a);HIST.u.push(Object.assign({},t,{at:now()}));refresh();toast('Redone');return;}
     if(t.k==='del'){dropRuns(t.runs.map(r=>r.id));HIST.u.push({k:'del',runs:t.runs,at:now()});toast('Deleted again');}
     else if(t.k==='edit'){putRuns(t.after);HIST.u.push(Object.assign({},t,{at:now()}));toast('Redone');}
     else{putBack(t.runs);if(t.gr)setGr(t.gr.a);HIST.u.push(Object.assign({},t,{at:now()+t.runs.length}));toast('Put back '+(t.runs.length>1?t.runs.length+' markups':(t.runs[0].widthMode==='fill'?'fill':'run')));}
@@ -9437,7 +9457,7 @@ function viewEstMeasure(app){
       +sec('While measuring',[['Enter','Add the run / done'],['Esc','Finish and save, same as Enter'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)'],['Ctrl','Hold to place anywhere — no straight or run snapping']])
       +sec('Picked markup',[['Click','Pick it to edit — fill, erase, branch, type, delete'],['Double-click','Properties'],['Shift / Ctrl click','Add or drop more picks'],['Ctrl A','Pick every run on the sheet'],['F / E','Fill / erase its area (paint bucket)'],['Delete','Delete it'],['Shift 1–4','Change its duct type'],['Ctrl C','Copy it'],['Ctrl Shift C','Copy the whole sheet, counts too'],['Ctrl V','Paste in place — on this or another sheet'],['Esc','Let go']])
       +sec('Painting (fill / erase)',[['Drag','Straight line from where you start'],['Ctrl drag','Paint or erase freely'],['B','Brush / bucket'],['+ / −','Brush size (it stays that size next time)'],['Enter or Esc','Save the area']])
-      +sec('Access doors',[['Click','Add a door'],['Shift click','Take a door off']])
+      +sec('Access doors',[['Click','Add a door — click a door to move or remove it'],['Shift click','Take a door off'],['Ctrl Z','Undo the last door change']])
       +sec('Edit',[['Ctrl Z','Undo — deletes, pastes and type changes too'],['Ctrl Shift Z or Ctrl Y','Redo']])
       +sec('View',[['+ / −','Zoom in / out'],['0','Fit the sheet'],['Shift+D','Fade the drawing'],['PgUp / PgDn','Previous / next sheet'],['N','Next sheet not yet checked'],['Wheel','Zoom at the pointer'],['Middle-drag','Pan, in any tool'],['?','This list']]);
     sheetShell({title:'Keyboard shortcuts',bodyNode:body});}
@@ -9481,7 +9501,7 @@ function viewEstMeasure(app){
     else if(e.key==='Escape')press('#eFinish','#efDone','#eCancel','#eFillLine','#eFillDone','#eGrDone','#eDrDone');
     else if(e.key==='Backspace'||e.key==='Delete'){if(mode==='filledit'){e.preventDefault();undoLast();}
       else if(mode==='view'&&PRO()){if(selX.size){e.preventDefault();delPicked();}else{const sel=selId||((app.querySelector('#tkMarks .tk-mr.sel')||{}).dataset||{}).mr;if(sel){e.preventDefault();delMarkup(sel);}}}
-      else press('#eUndo','#eFillUndo');}};
+      else press('#eUndo','#eFillUndo','#eDrUndo');}};
   if(window.__estKey)window.removeEventListener('keydown',window.__estKey);window.__estKey=onKey;   // one listener, however often this screen redraws
   window.addEventListener('keydown',onKey);
   app.classList.toggle('tk-fade',tkFade());
