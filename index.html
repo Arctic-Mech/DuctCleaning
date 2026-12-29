@@ -9142,7 +9142,8 @@ function viewEstMeasure(app){
     if(mode==='ruler'){refresh();return;}
     const tid=++tapSeq;tempTaps.push(1);tempIds.push(tid);tempRaw.push([+nx.toFixed(6),+ny.toFixed(6)]);refresh();   /* the tap itself, before any snapping */
     if(mode==='run'&&!tied&&!ruled&&!free&&!estOptsFor(d).noSnap){const buf={pts:temp,taps:tempTaps,pieces:tempPieces,arc:tempArc,ids:tempIds};
-      snapChain=snapChain.then(()=>snapRunTap(buf,tid,nx,ny)).catch(()=>{});}}
+      snapChain=snapChain.then(()=>snapRunTap(buf,tid,nx,ny)).catch(()=>{});}
+    if(mode==='run'&&+typedW>0&&temp.length>=4)addRun(false);}   // a size typed: the second point finishes the piece, no Enter
   // move run tap k onto the centreline of the duct piece under it; an elbow contributes its whole arc
   async function snapRunTap(buf,tid,nx,ny){
     const r=await estFillProbe(d,nx,ny);const k=buf.ids.indexOf(tid);if(k<0)return;
@@ -9188,7 +9189,7 @@ function viewEstMeasure(app){
     if(!typedW||mode!=='run'){if(b)b.remove();return;}
     if(!b){b=document.createElement('div');b.id='tkWidIn';document.body.appendChild(b);}
     {const rc=viewer.getBoundingClientRect();b.style.cssText=`position:fixed;right:${Math.round(innerWidth-rc.right+12)}px;top:${Math.round(rc.top+12)}px;z-index:60;background:#111827;color:#fff;border-radius:8px;padding:6px 10px;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none`;}
-    b.innerHTML=`Width <span style="font-size:16px">${typedW}″</span> <span style="opacity:.65;font-weight:500">· Enter or Esc saves</span>`+(v>0?'':' <span style="color:#fca5a5">enter a size</span>');}
+    b.innerHTML=`Width <span style="font-size:16px">${typedW}″</span> <span style="opacity:.65;font-weight:500">· next click saves</span>`+(v>0?'':' <span style="color:#fca5a5">enter a size</span>');}
   async function addRun(exit){
     if(temp.length<4){if(exit){mode='view';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];tempTie=false;tempTieRun=null;runGroup=null;refresh();}else toast('Tap at least two points');return;}
     const tw=+typedW>0?+typedW:0;typedW='';typedShow();
@@ -9559,7 +9560,7 @@ function viewEstMeasure(app){
     const body=document.createElement('div');body.className='keys-sheet';
     body.innerHTML=sec('Tools',[['V','Select / pan'],['M','Measure — check a length, nothing saved'],['K','Set or change the scale'],['R','Run'],['F','Fill'],['G','Grilles'],['T','Equipment']].concat(inst?[]:[['D','Access doors']]))
       +sec('Duct type',kinds.map((k,i)=>[String(i+1),DUCT_KINDS[k].label]))
-      +sec('While measuring',[['Enter','Add the run / done'],['Type a number','Width in inches for this run or branch (after the first point) — Enter saves it'],['Esc','Finish and save, same as Enter'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)'],['Ctrl','Hold to place anywhere — no straight or run snapping']])
+      +sec('While measuring',[['Enter','Add the run / done'],['Type a number','Width in inches for this run or branch (after the first point) — the next click saves it'],['Esc','Finish and save, same as Enter'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)'],['Ctrl','Hold to place anywhere — no straight or run snapping']])
       +sec('Picked markup',[['Click','Pick it to edit — fill, erase, branch, type, delete'],['Double-click','Properties'],['Shift / Ctrl click','Add or drop more picks'],['Ctrl A','Pick every run on the sheet'],['F / E','Fill / erase its area (paint bucket)'],['Delete','Delete it'],['Shift 1–4','Change its duct type'],['Ctrl C','Copy it'],['Ctrl Shift C','Copy the whole sheet, counts too'],['Ctrl V','Paste in place — on this or another sheet'],['Esc','Let go']])
       +sec('Painting (fill / erase)',[['Drag','Straight line from where you start'],['Ctrl drag','Paint or erase freely'],['B','Brush / bucket'],['+ / −','Brush size (it stays that size next time)'],['Enter or Esc','Save the area']])
       +sec('Access doors',[['Click','Add a door — click a door to move or remove it'],['Shift click','Take a door off'],['Ctrl Z','Undo the last door change']])
