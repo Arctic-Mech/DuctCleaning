@@ -4308,8 +4308,7 @@ function estRunDoors(r,d,perFt){const pts=r&&r.pts;
    otherwise put two doors within a few feet of each other. Doors closer together than half the
    spacing are one access point: the first one stays and the rest are dropped. That comparison is
    within a run and its branches — two separate ducts crossing on the plan each keep their own.
-   Doors you placed by hand are laid down first, so they always survive and suppress a spaced door
-   next to them whatever run it belongs to. */
+   A door you place by hand always counts, wherever it is, and never takes the place of a spaced door. */
 const EST_DOORGAP=0.55;
 /* Firestore rejects a document holding an array of arrays, so a saved point is always {p:[x,y]}.
    estPt reads either shape, since a drawing still in memory may hold the old bare pair. */
@@ -4325,12 +4324,13 @@ function estNearRun(d,rs,p){let best=null,bd=Infinity;const W=d.w||1,H=d.h||1,px
 function estDoorsOf(d,perFt,filt){const out=[],skip=d.doorSkip||[];
   const fpp=estFpp(d),W=d.w||1,H=d.h||1,gap=perFt*EST_DOORGAP;
   const clear=(p,g)=>{for(let i=0;i<out.length;i++){const o=out[i];
-    if(o.g!==g)continue;   // another duct that merely passes close by still needs its own door
+    if(o.add||o.g!==g)continue;   // your own doors are extra: they don't stand in for the app's   // another duct that merely passes close by still needs its own door
     if(Math.hypot((o.p[0]-p[0])*W,(o.p[1]-p[1])*H)*fpp<gap)return false;}return true;};
   const allR=estRunsOf(d.id);
+  const mine=filt&&filt.t?allR.filter(r=>estMarkTr(r,d.estId)===filt.t):allR;   // the trade being counted owns every door you place
   (d.doorAdd||[]).forEach((o,i)=>{const p=estPt(o);if(!p)return;
-    const nr=estNearRun(d,allR,p);          // the run it sits on: whose subtotal it belongs to,
-    if(filt&&nr&&!filt(nr))return;          // and whose spaced doors it stands in for
+    const nr=estNearRun(d,mine.length?mine:allR,p);   // the closest run only says which duct type's subtotal it goes in
+    if(filt&&nr&&(filt.t?(filt.kinds&&!filt(nr)):!filt(nr)))return;
     out.push({p,key:'add:'+i,add:true,g:nr?estGroupOf(nr):null});});
   estRunsOf(d.id).forEach(r=>{if(filt&&!filt(r))return;const g=estGroupOf(r);
     estRunDoors(r,d,perFt).forEach((p,i)=>{const key=r.id+':'+i;
