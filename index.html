@@ -3735,6 +3735,12 @@ const estIsMain=r=>!!(r&&(r.role?r.role==='main':(!estIsFill(r)&&!r.tieStart)));
 const estGroupOf=r=>(r&&(r.groupId||r.id))||'';
 function estRunMain(rs,gid){return rs.find(x=>x.id===gid)||rs.find(x=>estGroupOf(x)===gid&&estIsMain(x))||rs.find(x=>estGroupOf(x)===gid)||null;}
 function estGroupLabel(rs,r){const m=estRunMain(rs,estGroupOf(r));return (m&&m.label)||(r&&r.label)||'';}
+function estSplitKinds(d){const rs=S.estruns.filter(r=>r.drawId===d.id),by={},out=[];rs.forEach(r=>{const g=estGroupOf(r);(by[g]=by[g]||[]).push(r);});
+  Object.keys(by).forEach(g=>{const m=estRunMain(rs,g);if(!m)return;const k0=m.kind||'mps',nw={};
+    by[g].slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(r=>{const k=r.kind||'mps';if(r===m||k===k0)return;
+      if(!nw[k]){nw[k]=r.id;r.groupId=r.id;if(!estIsFill(r)){r.label=estAutoLabel(S.estruns.filter(x=>x.drawId===d.id),k,!!r.demo);r.role='main';}}
+      else{r.groupId=nw[k];if(!estIsFill(r))r.role='branch';}out.push(r);});});
+  out.forEach(r=>pPut('estruns',r).catch(()=>{}));return out.length;}
 function estAutoLabel(rs,kind,demo){const n=rs.filter(x=>estIsMain(x)&&(x.kind||'mps')===kind&&!!x.demo===!!demo).length+1;return (demo?'Demo ':'')+(LABELCODE[kind]||String(kind).toUpperCase())+' '+n;}
 function estDefaultKind(){try{const k=localStorage.getItem('ductpro-est-kind');if(DUCT_KINDS[k])return k;}catch(e){}return 'mps';}
 // starting a run on top of an existing one normally ties it on as a branch; off = place freely (ducts stacked on each other)
@@ -8084,6 +8090,7 @@ function viewEstMeasure(app){
   const estEqList=x=>estEqListAll(x).filter(o=>estMarkTr(o,x.estId)===trade);
   const estTuList=x=>(Array.isArray(x&&x.tus)?x.tus:[]).filter(o=>estMarkTr(o,x.estId)===trade).map(estPt).filter(Boolean);
   const inst=estIsInstall(e);   // install estimates take new duct and demo off the same sheets
+  {const nSp=estSplitKinds(d);if(nSp)setTimeout(()=>toast(nSp+' piece'+(nSp!==1?'s':'')+' of another duct type moved to their own runs'),600);}
   let demoMode=false;try{demoMode=inst&&localStorage.getItem('ductpro-est-demo')==='1';}catch(err){}
   const setDemo=v=>{demoMode=!!v;try{localStorage.setItem('ductpro-est-demo',demoMode?'1':'0');}catch(err){}};
   const scopeSeg=(id,on)=>inst?`<div class="seg estscope" id="${id}"><button type="button" data-sc="new"${on?'':' class="on"'}>New duct</button><button type="button" data-sc="demo"${on?' class="on"':''}>Demo</button></div>`:'';
@@ -8345,8 +8352,8 @@ function viewEstMeasure(app){
       const lab=m.label||estGroupLabel(rs,m)||'Run';
       let h=`<tr class="tk-mr${off?' off':''}${m.id===hlRun||m.id===selId||selX.has(m.id)?' sel':''}" data-mr="${m.id}" title="Click to pick and flash it · Ctrl/Shift-click to pick more · double-click for properties · Delete removes it"><td><i class="tk-dot" style="background:${DUCT_KINDS[k].color}"></i></td>
         <td class="tk-subj"><b>${esc(lab)}</b><small>${m.demo?'Demo · ':''}${DUCT_KINDS[k].short}${inst?' · '+(m.shape==='round'?'○ round':m.shape==='rect'?'▭ rect':'shape not set'):''}${mem.length>1?` · <button type="button" class="tk-tw" data-tw="${g}">${tkOpen.has(g)?'▾':'▸'} ${mem.length} parts</button>`:''}</small></td>
-        <td class="num">${ws.length?ws.slice(0,3).join('/')+'″':'—'}</td><td class="num">${ft1(L)}</td><td class="num">${A>=0.05?fmtS(A):'—'}</td></tr>`;
-      if(mem.length>1&&tkOpen.has(g))mem.filter(x=>x.id!==m.id).forEach(x=>{h+=`<tr class="tk-mr sub${off?' off':''}${x.id===selId||selX.has(x.id)?' sel':''}" data-mr="${x.id}"><td></td><td class="tk-subj">${x.widthMode==='fill'?'Fill':'Branch'}${inst?` <small>${x.shape==='round'?'○ round':x.shape==='rect'?'▭ rect':'shape not set'}</small>`:''}</td><td class="num"></td><td class="num">${ft1(estRunLenFt(x,d))}</td><td class="num">${fmtS(estAreaFt(x,d))}</td></tr>`;});
+        <td class="num" data-wc="${m.id}">${ws.length?ws.slice(0,3).join('/')+'″':'—'}</td><td class="num">${ft1(L)}</td><td class="num">${A>=0.05?fmtS(A):'—'}</td></tr>`;
+      if(mem.length>1&&tkOpen.has(g))mem.filter(x=>x.id!==m.id).forEach(x=>{h+=`<tr class="tk-mr sub${off?' off':''}${x.id===selId||selX.has(x.id)?' sel':''}" data-mr="${x.id}"><td></td><td class="tk-subj">${x.widthMode==='fill'?'Fill':'Branch'}${inst?` <small>${x.shape==='round'?'○ round':x.shape==='rect'?'▭ rect':'shape not set'}</small>`:''}</td><td class="num" data-wc="${x.id}">${x.widthMode==='manual'?Math.round(x.manualWidthFt*12*2)/2+'″':''}</td><td class="num">${ft1(estRunLenFt(x,d))}</td><td class="num">${fmtS(estAreaFt(x,d))}</td></tr>`;});
       return h;}).join('');
     const used=[...new Set(rs.map(r=>r.kind||'mps').concat(estGrilleList(d).map(g=>g.k)))];
     const CC=estCnt(estS()),gsz={};estGrilleList(d).forEach(g=>{const st=estGrStyle(CC,g),key='g|'+g.k+'|'+st.k+'|'+g.ce+'|'+g.ac;gsz[key]=gsz[key]||{key,k:g.k,st:st.k,ce:g.ce,ac:g.ac,nm:st.label,sub:(EST_CEILS.find(x=>x[0]===g.ce)||[,''])[1]+' · '+(EST_ACCS.find(x=>x[0]===g.ac)||[,''])[1],n:0,ids:[]};gsz[key].n++;gsz[key].ids.push(g.i);});
@@ -8376,8 +8383,15 @@ function viewEstMeasure(app){
       if(cntOpen[0]==='g'){const nk=['g',o.k,k==='st'?el.value:o.st,k==='ce'?el.value:o.ce,k==='ac'?el.value:o.ac].join('|');cntOpen=nk;}
       else cntOpen=['e',k==='wt'?(parseFloat(el.value)>0?parseFloat(el.value):50):o.wt,k==='mt'?el.value:o.mt].join('|');
       grHist(before);saveGrilleSoon();refresh();};});
-    mk.querySelectorAll('[data-mr]').forEach(tr=>{tr.onclick=ev=>{if(ev&&(ev.shiftKey||ev.ctrlKey||ev.metaKey)&&selId){pickRun(tr.dataset.mr,true);focusRun(tr.dataset.mr,true,true);return;}
-      mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=tr.dataset.mr;focusRun(tr.dataset.mr,true,true);renderBar();};tr.ondblclick=()=>runSheet(tr.dataset.mr);});
+    mk.querySelectorAll('[data-mr]').forEach(tr=>{tr.onclick=ev=>{if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.tk-win'))return;const id=tr.dataset.mr;
+        if(ev&&ev.shiftKey&&mkAnchor){   // Shift: the whole range from the last row clicked
+          const ord=[...mk.querySelectorAll('[data-mr]')].map(x=>x.dataset.mr),a=ord.indexOf(mkAnchor),b=ord.indexOf(id);
+          if(a>=0&&b>=0){const rng=ord.slice(Math.min(a,b),Math.max(a,b)+1);selX.clear();selId=mkAnchor;rng.forEach(x=>{if(x!==selId)selX.add(x);});refresh();winBox(false);return;}}
+        if(ev&&(ev.ctrlKey||ev.metaKey)){mkAnchor=id;   // Ctrl: add or take off just this one
+          if(!selId){selId=id;}else{const cur=[selId,...selX];if(cur.indexOf(id)>=0){if(id===selId){selId=[...selX][0]||null;selX.delete(selId);}else selX.delete(id);}else selX.add(id);}
+          refresh();winBox(false);return;}
+        mkAnchor=id;mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=id;focusRun(id,true,true);renderBar();winBox(true);};tr.ondblclick=()=>runSheet(tr.dataset.mr);});
+    winBox(false);
     {const jb=mk.querySelector('#tkJoin');if(jb)jb.onclick=()=>{const jp=estJoinPlan(d,estRunsOf(d.id));if(!jp.after.length)return;const ids=new Set(jp.after.map(x=>x.id)),before=S.estruns.filter(x=>ids.has(x.id)).map(histClone);
       putRuns(jp.after);HIST.u.push({k:'edit',before,after:jp.after.map(histClone),at:now()});HIST.r=[];selNone();refresh();toast(jp.n+' connected run'+(jp.n!==1?'s':'')+' joined · Ctrl+Z to undo');};}
     // status bar
@@ -9152,8 +9166,9 @@ function viewEstMeasure(app){
     const buf=temp,raw=[].concat(...tempRaw),myTie=tempTie,myTieRun=tempTieRun,myKind=estKind,myDemoTap=demoMode,myShape=estShape;
     // which run this piece belongs to is decided now, at the tap — Finish right after must not split it off
     const id=uid();let groupId,role,label='';
-    if(myTie&&myTieRun){groupId=myTieRun;role='branch';}        // tapped onto an existing run -> branch of it
-    else if(runGroup&&runForced){groupId=runGroup;role='branch';}    // 'Add a branch' from a run's editor
+    const sameK=g=>{const m0=estRunMain(estRunsOf(d.id),g);return !m0||(m0.kind||'mps')===myKind;};   // a run is one duct type
+    if(myTie&&myTieRun&&sameK(estGroupOf(S.estruns.find(x=>x.id===myTieRun)||{id:myTieRun}))){groupId=estGroupOf(S.estruns.find(x=>x.id===myTieRun)||{id:myTieRun});role='branch';}        // tapped onto an existing run of its type -> branch of it
+    else if(runGroup&&runForced&&sameK(runGroup)){groupId=runGroup;role='branch';}    // 'Add a branch' from a run's editor
     else{groupId=id;role='main';}                                    // first piece -> the main run
     runGroup=runForced?runGroup:null;                                 // the next piece decides for itself: on a run = branch, in space = new run
     temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];tempTie=false;tempTieRun=null;   // new taps start the next piece right away
@@ -9190,6 +9205,23 @@ function viewEstMeasure(app){
     if(!acc.length)return null;let x0=2,y0=2,x1=-1,y1=-1;
     acc.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
     return [x0,y0,x1,y1];}
+  // size box right in the markups row of the picked run: type inches, Enter sets it (blank = measured / average)
+  let mkAnchor=null;
+  function winBox(focus){const mk=app.querySelector('#tkMarks');if(!mk||!PRO()||mode!=='view')return;mk.querySelectorAll('.tk-win').forEach(x=>{const td=x.parentNode;td.innerHTML=td.dataset.wv||'';});
+    const td=selId&&mk.querySelector(`[data-wc="${selId}"]`);if(!td)return;const r=S.estruns.find(x=>x.id===selId);if(!r||estIsFill(r))return;
+    td.dataset.wv=td.innerHTML;const n=1+selX.size,cur=r.widthMode==='manual'?Math.round(r.manualWidthFt*12*2)/2:'';
+    td.innerHTML=`<input class="tk-win" inputmode="decimal" value="${cur}" placeholder="in" title="Width in inches${n>1?' for all '+n+' picked':''} — Enter sets it, blank = ${estOptsFor(d).lfOnly?'average size':'as measured'}" style="width:54px;padding:3px 5px;border:1.5px solid #2563eb;border-radius:6px;font:inherit;text-align:right;background:#fff;color:#111">`;
+    const inp=td.querySelector('input');inp.onclick=ev=>ev.stopPropagation();
+    inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();setWidths(inp.value);}else if(ev.key==='Escape'){inp.blur();}};
+    if(focus)setTimeout(()=>{inp.focus();inp.select();},30);}
+  function setWidths(txt){const v=parseFloat(txt);if(String(txt).trim()&&!(v>0)){toast('Enter a size in inches');return;}
+    const all=estRunsOf(d.id),ids=new Set();[selId,...selX].filter(Boolean).forEach(id=>{const r=all.find(x=>x.id===id);if(!r)return;ids.add(r.id);
+      if(estIsMain(r))all.filter(x=>estGroupOf(x)===estGroupOf(r)&&x.id!==r.id&&x.widthMode!=='manual').forEach(x=>ids.add(x.id));});   // a run's row also sizes its branches that have no size of their own
+    const rs=all.filter(x=>ids.has(x.id)&&!estIsFill(x));if(!rs.length)return;
+    const before=rs.map(histClone),after=rs.map(x=>{const c=histClone(x);
+      if(v>0){if(c.widthMode!=='manual')c.wPrev=c.widthMode;c.widthMode='manual';c.manualWidthFt=v/12;}
+      else if(c.widthMode==='manual'){c.widthMode=c.wPrev||(c.sl?'line':(estOptsFor(d).lfOnly?'line':'auto'));c.manualWidthFt=0;delete c.wPrev;}return c;});
+    impact(()=>{putRuns(after);HIST.u.push({k:'edit',before,after,at:now()});HIST.r=[];refresh();winBox(false);},rs.length+' piece'+(rs.length!==1?'s':'')+' · '+(v>0?v+'″':'size cleared'));}
   function focusRun(id,whole,fit){const r=S.estruns.find(x=>x.id===id);if(!r)return;let bb=runBBox(r);
     if(whole){const gid=estGroupOf(r);estRunsOf(d.id).filter(x=>estGroupOf(x)===gid).forEach(x=>{const b=runBBox(x);if(!b)return;bb=bb?[Math.min(bb[0],b[0]),Math.min(bb[1],b[1]),Math.max(bb[2],b[2]),Math.max(bb[3],b[3])]:b;});}
     if(bb&&fit){const vw=viewer.clientWidth||baseW,vh=viewer.clientHeight||baseH,mg=24;   // keep the zoom: only zoom out / pan when it isn't all on screen
