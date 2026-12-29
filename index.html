@@ -9185,7 +9185,7 @@ function viewEstMeasure(app){
     if(!typedW||mode!=='run'){if(b)b.remove();return;}
     if(!b){b=document.createElement('div');b.id='tkWidIn';document.body.appendChild(b);}
     {const rc=viewer.getBoundingClientRect();b.style.cssText=`position:fixed;right:${Math.round(innerWidth-rc.right+12)}px;top:${Math.round(rc.top+12)}px;z-index:60;background:#111827;color:#fff;border-radius:8px;padding:6px 10px;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none`;}
-    b.innerHTML=`Width <span style="font-size:16px">${typedW}″</span> <span style="opacity:.65;font-weight:500">· Enter to save · Esc clears</span>`+(v>0?'':' <span style="color:#fca5a5">enter a size</span>');}
+    b.innerHTML=`Width <span style="font-size:16px">${typedW}″</span> <span style="opacity:.65;font-weight:500">· Enter or Esc saves</span>`+(v>0?'':' <span style="color:#fca5a5">enter a size</span>');}
   async function addRun(exit){
     if(temp.length<4){if(exit){mode='view';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];tempTie=false;tempTieRun=null;runGroup=null;refresh();}else toast('Tap at least two points');return;}
     const tw=+typedW>0?+typedW:0;typedW='';typedShow();
@@ -9237,17 +9237,20 @@ function viewEstMeasure(app){
     const td=selId&&mk.querySelector(`[data-wc="${selId}"]`);if(!td)return;const r=S.estruns.find(x=>x.id===selId);if(!r||estIsFill(r))return;
     td.dataset.wv=td.innerHTML;const n=1+selX.size,cur=r.widthMode==='manual'?Math.round(r.manualWidthFt*12*2)/2:'';
     td.innerHTML=`<input class="tk-win" inputmode="decimal" value="${cur}" placeholder="in" title="Width in inches${n>1?' for all '+n+' picked':''} — Enter sets it, blank = ${estOptsFor(d).lfOnly?'average size':'as measured'}" style="width:54px;padding:3px 5px;border:1.5px solid #2563eb;border-radius:6px;font:inherit;text-align:right;background:#fff;color:#111">`;
-    const inp=td.querySelector('input');inp.onclick=ev=>ev.stopPropagation();
-    inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();setWidths(inp.value);}else if(ev.key==='Escape'){inp.blur();}};
+    const inp=td.querySelector('input');inp.onclick=ev=>ev.stopPropagation();inp.dataset.orig=String(cur);
+    inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();inp.dataset.orig=inp.value.trim();setWidths(inp.value);}else if(ev.key==='Escape'){inp.blur();}};
+    inp.onblur=()=>{const v=inp.value.trim();if(v===inp.dataset.orig)return;inp.dataset.orig=v;const ids=[selId,...selX].filter(Boolean);
+      setTimeout(()=>setWidths(v,ids),180);};   // clicking another row or anywhere else saves it — after that click has landed
     if(focus)setTimeout(()=>{inp.focus();inp.select();},30);}
-  function setWidths(txt){const v=parseFloat(txt);if(String(txt).trim()&&!(v>0)){toast('Enter a size in inches');return;}
-    const all=estRunsOf(d.id),ids=new Set();[selId,...selX].filter(Boolean).forEach(id=>{const r=all.find(x=>x.id===id);if(!r)return;ids.add(r.id);
+  function setWidths(txt,pick){const v=parseFloat(txt);if(String(txt).trim()&&!(v>0)){toast('Enter a size in inches');return;}
+    const all=estRunsOf(d.id),ids=new Set();(pick||[selId,...selX]).filter(Boolean).forEach(id=>{const r=all.find(x=>x.id===id);if(!r)return;ids.add(r.id);
       if(estIsMain(r))all.filter(x=>estGroupOf(x)===estGroupOf(r)&&x.id!==r.id&&x.widthMode!=='manual').forEach(x=>ids.add(x.id));});   // a run's row also sizes its branches that have no size of their own
     const rs=all.filter(x=>ids.has(x.id)&&!estIsFill(x));if(!rs.length)return;
     const before=rs.map(histClone),after=rs.map(x=>{const c=histClone(x);
       if(v>0){if(c.widthMode!=='manual')c.wPrev=c.widthMode;c.widthMode='manual';c.manualWidthFt=v/12;}
       else if(c.widthMode==='manual'){c.widthMode=c.wPrev||(c.sl?'line':(estOptsFor(d).lfOnly?'line':'auto'));c.manualWidthFt=0;delete c.wPrev;}return c;});
-    impact(()=>{putRuns(after);HIST.u.push({k:'edit',before,after,at:now()});HIST.r=[];refresh();winBox(false);},rs.length+' piece'+(rs.length!==1?'s':'')+' · '+(v>0?v+'″':'size cleared'));}
+    impact(()=>{putRuns(after);HIST.u.push({k:'edit',before,after,at:now()});HIST.r=[];const ae=document.activeElement,f=!!(ae&&ae.classList&&ae.classList.contains('tk-win')),typed=f?ae.value:null;refresh();winBox(f);
+      if(f){const ni=app.querySelector('#tkMarks .tk-win');if(ni&&typed!==ni.value){ni.value=typed;ni.dataset.orig='\u0000';}}},rs.length+' piece'+(rs.length!==1?'s':'')+' · '+(v>0?v+'″':'size cleared'));}
   function focusRun(id,whole,fit){const r=S.estruns.find(x=>x.id===id);if(!r)return;let bb=runBBox(r);
     if(whole){const gid=estGroupOf(r);estRunsOf(d.id).filter(x=>estGroupOf(x)===gid).forEach(x=>{const b=runBBox(x);if(!b)return;bb=bb?[Math.min(bb[0],b[0]),Math.min(bb[1],b[1]),Math.max(bb[2],b[2]),Math.max(bb[3],b[3])]:b;});}
     if(bb&&fit){const vw=viewer.clientWidth||baseW,vh=viewer.clientHeight||baseH,mg=24;   // keep the zoom: only zoom out / pan when it isn't all on screen
@@ -9565,7 +9568,7 @@ function viewEstMeasure(app){
     if(mode==='run'&&temp.length>=2&&!e.shiftKey){   // typing a size while drawing: inches, no box to click
       if(/^[0-9.]$/.test(e.key)&&!(e.key==='.'&&typedW.includes('.'))&&typedW.length<5){e.preventDefault();typedW+=e.key;typedShow();return;}
       if(typedW&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();typedW=typedW.slice(0,-1);typedShow();return;}
-      if(typedW&&e.key==='Escape'){e.preventDefault();typedW='';typedShow();return;}}
+      }
     if(PRO()&&e.shiftKey&&(e.key==='D'||e.key==='d')){e.preventDefault();tkFadeSet(!tkFade());renderPro();return;}
     if(mode==='filledit'&&(e.key==='b'||e.key==='B')){e.preventDefault();editFill=!editFill;if(editFill)brushHide();renderBar();if(!editFill)brushFlash();toast(editFill?'Bucket':'Brush · '+(Math.round(editBrushIn()*2)/2)+'″');return;}
     if(mode==='filledit'&&!editFill&&(e.key==='+'||e.key==='='||e.key==='-'||e.key==='_')){e.preventDefault();const b=app.querySelector(e.key==='-'||e.key==='_'?'#efMinus':'#efPlus');if(b)b.click();return;}
