@@ -4272,7 +4272,7 @@ function estSetCat(doc,c,m){doc.cats=Object.assign({},doc.cats||{});
   if(c==='clean'){doc.hrPerLf=m.hrPerLf;doc.hrPerSf=m.hrPerSf;doc.hrPerBranch=m.hrPerBranch;doc.fMps=m.type.mps;doc.fLps=m.type.lps;doc.fRet=m.type.ret;doc.fExh=m.type.exh;doc.cats.clean={bands:m.bands.slice()};}
   else doc.cats[c]={hrPerLf:m.hrPerLf,hrPerSf:m.hrPerSf,hrPerBranch:m.hrPerBranch,type:Object.assign({},m.type),bands:m.bands.slice()};return doc;}
 // a run split into pieces with their own width: [{lf, sf, win (width in inches, nearest ½")}]
-function estRunParts(r,d){const rIn=w=>{const x=w*12,k=Math.round(x);return Math.abs(x-k)<=0.35?k:Math.round(x*2)/2;};   // duct is sized in whole inches: a reading within a hair of one is that size
+function estRunParts(r,d){const rIn=w=>{const x=w*12;if(!(x>0))return 0;const e2=Math.round(x/2)*2;return Math.max(2,Math.abs(x-e2)<=0.35?e2:Math.ceil(x/2)*2);};   // sized up to the next even inch so the bid is covered (15″ → 16″); a reading within a hair of an even size is that size
   if(r.widthMode==='fill'){const pr=!(r.center&&r.center.length)&&!estGroupTraced(r)&&!estCutInfo(r,d)&&!estAreaEdited(r)&&estFillSizes(r,d);
     if(pr){const f=estFpp(d),A=estAreaFt(r,d),raw=pr.reduce((t,o)=>t+o.area,0)||1;return pr.map(o=>({lf:o.len*f,sf:A*o.area/raw,win:rIn(o.w*f)}));}
     return [{lf:estRunLenFt(r,d),sf:estAreaFt(r,d),win:rIn(estFillWidthFt(r,d))}];}
@@ -7096,7 +7096,14 @@ function estCleanTotalHtml(e,R){
   const H=R.H,noRate=H.lf==null&&H.sf==null;
   const inc=[H.grilles?'grilles':'',H.tus?'equipment':'',H.branches&&e.branchMode!=='none'?'branches':''].filter(Boolean);
   const bd=estBdHrs(R,'duct',noRate?0:(R.duct||0),true);
-  let rows=estBdRow('Duct cleaning',estBdJoin(ft1(H.L)+' lf'+(inc.length?' · '+inc.join(', ').replace(/, ([^,]*)$/,' and $1')+' in it':''),bd.note),noRate?(H.L>0?`<button type="button" class="linkbtn ib-set" data-std="clean">Set cleaning rates</button>`:'—'):bd.val);
+  let rows='';
+  if(!noRate&&inc.length&&(R.duct||0)>0){   // the duct by itself, then each adder, then the two together
+    const s=estLockS(e),gr=estGrilleUnits(e,estRunFilt(e,'clean'))*(+s.hrPerGrille||0),tu=Math.max(0,(H.xtra||0)-gr),br=e.branchMode!=='none'?(H.br||0):0,only=Math.max(0,(R.duct||0)-br-gr-tu);
+    rows+=estBdRow('Duct cleaning only',ft1(H.L)+' lf · no grilles, equipment or branches',fh(only),'ib-only');
+    if(br>0)rows+=estBdRow('Branches',H.branches+' × '+fq(H.m.hrPerBranch)+' h','+'+fh(br),'ib-adj');
+    if(gr>0)rows+=estBdRow('Grilles',H.grilles+' grille'+(H.grilles!==1?'s':''),'+'+fh(gr),'ib-adj');
+    if(tu>0)rows+=estBdRow('Equipment boxes',H.tus+' TU box'+(H.tus!==1?'es':''),'+'+fh(tu),'ib-adj');}
+  rows+=estBdRow(inc.length&&!noRate&&(R.duct||0)>0?'Duct cleaning with adders':'Duct cleaning',estBdJoin(ft1(H.L)+' lf'+(inc.length?' · '+inc.join(', ').replace(/, ([^,]*)$/,' and $1')+' in it':''),bd.note),noRate?(H.L>0?`<button type="button" class="linkbtn ib-set" data-std="clean">Set cleaning rates</button>`:'—'):bd.val);
   rows+=estBdTail(R);
   const days=estDaysHtml(R);
   return `<div class="card ins-card ins-sum" id="cleanTotal"><div class="ins-top"><span class="eyebrow">Whole job</span><span class="ins-links ins-faint">${R.any?'':'<button type="button" class="linkbtn" id="estToTail">add equipment, systems or conditions ↓</button>'}</span></div>
@@ -8107,7 +8114,7 @@ function viewEstMeasure(app){
   let sheetQ=window.__estSheetQ||'';   // the Sheets panel's find box (kept while you move between sheets)
   const selX=new Set();   // more picks, added with Shift / Ctrl-click or Ctrl+A
   let selId=null;   // desktop: the markup picked on the plan or in the list (Delete, Ctrl+C, Shift+1–4 act on it)
-  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), straight=estStraightDefault(), showCal=true, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='count', grilleTmp=[], grilleKind='lps', grilleSize=null, cntPick=null, cntOpen=null, grDef=(()=>{try{return JSON.parse(localStorage.getItem('ductpro-grdef')||'{}')||{};}catch(e){return {};}})(), editMembers=[], hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
+  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), straight=estStraightDefault(), showCal=(()=>{try{return localStorage.getItem('ductpro-tk-scale')==='1';}catch(e){return false;}})(), tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='count', grilleTmp=[], grilleKind='lps', grilleSize=null, cntPick=null, cntOpen=null, grDef=(()=>{try{return JSON.parse(localStorage.getItem('ductpro-grdef')||'{}')||{};}catch(e){return {};}})(), editMembers=[], hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
   EVW={focusRun:id=>focusRun(id),edit:id=>startFillEdit(id),editSet:o=>{if(o.tool)editTool=o.tool;if(o.bucket!=null)editFill=!!o.bucket;if(o.smart!=null)editSmart=!!o.smart;if(o.brushIn>0)editR=Math.max(2,editR*o.brushIn/editBrushIn());renderBar();},editDone:()=>editDone(),get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
   const dotR=()=>Math.max(0.6,4200/(scale*baseW));   // ~4px on screen at any zoom
   const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();{const z=app.querySelector('#tkZoom');if(z)z.textContent=Math.round(scale*100)+'%';}
@@ -8179,8 +8186,8 @@ function viewEstMeasure(app){
         const da=r.demo?' stroke-dasharray="9 6"':'';
         if(r.center&&r.center.length)r.center.forEach(cp=>{h+=`<path d="${ptsPath(cp.pts)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${da} data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;});
         else if(!estGroupTraced(r)&&r.autoCenter&&r.autoCenter.length>=4)h+=`<path d="${ptsPath(r.autoCenter)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${da} data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
-      else h+=lineSvg(r.pts,col,r.id,false,r.tieStart,r.demo,r.widthMode==='line');});
-    for(const hid of [...new Set([hlRun].concat(selIds()).filter(Boolean))]){const hr=S.estruns.find(x=>x.id===hid);const fl=hr&&hlFlash&&estGroupOf(hr)===hlFlash;
+      else h+=lineSvg(r.pts,col,r.id,false,r.tieStart,r.demo,r.widthMode==='line'&&!editHides(r.id));});
+    if(mode!=='filledit')for(const hid of [...new Set([hlRun].concat(selIds()).filter(Boolean))]){const hr=S.estruns.find(x=>x.id===hid);const fl=hr&&hlFlash&&estGroupOf(hr)===hlFlash;
       if(hr){const w=(dotR()*3).toFixed(2);let dd='';
         if(hr.pts&&hr.pts.length>=4)dd=ptsPath(hr.pts);
         else if(hr.center&&hr.center.length)hr.center.forEach(cp=>{dd+=ptsPath(cp.pts);});
@@ -8258,7 +8265,7 @@ function viewEstMeasure(app){
   async function leaveTool(){
     if(mode==='run')await addRun(true);
     else if(mode==='fill')fillFinish();
-    else if(mode==='filledit')editCancel();
+    else if(mode==='filledit')editDone();
     else if(mode==='grille')grilleFinish();
     else if(mode==='doors'){const b=vbar.querySelector('#eDrDone');if(b)b.click();}
     else if(mode==='cal'||mode==='ruler'){mode='view';temp=[];refresh();}}
@@ -8364,10 +8371,11 @@ function viewEstMeasure(app){
       <button type="button" class="tk-sb tk-tg${straight?' on':''}" data-tsnap="straight">STRAIGHT</button><button type="button" class="tk-sb tk-tg${tieSnap?' on':''}" data-tsnap="tie">TIE-IN</button>
       <span class="tk-sb tk-live" id="tkLive"></span><span class="tk-grow"></span>
       <span class="tk-sb">${rs.length} markup${rs.length!==1?'s':''} · <b>${ft1(TL)}</b> lf · <b>${fmtS(TA)}</b> sf${estRep(d)>1?` <span class="tk-repx">× ${estRep(d)} = <b>${ft1(TL*estRep(d))}</b> lf · <b>${fmtS(TA*estRep(d))}</b> sf</span>`:''}</span>
-      <button type="button" class="tk-sb tk-tg${tkFade()?' on':''}" id="tkFade" title="Fade the drawing so your takeoff stands out (Shift+D)">FADE</button><button type="button" class="tk-sb" id="tkKeys" title="Keyboard shortcuts (?)">?</button><span class="tk-zm"><button type="button" id="tkZo" title="Zoom out">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="tkZi" title="Zoom in">+</button><button type="button" id="tkZf" title="Fit the sheet">Fit</button></span>`;
+      <button type="button" class="tk-sb tk-tg${showCal?' on':''}" id="tkScaleShow" title="Show the scale line you set, to check it">SCALE</button><button type="button" class="tk-sb tk-tg${tkFade()?' on':''}" id="tkFade" title="Fade the drawing so your takeoff stands out (Shift+D)">FADE</button><button type="button" class="tk-sb" id="tkKeys" title="Keyboard shortcuts (?)">?</button><span class="tk-zm"><button type="button" id="tkZo" title="Zoom out">−</button><span id="tkZoom">${Math.round(scale*100)}%</span><button type="button" id="tkZi" title="Zoom in">+</button><button type="button" id="tkZf" title="Fit the sheet">Fit</button></span>`;
     st.querySelector('#tkSc').onclick=scaleSheet;
     st.querySelector('#tkStDone').onclick=()=>setSheetDone('done');st.querySelector('#tkStNone').onclick=()=>setSheetDone('none');st.querySelector('#tkNext').onclick=nextOpenSheet;st.querySelector('#tkRep').onclick=repSheet;st.querySelector('#tkKeys').onclick=keysSheet;
     st.querySelector('#tkFade').onclick=()=>{tkFadeSet(!tkFade());renderPro();};
+    {const b=st.querySelector('#tkScaleShow');if(b)b.onclick=()=>{showCal=!showCal;try{localStorage.setItem('ductpro-tk-scale',showCal?'1':'0');}catch(e){}refresh();toast(showCal?(d.cal&&d.cal.preset?'This sheet uses a printed scale — no line to show':'Scale line shown'):'Scale line hidden');};}
     if(0)st.querySelector('#tkTips').onclick=()=>{const on=!tkTips();try{localStorage.setItem('ductpro-tk-tips',on?'1':'0');}catch(e){}app.classList.toggle('tk-notips',!on);renderPro();toast(on?'Tips shown':'Tips hidden — TIPS brings them back');};
     st.querySelectorAll('[data-tsnap]').forEach(b=>b.onclick=()=>rib.querySelector(`[data-tsnap="${b.dataset.tsnap}"]`).click());
     st.querySelector('#tkZo').onclick=()=>app.querySelector('#ezout').click();st.querySelector('#tkZi').onclick=()=>app.querySelector('#ezin').click();st.querySelector('#tkZf').onclick=fit;
@@ -8456,7 +8464,7 @@ function viewEstMeasure(app){
       const noun=(r&&r.widthMode!=='fill')?'area':'fill';
       const subject=(lab&&lab!==noun)?`<b>${esc(lab)}</b> ${noun}`:noun;   // no "Fill fill fill" when a run has no label
       const act=editTool==='add'?(editFill?'Fill':'Paint'):'Erase';
-      const how=editFill?(editTool==='add'?'tap inside a duct to fill that shape':'tap inside a duct to clear that shape'):`drag on the drawing · brush ${(Math.round(editBrushIn()*2)/2)}″${hasHover()?' · hold Shift for a straight line':''}`;
+      const how=editFill?(editTool==='add'?'tap inside a duct to fill that shape':'tap inside a duct to clear that shape'):`drag on the drawing · brush ${(Math.round(editBrushIn()*2)/2)}″${hasHover()?' · straight lines · hold Ctrl to paint freely · + / − size · B bucket':''}`;
       hint.innerHTML=`${I.fill}<span>${act} ${subject} · ${how}</span>`;
       vbar.innerHTML=`<div class="estrun"><div class="seg" id="efTool" style="max-width:200px"><button type="button" data-t="add"${editTool==='add'?' class="on"':''}>${editFill?'Fill':'Paint'}</button><button type="button" data-t="erase"${editTool==='erase'?' class="on"':''}>Erase</button></div>
         <div class="seg" id="efMode" style="max-width:200px"><button type="button" data-m="brush"${!editFill?' class="on"':''}>${I.highlighter} Brush</button><button type="button" data-m="bucket"${editFill?' class="on"':''}>${I.fill} Bucket</button></div>
@@ -8467,13 +8475,13 @@ function viewEstMeasure(app){
       vbar.querySelectorAll('#efMode [data-m]').forEach(b=>b.onclick=()=>{editFill=b.dataset.m==='bucket';if(editFill)brushHide();renderBar();if(!editFill)brushFlash();});
       {const sm=vbar.querySelector('#efSmart');if(sm)sm.onclick=()=>{editSmart=!editSmart;try{localStorage.setItem('ductpro-est-smart',editSmart?'1':'0');}catch(e){}renderBar();
         toast(editSmart?'Inside lines — the brush stops at the drawing’s lines':'Painting freely — the brush covers whatever it passes over');};}
-      const efMinus=vbar.querySelector('#efMinus');if(efMinus)efMinus.onclick=()=>{editR=Math.max(2,Math.round(editR/1.3));renderBar();brushFlash();};
-      const efPlus=vbar.querySelector('#efPlus');if(efPlus)efPlus.onclick=()=>{editR=Math.min(2000,Math.max(editR+1,Math.round(editR*1.3)));renderBar();brushFlash();};
+      const efMinus=vbar.querySelector('#efMinus');if(efMinus)efMinus.onclick=()=>{editR=Math.max(2,Math.round(editR/1.3));brushKeep();renderBar();brushFlash();};
+      const efPlus=vbar.querySelector('#efPlus');if(efPlus)efPlus.onclick=()=>{editR=Math.min(2000,Math.max(editR+1,Math.round(editR*1.3)));brushKeep();renderBar();brushFlash();};
       vbar.querySelector('#efCancel').onclick=()=>editCancel();
       vbar.querySelector('#efDone').onclick=()=>editDone();
     }else if(mode==='doors'){
       const per=estS().lfPerDoor,n=estDoorsOf(d,per).length,ed=(d.doorSkip||[]).length+(d.doorAdd||[]).length;
-      hint.innerHTML=`${I.door||I.plan}<span><b>${n}</b> doors · every ${ft1(per)} ft</span>`;
+      hint.innerHTML=`${I.door||I.plan}<span><b>${n}</b> doors · every ${ft1(per)} ft · click adds a door · Shift-click a door to take it off</span>`;
       vbar.innerHTML=`<div class="estrun"><div class="drawbar">
         <button class="btn block" id="eDrReset"${ed?'':' disabled style="opacity:.5"'}>${I.undo} Reset</button>
         <button class="btn primary done" id="eDrDone">${I.check} Done</button></div></div>`;
@@ -8600,15 +8608,16 @@ function viewEstMeasure(app){
     if(only!=='g')estTuList(d).forEach((pt,i)=>{const [x,y]=toPx(pt[0],pt[1]),dd=Math.hypot(x-px,y-py);if(dd<best){best=dd;hit={t:'e',i};}});
     return hit;}
   function grHist(before){HIST.u.push({k:'gr',b:before,a:grSnap(),at:now()});HIST.r=[];}
-  function doorTap(cx,cy){
+  function doorTap(cx,cy,rm){
     const {nx,ny}=toNorm(cx,cy);if(nx<0||nx>1||ny<0||ny>1){toast('Tap on the drawing');return;}
+    if(!rm){d.doorAdd=(d.doorAdd||[]).concat([{p:[+nx.toFixed(6),+ny.toFixed(6)]}]);saveGrilleSoon();refresh();return;}   // a click always adds one of yours
     const per=estS().lfPerDoor,list=estDoorsOf(d,per);
     const [tx0,ty0]=toPx(nx,ny);let hit=null,best=Math.max(14,dotR()*2.6);   // a finger's width, measured on screen
     list.forEach(o=>{const [x,y]=toPx(o.p[0],o.p[1]),r=Math.hypot(x-tx0,y-ty0);if(r<best){best=r;hit=o;}});
     if(hit){
       if(hit.add){const i=+hit.key.slice(4);(d.doorAdd||[]).splice(i,1);}
       else{d.doorSkip=(d.doorSkip||[]).concat([hit.key]);}
-    }else{d.doorAdd=(d.doorAdd||[]).concat([{p:[+nx.toFixed(6),+ny.toFixed(6)]}]);}
+    }else{toast('No door there');return;}
     saveGrilleSoon();refresh();}
   // one check mark or equipment box: its own style / ceiling / access, or weight / mounting
   function markerSheet(h){const isG=h.t==='g',arr=isG?d.grilles:d.tus,t0=arr&&arr[h.i];if(!t0)return;
@@ -8715,6 +8724,7 @@ function viewEstMeasure(app){
     editRun=id;editMembers=mem.map(x=>x.id);editDirty=false;editUndo=[];editTool='add';editFill=true;
     editGroupCol=estKindOf(estRunMain(estRunsOf(d.id),gid)||r0).color;
     editR=Math.max(3,Math.round(0.35*tapW*editRpt));
+    {let kin=0;try{kin=+localStorage.getItem('ductpro-brush-in')||0;}catch(e){}const per=editBrushIn()/editR;if(kin>0&&per>0)editR=Math.min(2000,Math.max(2,kin/per));}   // the brush you used last time, same real size
     editCv=document.createElement('canvas');editCv.width=editGW;editCv.height=editGH;editCv.id='efedit';
     const g=editCv.getContext('2d');g.fillStyle=editGroupCol;g.strokeStyle=editGroupCol;
     const gx=v=>(v-x0)/(x1-x0)*editGW,gy=v=>(v-y0)/(y1-y0)*editGH;
@@ -8731,6 +8741,7 @@ function viewEstMeasure(app){
     editCv.style.left=(x0*baseW)+'px';editCv.style.top=(y0*baseH)+'px';editCv.style.width=((x1-x0)*baseW)+'px';editCv.style.height=((y1-y0)*baseH)+'px';
     editBinarize(0,0,editGW,editGH);stage.insertBefore(editCv,ink);mode='filledit';editInit=editSnap();editWallGet();refresh();
     toast(mem.length>1?('Whole run · '+mem.length+' parts painted as one'):'Tap a duct to fill it · switch to Brush to paint it on by hand');}
+  function brushKeep(){try{localStorage.setItem('ductpro-brush-in',String(editBrushIn()));}catch(e){}}
   function editHides(id){return mode==='filledit'&&editMembers.indexOf(id)>=0;}
   function editBrushIn(){const PW=d.pw||(d.w||1);const ftPerPt=estFpp(d)*(d.w||1)/PW;return 2*editR/editRpt*ftPerPt*12;}
   let editDirty=false,editLast=null,editDown=null,editBase=null,editInit=null,editPath=[],editClipP=null,editWallP=null,editWallKey='';
@@ -9245,7 +9256,7 @@ function viewEstMeasure(app){
   app.querySelector('#ezout').onclick=()=>{scale=Math.max(0.2,scale/1.4);apply();};
   app.querySelector('#ezfit').onclick=fit;
   totBtn.onclick=runsListSheet;
-  app.querySelector('#evCalT').onclick=()=>{showCal=!showCal;refresh();};
+  app.querySelector('#evCalT').onclick=()=>{showCal=!showCal;try{localStorage.setItem('ductpro-tk-scale',showCal?'1':'0');}catch(e){}refresh();};
   // takeoff history for this screen: deletions can be undone, and every undo can be redone
   const HIST={u:[],r:[]},histClone=o=>JSON.parse(JSON.stringify(o));
   function histDel(runs){if(runs.length){HIST.u.push({k:'del',runs:runs.map(histClone),at:now()});HIST.r=[];}}
@@ -9423,8 +9434,10 @@ function viewEstMeasure(app){
     const body=document.createElement('div');body.className='keys-sheet';
     body.innerHTML=sec('Tools',[['V','Select / pan'],['M','Measure — check a length, nothing saved'],['K','Set or change the scale'],['R','Run'],['F','Fill'],['G','Grilles'],['T','Equipment']].concat(inst?[]:[['D','Access doors']]))
       +sec('Duct type',kinds.map((k,i)=>[String(i+1),DUCT_KINDS[k].label]))
-      +sec('While measuring',[['Enter','Add the run / done'],['Esc','Finish / cancel'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)'],['Ctrl','Hold to place anywhere — no straight or run snapping']])
+      +sec('While measuring',[['Enter','Add the run / done'],['Esc','Finish and save, same as Enter'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)'],['Ctrl','Hold to place anywhere — no straight or run snapping']])
       +sec('Picked markup',[['Click','Pick it to edit — fill, erase, branch, type, delete'],['Double-click','Properties'],['Shift / Ctrl click','Add or drop more picks'],['Ctrl A','Pick every run on the sheet'],['F / E','Fill / erase its area (paint bucket)'],['Delete','Delete it'],['Shift 1–4','Change its duct type'],['Ctrl C','Copy it'],['Ctrl Shift C','Copy the whole sheet, counts too'],['Ctrl V','Paste in place — on this or another sheet'],['Esc','Let go']])
+      +sec('Painting (fill / erase)',[['Drag','Straight line from where you start'],['Ctrl drag','Paint or erase freely'],['B','Brush / bucket'],['+ / −','Brush size (it stays that size next time)'],['Enter or Esc','Save the area']])
+      +sec('Access doors',[['Click','Add a door'],['Shift click','Take a door off']])
       +sec('Edit',[['Ctrl Z','Undo — deletes, pastes and type changes too'],['Ctrl Shift Z or Ctrl Y','Redo']])
       +sec('View',[['+ / −','Zoom in / out'],['0','Fit the sheet'],['Shift+D','Fade the drawing'],['PgUp / PgDn','Previous / next sheet'],['N','Next sheet not yet checked'],['Wheel','Zoom at the pointer'],['Middle-drag','Pan, in any tool'],['?','This list']]);
     sheetShell({title:'Keyboard shortcuts',bodyNode:body});}
@@ -9446,6 +9459,8 @@ function viewEstMeasure(app){
     const vis=sel=>{const b=app.querySelector(sel);return b&&!b.disabled&&b.offsetParent?b:null;};
     const press=(...sels)=>{for(const q of sels){const b=vis(q);if(b){e.preventDefault();b.click();return true;}}return false;};
     if(PRO()&&e.shiftKey&&(e.key==='D'||e.key==='d')){e.preventDefault();tkFadeSet(!tkFade());renderPro();return;}
+    if(mode==='filledit'&&(e.key==='b'||e.key==='B')){e.preventDefault();editFill=!editFill;if(editFill)brushHide();renderBar();if(!editFill)brushFlash();toast(editFill?'Bucket':'Brush · '+(Math.round(editBrushIn()*2)/2)+'″');return;}
+    if(mode==='filledit'&&!editFill&&(e.key==='+'||e.key==='='||e.key==='-'||e.key==='_')){e.preventDefault();const b=app.querySelector(e.key==='-'||e.key==='_'?'#efMinus':'#efPlus');if(b)b.click();return;}
     if(PRO()&&!e.shiftKey&&TOOLKEYS[e.key]&&mode!=='filledit'){e.preventDefault();pickTool(TOOLKEYS[e.key]);return;}
     if(PRO()){
       if(e.key==='?'){e.preventDefault();keysSheet();return;}
@@ -9463,7 +9478,7 @@ function viewEstMeasure(app){
         if(j<0||j>=L.length){toast(j<0?'First sheet':'Last sheet');return;}
         EVW=null;window.removeEventListener('keydown',onKey);go('estmeasure',{estDrawId:L[j].id,replace:true});return;}}
     if(e.key==='Enter')press('#eDone','#efDone','#eFillDone','#eGrDone','#eDrDone');
-    else if(e.key==='Escape')press('#eFinish','#efCancel','#eCancel','#eGrDone','#eDrDone');
+    else if(e.key==='Escape')press('#eFinish','#efDone','#eCancel','#eFillLine','#eFillDone','#eGrDone','#eDrDone');
     else if(e.key==='Backspace'||e.key==='Delete'){if(mode==='filledit'){e.preventDefault();undoLast();}
       else if(mode==='view'&&PRO()){if(selX.size){e.preventDefault();delPicked();}else{const sel=selId||((app.querySelector('#tkMarks .tk-mr.sel')||{}).dataset||{}).mr;if(sel){e.preventDefault();delMarkup(sel);}}}
       else press('#eUndo','#eFillUndo');}};
@@ -9489,19 +9504,19 @@ function viewEstMeasure(app){
   viewer.addEventListener('pointerup',midUp,true);viewer.addEventListener('pointercancel',midUp,true);
   viewer.addEventListener('pointerdown',ev=>{if(midPan||ev.button===1)return;if(mode==='filledit'){viewer.setPointerCapture(ev.pointerId);if(editFill){editBucket(ev.clientX,ev.clientY);}
       else{editSnapPush();editPainting=true;editPath=[];editDown=toNorm(ev.clientX,ev.clientY);editBase=null;editLast=null;
-        if(ev.shiftKey)editPaintStraight(ev.clientX,ev.clientY);else editPaint(ev.clientX,ev.clientY);brushShow(ev.clientX,ev.clientY);}return;}viewer.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+        if(!(ev.ctrlKey||ev.metaKey))editPaintStraight(ev.clientX,ev.clientY);else editPaint(ev.clientX,ev.clientY);brushShow(ev.clientX,ev.clientY);}return;}viewer.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
     if(ptrs.size===1){panStart={x:ev.clientX,y:ev.clientY,tx,ty};downXY={x:ev.clientX,y:ev.clientY};moved=0;}
     else if(ptrs.size===2){const p=[...ptrs.values()];const mx=(p[0].x+p[1].x)/2,my=(p[0].y+p[1].y)/2;
       const r=viewer.getBoundingClientRect();pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),scale,cx:mx-r.left,cy:my-r.top,
         ax:((mx-r.left)-tx)/scale,ay:((my-r.top)-ty)/scale};panStart=null;}});
   viewer.addEventListener('pointermove',ev=>{if(mode==='filledit'){if(!editFill)brushShow(ev.clientX,ev.clientY);
-      if(editPainting&&!editFill){if(ev.shiftKey)editPaintStraight(ev.clientX,ev.clientY);else editPaint(ev.clientX,ev.clientY);}return;}if(!ptrs.has(ev.pointerId))return;ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+      if(editPainting&&!editFill){if(!(ev.ctrlKey||ev.metaKey))editPaintStraight(ev.clientX,ev.clientY);else{if(editBase){editBase=null;editLast=editGrid(ev.clientX,ev.clientY);}editPaint(ev.clientX,ev.clientY);}}return;}if(!ptrs.has(ev.pointerId))return;ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
     if(pinch&&ptrs.size>=2){const p=[...ptrs.values()];const nd=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1;
       scale=Math.max(0.2,Math.min(16,pinch.scale*(nd/pinch.d)));tx=pinch.cx-pinch.ax*scale;ty=pinch.cy-pinch.ay*scale;apply();}
     else if(panStart&&ptrs.size===1){tx=panStart.tx+(ev.clientX-panStart.x);ty=panStart.ty+(ev.clientY-panStart.y);
       moved=Math.max(moved,Math.hypot(ev.clientX-downXY.x,ev.clientY-downXY.y));apply();}});
   function up(ev){if(mode==='filledit'){editStrokeEnd();return;}if(!ptrs.has(ev.pointerId))return;const was1=ptrs.size===1;ptrs.delete(ev.pointerId);
-    if(ptrs.size<2)pinch=null;if(ptrs.size===0){if(was1&&moved<6){if(mode==='grille')grilleTap(ev.clientX,ev.clientY);else if(mode==='doors')doorTap(ev.clientX,ev.clientY);else if(mode==='fill'){if(fillStep==='trace')fillAddPoint(ev.clientX,ev.clientY);else doFill(ev.clientX,ev.clientY);}else if(mode!=='view')addPoint(ev.clientX,ev.clientY,ev.shiftKey,ev.ctrlKey||ev.metaKey);else{const mh=markerAt(ev.clientX,ev.clientY);if(mh&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){markerSheet(mh);panStart=null;return;}const id=runAt(ev.clientX,ev.clientY);if(id)pickRun(id,ev.shiftKey||ev.ctrlKey||ev.metaKey);else if(selId&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){selNone();refresh();}}}panStart=null;}}
+    if(ptrs.size<2)pinch=null;if(ptrs.size===0){if(was1&&moved<6){if(mode==='grille')grilleTap(ev.clientX,ev.clientY);else if(mode==='doors')doorTap(ev.clientX,ev.clientY,ev.shiftKey);else if(mode==='fill'){if(fillStep==='trace')fillAddPoint(ev.clientX,ev.clientY);else doFill(ev.clientX,ev.clientY);}else if(mode!=='view')addPoint(ev.clientX,ev.clientY,ev.shiftKey,ev.ctrlKey||ev.metaKey);else{const mh=markerAt(ev.clientX,ev.clientY);if(mh&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){markerSheet(mh);panStart=null;return;}const id=runAt(ev.clientX,ev.clientY);if(id)pickRun(id,ev.shiftKey||ev.ctrlKey||ev.metaKey);else if(selId&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){selNone();refresh();}}}panStart=null;}}
   viewer.addEventListener('pointerup',up);viewer.addEventListener('pointercancel',up);
   viewer.addEventListener('dblclick',ev=>{if(mode!=='view'||!PRO())return;const id=runAt(ev.clientX,ev.clientY);if(id){ev.preventDefault();runSheet(id);}});
   viewer.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse')tkLive(ev);});
