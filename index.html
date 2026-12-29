@@ -9410,7 +9410,7 @@ function viewEstMeasure(app){
   // what a pick covers: a fill or branch on its own; a run's main line brings its whole run
   function selParts(id){const cur=S.estruns.find(x=>x.id===id);if(!cur||cur.drawId!==d.id)return [];
     const isFill=estIsFill(cur),isBranch=cur.role==='branch'||(!cur.role&&cur.tieStart&&!isFill);
-    if(isFill||isBranch)return [cur];const gid=estGroupOf(cur);return estRunsOf(d.id).filter(x=>estGroupOf(x)===gid);}
+    if(isFill||isBranch||(mkSub&&id===selId))return [cur];const gid=estGroupOf(cur);return estRunsOf(d.id).filter(x=>estGroupOf(x)===gid);}
   function selPicks(){return [selId,...selX].filter(id=>id&&S.estruns.some(x=>x.id===id&&x.drawId===d.id));}
   function selAll(){const out=[],seen=new Set();selPicks().forEach(id=>selParts(id).forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);out.push(x);}}));return out;}
   function selIds(){return selAll().map(x=>x.id);}
