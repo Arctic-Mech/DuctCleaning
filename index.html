@@ -3884,15 +3884,16 @@ function estSizesOf(e){return estTickMemo('sz:'+e.id+':'+(estIsInstall(e)?'i':'c
 function estSizesOf0(e){const by={},inst=estIsInstall(e);
   estDrawsOf(e.id).forEach(d=>{const rs=estRunsVis(e,d),groups=[];rs.forEach(r=>{const g=estGroupOf(r);if(groups.indexOf(g)<0)groups.push(g);});
     groups.forEach(g=>{const mem=rs.filter(r=>estGroupOf(r)===g),main=estRunMain(rs,g)||mem[0],dm=inst&&!!main.demo;
-      estGroupParts(d,mem).forEach(p=>{if(p.win>0&&(p.lf>0||p.sf>0)){const sh=p.sh||'mix',k=(p.kind||'mps')+'|'+p.win+'|'+sh+(dm?'|d':'')+(p.avg?'|a':'')+(p.ga?'|g'+p.ga:''),o=by[k]||(by[k]={k:p.kind||'mps',win:p.win,lf:0,sf:0,demo:dm,sh,avg:!!p.avg,ga:p.ga||0});o.lf+=p.lf;o.sf+=p.sf;}});});});
+      estGroupParts(d,mem).forEach(p=>{if(p.win>0&&(p.lf>0||p.sf>0)){const sh=p.sh||'mix',k=(p.kind||'mps')+'|'+p.win+'|'+sh+(dm?'|d':'')+(p.avg?'|a':'')+(p.ga?'|g'+p.ga:'')+(p.lab&&p.lab!==1?'|l'+p.lab:''),o=by[k]||(by[k]={k:p.kind||'mps',win:p.win,lf:0,sf:0,demo:dm,sh,avg:!!p.avg,ga:p.ga||0,lab:p.lab||1});o.lf+=p.lf;o.sf+=p.sf;}});});});
   return Object.values(by);}
 // pounds, field hours, shop hours and dollars of duct, each piece with its own shape's figures. kW scales the weight (calibration).
-function estWeightOf(e,M,kW,sizes){const W=M.wt,kw=kW>0?kW:W.seam,B={};let lb=0,lbC=0,dlb=0,dlbC=0,plan=0,dplan=0,h=0,usd=0,shop=0;
+function estWeightOf(e,M,kW,sizes){const W=M.wt,kw=kW>0?kW:W.seam,B={};let lb=0,lbC=0,dlb=0,dlbC=0,dlbH=0,plan=0,dplan=0,h=0,usd=0,shop=0;
   (sizes||estSizesOf(e)).forEach(z=>{const pl=z.sf>0.05?z.sf:z.win/12*z.lf;if(!(pl>0))return;const sh=z.sh==='round'||z.sh==='rect'?z.sh:'mix',F=W[sh],x=pl*F.surf*(z.ga&&EST_GA_LB[z.ga]?EST_GA_LB[z.ga]:F.lb1)*kw,xc=x*F.conn;
-    if(z.demo){dlb+=x;dlbC+=xc;dplan+=pl;return;}
-    lb+=x;lbC+=xc;plan+=pl;h+=xc*F.hpl;usd+=xc*F.dpl;shop+=xc*F.spl;
-    const b=B[sh]||(B[sh]={sh,plan:0,lb:0,lbC:0,h:0,usd:0,shop:0,F});b.plan+=pl;b.lb+=x;b.lbC+=xc;b.h+=xc*F.hpl;b.usd+=xc*F.dpl;b.shop+=xc*F.spl;});
-  return {lb,lbC,dlb,dlbC,plan,dplan,h,usd,shop,shapes:EST_WT_SHK.map(([k])=>B[k]).filter(Boolean),seam:kw};}
+    const lab=z.lab>0?z.lab:1;
+    if(z.demo){dlb+=x;dlbC+=xc;dlbH+=xc*lab;dplan+=pl;return;}
+    lb+=x;lbC+=xc;plan+=pl;h+=xc*F.hpl*lab;usd+=xc*F.dpl;shop+=xc*F.spl;
+    const b=B[sh]||(B[sh]={sh,plan:0,lb:0,lbC:0,h:0,usd:0,shop:0,F});b.plan+=pl;b.lb+=x;b.lbC+=xc;b.h+=xc*F.hpl*lab;b.usd+=xc*F.dpl;b.shop+=xc*F.spl;});
+  return {lb,lbC,dlb,dlbC,dlbH,plan,dplan,h,usd,shop,shapes:EST_WT_SHK.map(([k])=>B[k]).filter(Boolean),seam:kw};}
 /* Calibration from finished jobs ticked for fine-tuning. Each actual is compared with what the shop figures say for
    that job's own pieces, round and rectangular apart, and the ratio scales them: field hours, shop hours, material
    dollars, weight (from the shop's weight). Demo hours per lb come straight from demo actuals. A blank actual is
@@ -3994,8 +3995,8 @@ function estInstall(e){const P=estInstParts(e),lfOnly=estLineAny(e);
   let byLf=false;
   if(W.on){const M=Object.assign({},P.T.mat,{wt:W});wt=estWeightOf(e,M,W.seam);
     // single-line job: the sizes are averages, so field hours come from the lf rates; weight still gives shop hours, lb and $
-    if(lfOnly&&Hd.lf!=null){byLf=true;duct=Hd.lf;demo=wt.dlbC>0?(Hm.lf!=null?Hm.lf:wt.dlbC*W.dhpl):0;}
-    else{duct=wt.h*W.kH;demo=wt.dlbC>0?wt.dlbC*W.dhpl:0;}fab=wt.shop*W.kS;}
+    if(lfOnly&&Hd.lf!=null){byLf=true;duct=Hd.lf;demo=wt.dlbC>0?(Hm.lf!=null?Hm.lf:wt.dlbH*W.dhpl):0;}
+    else{duct=wt.h*W.kH;demo=wt.dlbC>0?wt.dlbH*W.dhpl:0;}fab=wt.shop*W.kS;}
   const fieldBase=(duct||0)+(demo||0)+P.equip+P.zoneHrs,field=fieldBase*P.cf,condAdd=field-fieldBase;
   const X=P.contEx,contBase=P.cf*((X.duct?0:duct||0)+(X.demo?0:demo||0)+(X.equip?0:P.equip)+(X.zones?0:P.zoneHrs))+(X.allow?0:P.allow);
   const sub=field+P.allow,cont=contBase*P.pct/100,total=sub+cont,days=P.crew>0?total/(P.crew*P.T.dayHr):null;
@@ -4169,7 +4170,7 @@ function estCatFor(e,c){const m=estCatLocked(e,c)||estCat(estSettings(),c),a=est
   EST_KINDS.forEach(([k])=>o.type[k]=a.type&&+a.type[k]>0?+a.type[k]:m.type[k]);return o;}
 function estCatHours(e,c){const s=estLockS(e),m=estCatFor(e,c),F=estRunFilt(e,c);let L=0,fL=0,A=0,fA=0;
   estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(mem0=>{const mem=F?mem0.filter(F):mem0;if(!mem.length)return;
-    estGroupParts(d,mem).forEach(p=>{const f=estPieceFactor(s,c,m,p.kind,p.win)*(c==='clean'?1:estGaF(p));L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;});}));
+    estGroupParts(d,mem).forEach(p=>{const f=estPieceFactor(s,c,m,p.kind,p.win)*(c==='clean'?1:estGaF(p))*(c==='fab'?1:(p.lab||1));L+=p.lf;fL+=p.lf*f;A+=p.sf;fA+=p.sf*f;});}));
   const branches=estBranchCount(e.id,F),br=(e.branchMode==='none'||c!=='clean')?0:branches*m.hrPerBranch,kL=L>0?fL/L:1,kA=A>0?fA/A:1,uA=A;
   // Grilles carry their own duct type. A TU box is supply equipment, so its time goes with supply —
   // counted whenever MPS or LPS is on, and left out of a return/exhaust-only reading. Either way it is
@@ -6190,11 +6191,12 @@ function estJoinPlan(d,rs,only){const W=d.w||1,H=d.h||1,f=estFpp(d),sc=f>0?f:1,t
    Any single-line run puts the whole job on lf rates (single-line runs have no sq ft) and gives those runs the average size. */
 function estLineAny(e){if(!e)return false;if(e.lfOnly)return true;const id=e.id;return estTickMemo('la:'+id,()=>S.estruns.some(r=>r.estId===id&&(r.widthMode==='line'||r.sl)));}
 function estAvgW(estId){return estTickMemo('aw:'+estId,()=>{const e=estFind(estId);if(!e||!estLineAny(e))return null;try{return estInstStdFor(estAs(e,'install')).mat.wt.aw;}catch(x){return EST_AVGW;}});}
+const estLabF=r=>{const v=+(r&&r.labPct);return v>0&&isFinite(v)?1+v/100:1;};   // extra labor on a run: field hours only
 function estGroupParts(d,members){const parts=[],aw=d&&estAvgW(d.estId);
-  members.forEach(r=>{const av=aw&&estRunTr(r)==='install';estRunParts(r,d).forEach(p=>{const sh=estShapeOf(r);
+  members.forEach(r=>{const av=aw&&estRunTr(r)==='install',lab=estLabF(r);estRunParts(r,d).forEach(p=>{const sh=estShapeOf(r);
     const ga=estRunGa(r);
-    if(av&&!(p.win>0)&&p.lf>0)parts.push({kind:r.kind||'mps',lf:p.lf,sf:0,win:aw[sh]||EST_AVGW[sh],sh,avg:true,ga});
-    else parts.push({kind:r.kind||'mps',lf:p.lf,sf:p.sf,win:p.win,sh,ga});});});
+    if(av&&!(p.win>0)&&p.lf>0)parts.push({kind:r.kind||'mps',lf:p.lf,sf:0,win:aw[sh]||EST_AVGW[sh],sh,avg:true,ga,lab});
+    else parts.push({kind:r.kind||'mps',lf:p.lf,sf:p.sf,win:p.win,sh,ga,lab});});});
   const P=parts.reduce((s,p)=>s+p.sf,0),U=estUnionAreaFt(d,members);if(P>U&&P>0){const k=U/P;parts.forEach(p=>p.sf*=k);}
   const n=estRep(d);if(n>1)parts.forEach(p=>{p.lf*=n;p.sf*=n;});return parts;}
 // total sq ft of a drawing = the sum of its run groups' union areas. Different runs are different ducts, so they add up
@@ -8376,10 +8378,10 @@ function viewEstMeasure(app){
       const ws=[];mem.forEach(x=>{try{estRunParts(x,d).forEach(q=>{if(q.lf>=0.5&&q.sf>0.05&&q.win>0&&ws.indexOf(q.win)<0)ws.push(q.win);});}catch(e){}});ws.sort((a,b)=>b-a);
       if(!off){TL+=L;TA+=A;const kk=(m.demo?'demo:':'')+k;tot[kk]=tot[kk]||{k,demo:!!m.demo,L:0,A:0};tot[kk].L+=L;tot[kk].A+=A;}
       const lab=m.label||estGroupLabel(rs,m)||'Run';
-      let h=`<tr class="tk-mr${off?' off':''}${m.id===hlRun||m.id===selId||selX.has(m.id)?' sel':''}" data-mr="${m.id}" title="Click to pick and flash it · Ctrl/Shift-click to pick more · double-click for properties · Delete removes it"><td><i class="tk-dot" style="background:${DUCT_KINDS[k].color}"></i></td>
-        <td class="tk-subj"><b>${esc(lab)}</b><small>${m.demo?'Demo · ':''}${DUCT_KINDS[k].short}${inst?' · '+(m.shape==='round'?'○ round':m.shape==='rect'?'▭ rect':'shape not set'):''}${mem.length>1?` · <button type="button" class="tk-tw" data-tw="${g}">${tkOpen.has(g)?'▾':'▸'} ${mem.length} parts</button>`:''}</small></td>
-        <td class="num" data-wc="${m.id}">${ws.length?ws.slice(0,3).join('/')+'″':'—'}</td><td class="num">${ft1(L)}</td><td class="num">${A>=0.05?fmtS(A):'—'}</td></tr>`;
-      if(mem.length>1&&tkOpen.has(g))mem.filter(x=>x.id!==m.id).forEach(x=>{h+=`<tr class="tk-mr sub${off?' off':''}${x.id===selId||selX.has(x.id)?' sel':''}" data-mr="${x.id}"><td></td><td class="tk-subj">${x.widthMode==='fill'?'Fill':'Branch'}${inst?` <small>${x.shape==='round'?'○ round':x.shape==='rect'?'▭ rect':'shape not set'}</small>`:''}</td><td class="num" data-wc="${x.id}">${x.widthMode==='manual'?Math.round(x.manualWidthFt*12*2)/2+'″':''}</td><td class="num">${ft1(estRunLenFt(x,d))}</td><td class="num">${fmtS(estAreaFt(x,d))}</td></tr>`;});
+      let h=`<tr class="tk-mr${off?' off':''}${(m.id===selId&&!(mkSub&&mem.length>1))||selX.has(m.id)?' sel':''}" data-mr="${m.id}" title="Click to pick and flash it · Ctrl/Shift-click to pick more · double-click for properties · Delete removes it"><td><i class="tk-dot" style="background:${DUCT_KINDS[k].color}"></i></td>
+        <td class="tk-subj"><b>${esc(lab)}</b><small>${m.demo?'Demo · ':''}${mem.some(x=>+x.labPct>0)?`<span style="color:#b45309">+labor</span> · `:''}${DUCT_KINDS[k].short}${inst?' · '+(m.shape==='round'?'○ round':m.shape==='rect'?'▭ rect':'shape not set'):''}${mem.length>1?` · <button type="button" class="tk-tw" data-tw="${g}">${tkOpen.has(g)?'▾':'▸'} ${mem.length} parts</button>`:''}</small></td>
+        <td class="num"${mem.length>1?'':` data-wc="${m.id}"`}>${ws.length?ws.slice(0,3).join('/')+'″':'—'}</td><td class="num">${ft1(L)}</td><td class="num">${A>=0.05?fmtS(A):'—'}</td></tr>`;
+      if(mem.length>1&&tkOpen.has(g))[m].concat(mem.filter(x=>x.id!==m.id)).forEach(x=>{h+=`<tr class="tk-mr sub${off?' off':''}${(x.id===selId&&(x.id!==m.id||mkSub))?' sel':''}" data-mr="${x.id}"><td></td><td class="tk-subj">${x.id===m.id?'Main line':x.widthMode==='fill'?'Fill':'Branch'}${+x.labPct>0?` <small style="color:#b45309">+${+x.labPct}% labor</small>`:''}${inst?` <small>${x.shape==='round'?'○ round':x.shape==='rect'?'▭ rect':'shape not set'}</small>`:''}</td><td class="num" data-wc="${x.id}">${x.widthMode==='manual'?Math.round(x.manualWidthFt*12*2)/2+'″':''}</td><td class="num">${ft1(estRunLenFt(x,d))}</td><td class="num">${fmtS(estAreaFt(x,d))}</td></tr>`;});
       return h;}).join('');
     const used=[...new Set(rs.map(r=>r.kind||'mps').concat(estGrilleList(d).map(g=>g.k)))];
     const CC=estCnt(estS()),gsz={};estGrilleList(d).forEach(g=>{const st=estGrStyle(CC,g),key='g|'+g.k+'|'+st.k+'|'+g.ce+'|'+g.ac;gsz[key]=gsz[key]||{key,k:g.k,st:st.k,ce:g.ce,ac:g.ac,nm:st.label,sub:(EST_CEILS.find(x=>x[0]===g.ce)||[,''])[1]+' · '+(EST_ACCS.find(x=>x[0]===g.ac)||[,''])[1],n:0,ids:[]};gsz[key].n++;gsz[key].ids.push(g.i);});
@@ -8390,7 +8392,7 @@ function viewEstMeasure(app){
     const nd=!inst&&d.cal&&per>0?estDoorsOf(d,per).length:0;
     const keepMk=(mk.querySelector('.tk-tblw')||{}).scrollTop||0;
     const jpN=estJoinPlan(d,rs).n;
-    mk.innerHTML=`<div class="tk-ph"><b>Markups</b><span>${jpN?`<button type="button" class="linkbtn" id="tkJoin" title="Runs that touch a run of the same type become branches of it">Join ${jpN} connected</button> · `:''}${gs.length} run${gs.length!==1?'s':''}</span></div>
+    mk.innerHTML=`<div class="tk-ph"><b>Markups</b><span>${selId?`<button type="button" class="btn sm" id="tkEdit" style="padding:3px 12px;min-height:0;font-size:12.5px;margin-right:8px">Edit${selX.size?' '+(1+selX.size):''}</button>`:''}${jpN?`<button type="button" class="linkbtn" id="tkJoin" title="Runs that touch a run of the same type become branches of it">Join ${jpN} connected</button> · `:''}${gs.length} run${gs.length!==1?'s':''}</span></div>
       ${used.length?`<div class="tk-filt">${used.map(k=>`<button type="button" data-fk="${k}" class="${hideK.has(k)?'':'on'}"><i style="background:${DUCT_KINDS[k].color}"></i>${DUCT_KINDS[k].short}</button>`).join('')}</div>`:''}
       <div class="tk-tblw"><table class="tk-tbl"><thead><tr><th></th><th>Subject</th><th class="num">Size</th><th class="num">LF</th><th class="num">SF</th></tr></thead>
       <tbody>${rows||`<tr><td></td><td colspan="4" class="tk-empty">${d.cal?'Nothing measured on this sheet yet. Pick <b>Run</b> or <b>Fill</b> above.':'Set the scale to start measuring.'}</td></tr>`}</tbody></table>
@@ -8412,12 +8414,13 @@ function viewEstMeasure(app){
     mk.querySelectorAll('[data-mr]').forEach(tr=>{tr.onclick=ev=>{if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.tk-win'))return;const id=tr.dataset.mr;
         if(ev&&ev.shiftKey&&mkAnchor){   // Shift: the whole range from the last row clicked
           const ord=[...mk.querySelectorAll('[data-mr]')].map(x=>x.dataset.mr),a=ord.indexOf(mkAnchor),b=ord.indexOf(id);
-          if(a>=0&&b>=0){const rng=ord.slice(Math.min(a,b),Math.max(a,b)+1);selX.clear();selId=mkAnchor;rng.forEach(x=>{if(x!==selId)selX.add(x);});refresh();winBox(false);return;}}
-        if(ev&&(ev.ctrlKey||ev.metaKey)){mkAnchor=id;   // Ctrl: add or take off just this one
+          if(a>=0&&b>=0){mkSub=false;const rng=[...new Set(ord.slice(Math.min(a,b),Math.max(a,b)+1))];selX.clear();selId=mkAnchor;rng.forEach(x=>{if(x!==selId)selX.add(x);});refresh();winBox(false);return;}}
+        if(ev&&(ev.ctrlKey||ev.metaKey)){mkAnchor=id;mkSub=false;   // Ctrl: add or take off just this one
           if(!selId){selId=id;}else{const cur=[selId,...selX];if(cur.indexOf(id)>=0){if(id===selId){selId=[...selX][0]||null;selX.delete(selId);}else selX.delete(id);}else selX.add(id);}
           refresh();winBox(false);return;}
-        mkAnchor=id;mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=id;focusRun(id,!tr.classList.contains('sub'),true);renderBar();winBox(true);};tr.ondblclick=()=>runSheet(tr.dataset.mr);});
+        mkAnchor=id;mkSub=tr.classList.contains('sub');mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=id;focusRun(id,!tr.classList.contains('sub'),true);renderBar();winBox(true);refreshHead();};tr.ondblclick=()=>runSheet(tr.dataset.mr,tr.classList.contains('sub'));});
     winBox(false);
+    {const eb=mk.querySelector('#tkEdit');if(eb)eb.onclick=ev=>{ev.stopPropagation();openEdit();};}
     {const jb=mk.querySelector('#tkJoin');if(jb)jb.onclick=()=>{const jp=estJoinPlan(d,estRunsOf(d.id));if(!jp.after.length)return;const ids=new Set(jp.after.map(x=>x.id)),before=S.estruns.filter(x=>ids.has(x.id)).map(histClone);
       putRuns(jp.after);HIST.u.push({k:'edit',before,after:jp.after.map(histClone),at:now()});HIST.r=[];selNone();refresh();toast(jp.n+' connected run'+(jp.n!==1?'s':'')+' joined · Ctrl+Z to undo');};}
     // status bar
@@ -9232,9 +9235,18 @@ function viewEstMeasure(app){
     acc.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
     return [x0,y0,x1,y1];}
   // size box right in the markups row of the picked run: type inches, Enter sets it (blank = measured / average)
-  let mkAnchor=null;
+  let mkAnchor=null,mkSub=false;   // mkSub: the pick came from a part's row (only that piece), not the run's row
+  const selSub=()=>mkSub;
+  function refreshHead(){const sp=app.querySelector('#tkMarks .tk-ph span');if(!sp)return;let b=sp.querySelector('#tkEdit');
+    if(!selId){if(b)b.remove();return;}
+    if(!b){b=document.createElement('button');b.type='button';b.className='btn sm';b.id='tkEdit';b.style.cssText='padding:3px 12px;min-height:0;font-size:12.5px;margin-right:8px';sp.prepend(b);b.onclick=ev=>{ev.stopPropagation();openEdit();};}
+    b.textContent='Edit'+(selX.size?' '+(1+selX.size):'');}
+  function openEdit(){if(!selId)return;const all=estRunsOf(d.id);
+    if(!selX.size){runSheet(selId,mkSub);return;}
+    const ids=new Set();[selId,...selX].forEach(id=>{const r=all.find(x=>x.id===id);if(!r)return;ids.add(id);if(estIsMain(r))all.filter(x=>estGroupOf(x)===estGroupOf(r)).forEach(x=>ids.add(x.id));});
+    detailsSheet([...ids]);}
   function winBox(focus){const mk=app.querySelector('#tkMarks');if(!mk||!PRO()||mode!=='view')return;mk.querySelectorAll('.tk-win').forEach(x=>{const td=x.parentNode;td.innerHTML=td.dataset.wv||'';});
-    const td=selId&&mk.querySelector(`[data-wc="${selId}"]`);if(!td)return;const r=S.estruns.find(x=>x.id===selId);if(!r||estIsFill(r))return;
+    const selTr=mk.querySelector('.tk-mr.sel.sub')||mk.querySelector('.tk-mr.sel'),td=selTr&&selTr.dataset.mr===selId?selTr.querySelector('[data-wc]'):null;if(!td)return;const r=S.estruns.find(x=>x.id===selId);if(!r||estIsFill(r))return;
     td.dataset.wv=td.innerHTML;const n=1+selX.size,cur=r.widthMode==='manual'?Math.round(r.manualWidthFt*12*2)/2:'';
     td.innerHTML=`<input class="tk-win" inputmode="decimal" value="${cur}" placeholder="in" title="Width in inches${n>1?' for all '+n+' picked':''} — Enter sets it, blank = ${estOptsFor(d).lfOnly?'average size':'as measured'}" style="width:54px;padding:3px 5px;border:1.5px solid #2563eb;border-radius:6px;font:inherit;text-align:right;background:#fff;color:#111">`;
     const inp=td.querySelector('input');inp.onclick=ev=>ev.stopPropagation();inp.dataset.orig=String(cur);
@@ -9244,7 +9256,7 @@ function viewEstMeasure(app){
     if(focus)setTimeout(()=>{inp.focus();inp.select();},30);}
   function setWidths(txt,pick){const v=parseFloat(txt);if(String(txt).trim()&&!(v>0)){toast('Enter a size in inches');return;}
     const all=estRunsOf(d.id),ids=new Set();(pick||[selId,...selX]).filter(Boolean).forEach(id=>{const r=all.find(x=>x.id===id);if(!r)return;ids.add(r.id);
-      if(estIsMain(r))all.filter(x=>estGroupOf(x)===estGroupOf(r)&&x.id!==r.id&&x.widthMode!=='manual').forEach(x=>ids.add(x.id));});   // a run's row also sizes its branches that have no size of their own
+      if(estIsMain(r)&&!selSub())all.filter(x=>estGroupOf(x)===estGroupOf(r)&&x.id!==r.id&&x.widthMode!=='manual').forEach(x=>ids.add(x.id));});   // a run's row also sizes its branches that have no size of their own
     const rs=all.filter(x=>ids.has(x.id)&&!estIsFill(x));if(!rs.length)return;
     const before=rs.map(histClone),after=rs.map(x=>{const c=histClone(x);
       if(v>0){if(c.widthMode!=='manual')c.wPrev=c.widthMode;c.widthMode='manual';c.manualWidthFt=v/12;}
@@ -9264,7 +9276,7 @@ function viewEstMeasure(app){
       tx=vw/2-(bb[0]+bb[2])/2*baseW*scale;ty=vh/2-(bb[1]+bb[3])/2*baseH*scale;apply();}
     hlRun=whole?(estRunMain(estRunsOf(d.id),estGroupOf(r))||r).id:id;hlFlash=whole?estGroupOf(r):null;clearTimeout(hlT);hlT=setTimeout(()=>{hlRun=null;hlFlash=null;if(viewer.isConnected)renderInk();},2400);renderInk();}
   let hlFlash=null;
-  function runSheet(id){
+  function runSheet(id,pieceOnly){
     const r=S.estruns.find(x=>x.id===id);if(!r)return;
     const body=document.createElement('div');
     const draw=()=>{const cur=S.estruns.find(x=>x.id===id);if(!cur){ctl.close();return;}
@@ -9282,6 +9294,7 @@ function viewEstMeasure(app){
         <div class="cl-subhead">Duct type</div>
         <div class="estkinds" id="rKind">${Object.keys(DUCT_KINDS).map(k=>`<button type="button" data-k="${k}" class="${(cur.kind||'mps')===k?'on':''}" style="--kc:${DUCT_KINDS[k].color}">${DUCT_KINDS[k].short}</button>`).join('')}</div>
         <div class="field" style="margin-top:12px"><label>Run name</label><input class="inp" id="rLabel" value="${esc(glabel)}" placeholder="e.g. LPS 1"></div>
+        ${(()=>{const T=(pieceOnly||!estIsMain(cur))?[cur]:members,lv=[...new Set(T.map(x=>+x.labPct||0))];return `<div class="field" style="margin-top:12px;max-width:300px"><label>Extra labor % · ${T.length>1?'whole run ('+T.length+' parts)':'this piece only'}</label><input class="inp" id="rLab" inputmode="decimal" value="${lv.length===1&&lv[0]>0?lv[0]:''}" placeholder="${lv.length>1?'mixed':'0'}"><small class="cl-note" style="display:block;margin-top:4px">Field hours on ${T.length>1?'these pieces':'this piece'} go up by this much (hard access, tight space). Shop hours, weight and material stay the same.</small></div>`;})()}
         ${isFill?`<button type="button" class="btn" id="rEditFill" style="width:100%;margin-top:16px">${I.fill} Edit fill area (paint / erase)</button>`:`<div class="cl-subhead">Width</div>
         <div class="seg" id="rWmode" style="margin-top:6px"><button type="button" data-w="auto"${cur.widthMode==='auto'?' class="on"':''}>Auto width</button><button type="button" data-w="manual"${cur.widthMode==='manual'?' class="on"':''}>Set width</button></div>
         ${cur.widthMode==='manual'?`<div class="field" style="margin-top:10px"><label>Duct width</label><input class="inp" id="rWidth" inputmode="decimal" value="${ftIn(estWidthFt(cur,d))}" placeholder="e.g. 12&quot;"></div>`:''}
@@ -9299,6 +9312,9 @@ function viewEstMeasure(app){
         members.forEach(x=>{x.demo=dm;});
         if(auto)m.label=estAutoLabel(all.filter(x=>estGroupOf(x)!==gid),m.kind||'mps',dm);   // renumber only the names it made itself
         members.forEach(x=>pPut('estruns',x).catch(()=>{}));draw();refresh();toast(dm?'Marked as demo':'Marked as new duct');});
+      {const lb=body.querySelector('#rLab');if(lb)lb.onchange=()=>{const v=parseFloat(lb.value),cc=S.estruns.find(x=>x.id===id);if(!cc)return;if(lb.value.trim()&&!(v>=0)){toast('Enter a percent');return;}
+        const T=(pieceOnly||!estIsMain(cc))?[cc]:estRunsOf(d.id).filter(x=>estGroupOf(x)===estGroupOf(cc)),before=T.map(histClone),after=T.map(x=>{const c=histClone(x);if(v>0)c.labPct=v;else delete c.labPct;return c;});
+        impact(()=>{putRuns(after);HIST.u.push({k:'edit',before,after,at:now()});HIST.r=[];refresh();},T.length+' piece'+(T.length!==1?'s':'')+' · '+(v>0?'+'+v+'% labor':'no extra labor'));};}
       body.querySelector('#rLabel').onchange=ev=>{const rsL=estRunsOf(d.id);const cc=S.estruns.find(x=>x.id===id);const m=estRunMain(rsL,estGroupOf(cc))||cc;if(!m)return;m.label=ev.target.value.trim();pPut('estruns',m).catch(()=>{});refresh();};
       {const ef=body.querySelector('#rEditFill');if(ef)ef.onclick=()=>{ctl.close();startFillEdit(id);};}
       {const ea=body.querySelector('#rEditArea');if(ea)ea.onclick=()=>{ctl.close();startFillEdit(id);};}
@@ -9385,7 +9401,7 @@ function viewEstMeasure(app){
     refresh();toast('Removed last '+(last.widthMode==='fill'?'fill':'run'));}
   function selNone(){selId=null;selX.clear();}
   let lastPick={id:null,t:0};
-  function pickRun(id,add){const tn=performance.now();if(lastPick.id===id&&tn-lastPick.t<350)return;lastPick={id,t:tn};   // one tap reaches here twice (pointer + click)
+  function pickRun(id,add){const tn=performance.now();if(lastPick.id===id&&tn-lastPick.t<350)return;lastPick={id,t:tn};mkSub=false;   // one tap reaches here twice (pointer + click)
     if(!PRO()){runSheet(id);return;}
     if(add&&selId){const cur=[selId,...selX];if(cur.indexOf(id)>=0){if(id===selId){selId=[...selX][0]||null;selX.delete(selId);}else selX.delete(id);}else selX.add(id);}
     else{selX.clear();selId=id;}refresh();
@@ -9440,6 +9456,7 @@ function viewEstMeasure(app){
         <div class="cl-subhead" style="margin-top:12px">Metal gauge</div><div style="margin-top:6px">${gaSel(rs,true)}</div>
         <p class="cl-note" style="font-size:12px;margin-top:4px">Shop avg = the lb per sq ft of metal from your shop reports for that shape. A gauge uses galvanized sheet weight (26 ga 0.906 · 24 ga 1.156 · 22 ga 1.406 · 20 ga 1.656 · 18 ga 2.156 · 16 ga 2.656 lb/sq ft), so weight, field, shop and material all follow.</p>
         <div class="cl-subhead" style="margin-top:12px">Scope</div><div class="seg" id="dScope" style="margin-top:6px;max-width:260px"><button type="button" data-sc="new" class="${dm===false?'on':''}">New</button><button type="button" data-sc="demo" class="${dm===true?'on':''}">Demo</button></div>`:''}
+        ${(()=>{const lv=one(rs,x=>+x.labPct||0);return `<div class="field" style="margin-top:12px;max-width:260px"><label>Extra labor %</label><input class="inp" id="dLab" inputmode="decimal" value="${lv>0?lv:''}" placeholder="${lv===null?'mixed':'0'}"><small class="cl-note" style="display:block;margin-top:4px">Field hours on these pieces go up by this much. Shop, weight and material stay the same.</small></div>`;})()}
         ${lines.length?`<div class="field" style="margin-top:12px;max-width:260px"><label>Duct size (in) · ${e.lfOnly?'blank = average size':'blank = as measured'}</label><input class="inp" id="dSize" inputmode="decimal" value="${wv>0?wv:''}" placeholder="${wv===null?'mixed':e.lfOnly?'average':'measured'}"></div>`:''}`;
       const apply=(what,fn)=>{const rs2=cur(),before=rs2.map(histClone),after=rs2.map(x=>{const c=histClone(x);fn(c);return c;});
         impact(()=>{putRuns(after);HIST.u.push({k:'edit',before,after,at:now()});HIST.r=[];refresh();},rs2.length+' piece'+(rs2.length!==1?'s':'')+' · '+what);draw();};
@@ -9447,6 +9464,7 @@ function viewEstMeasure(app){
       body.querySelectorAll('[data-dsh]').forEach(b=>b.onclick=()=>apply(b.dataset.dsh==='mix'?'not marked':b.dataset.dsh,c=>{c.shape=b.dataset.dsh;}));
       {const g=body.querySelector('[data-ega]');if(g)g.onchange=()=>{if(g.value==='keep')return;const ga=+g.value||0;apply(ga?ga+' ga':'shop average gauge',c=>{if(ga)c.ga=ga;else delete c.ga;});};}
       body.querySelectorAll('#dScope [data-sc]').forEach(b=>b.onclick=()=>apply(b.dataset.sc==='demo'?'demo':'new duct',c=>{c.demo=b.dataset.sc==='demo';}));
+      {const lb=body.querySelector('#dLab');if(lb)lb.onchange=()=>{const v=parseFloat(lb.value);if(lb.value.trim()&&!(v>=0)){toast('Enter a percent');return;}apply(v>0?'+'+v+'% labor':'no extra labor',c=>{if(v>0)c.labPct=v;else delete c.labPct;});};}
       {const z=body.querySelector('#dSize');if(z)z.onchange=()=>{const v=parseFloat(z.value);
         apply(v>0?v+'″':(e.lfOnly?'average size':'measured size'),c=>{if(estIsFill(c))return;if(v>0){if(c.widthMode!=='manual')c.wPrev=c.widthMode;c.widthMode='manual';c.manualWidthFt=v/12;}else if(c.widthMode==='manual'){c.widthMode=c.wPrev||(e.lfOnly?'line':'auto');c.manualWidthFt=0;delete c.wPrev;}});};}};
     const ctl=sheetShell({title:'Edit details',bodyNode:body});draw();}
