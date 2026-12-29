@@ -605,6 +605,9 @@ details.ins-fold>summary.ins-h>span:first-child::before{content:'';display:inlin
 details.ins-fold[open]>summary.ins-h{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:4px}
 details.ins-fold[open]>summary.ins-h>span:first-child::before{transform:rotate(45deg)}
 .ins-days b{color:var(--fg);font-variant-numeric:tabular-nums}
+details.ins-hf>summary{list-style:none;cursor:pointer}details.ins-hf>summary::-webkit-details-marker{display:none}
+details.ins-hf .ins-car{display:inline-block;color:var(--muted);font-size:11px;margin-left:4px;transition:transform .15s}details.ins-hf[open] .ins-car{transform:rotate(90deg)}
+.ins-subbd{margin:0 0 4px 14px}.ins-subbd .ib-row{padding:7px 0;font-size:13px}.ins-subbd .ib-row .ib-v{font-weight:500}
 .ib-row{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
 .ib-row:last-child{border-bottom:none}
 .ib-l{font-size:14.5px;font-weight:600;color:var(--fg);min-width:0}
@@ -3980,8 +3983,9 @@ function estInstall(e){const P=estInstParts(e),lfOnly=estLineAny(e);
   const fieldBase=(duct||0)+(demo||0)+P.equip+P.zoneHrs,field=fieldBase*P.cf,condAdd=field-fieldBase;
   const X=P.contEx,contBase=P.cf*((X.duct?0:duct||0)+(X.demo?0:demo||0)+(X.equip?0:P.equip)+(X.zones?0:P.zoneHrs))+(X.allow?0:P.allow);
   const sub=field+P.allow,cont=contBase*P.pct/100,total=sub+cont,days=P.crew>0?total/(P.crew*P.T.dayHr):null;
-  const demoAll=(demo||0)*P.cf*(1+(X.demo?0:P.pct/100));
-  return Object.assign(P,{Hd,Hm,Hf,duct,demo,fab,fieldBase,field,condAdd,sub,contBase,cont,total,days,W,wt,byLf,demoAll,instAll:total-demoAll});}
+  const eqDemo=P.eqRows.filter(r=>r.id==='tudemo').reduce((t,r)=>t+r.qty*r.hr,0);   // demo equipment is demo labor
+  const demoAll=(demo||0)*P.cf*(1+(X.demo?0:P.pct/100))+eqDemo*P.cf*(1+(X.equip?0:P.pct/100));
+  return Object.assign(P,{Hd,Hm,Hf,duct,demo,fab,fieldBase,field,condAdd,sub,contBase,cont,total,days,W,wt,byLf,eqDemo,demoAll,instAll:total-demoAll});}
 // the duct-cleaning figure a cleaning job is built on: the one number when it is shown, else lf, else sf
 function estCleanPick(e,H){if(!H)return null;const s=estLockS(e),sh=s.show||{};if(estLineAny(e))return H.lf;
   if(s.oneNumber&&sh.cleanLf!==false&&sh.cleanSf!==false&&H.one!=null)return H.one;
@@ -7050,7 +7054,13 @@ function estInstallHtml(e){
   const summary=`<div class="card ins-card ins-sum">${head}${kinds}
       <div class="ins-hero"><div><b class="ins-total">${fh(R.total)}</b><span class="ins-unit">labor hours</span></div>${days?`<div class="ins-days">${days}</div>`:''}</div>
       ${estRangeHtml(e,'install',R.total)}
-      <div class="ins-bd">${estBdRow('Install','new duct, equipment'+(R.zones?', '+R.PR.unit.toLowerCase():'')+(R.allow>0?', allowances':'')+(Math.abs(R.cf-1)>1e-6?', conditions':'')+(R.cont>0?', contingency':''),fh(R.instAll)+' h')}${R.demoAll>0?estBdRow('Demo','',fh(R.demoAll)+' h'):''}</div>
+      ${(()=>{const sub=(l,d,v)=>estBdRow(l,d,fh(v)+' h','ib-sub');const eqL=q=>sub(esc(q.name),q.qty+' × '+fq(q.hr)+' h'+(q.auto?' · counted on drawings':''),q.qty*q.hr);
+        const iq=R.eqRows.filter(q=>q.qty>0&&q.id!=='tudemo'),dq=R.eqRows.filter(q=>q.qty>0&&q.id==='tudemo');
+        let ib=sub('New duct','',R.duct||0)+iq.map(eqL).join('');if(R.zones)ib+=sub(esc(R.PR.unit),R.zones+' × '+fq(R.zoneHr)+' h',R.zoneHrs);if(R.allow>0)ib+=sub('Allowances','',R.allow);
+        const iBase=(R.duct||0)+iq.reduce((t,q)=>t+q.qty*q.hr,0)+R.zoneHrs+R.allow,iX=R.instAll-iBase;if(Math.abs(iX)>0.05)ib+=estBdRow('Conditions &amp; contingency','',(iX>0?'+':'')+fh(iX)+' h','ib-sub ib-adj');
+        let db=(R.demo||0)>0?sub('Demo duct','',R.demo):'';db+=dq.map(eqL).join('');const dBase=(R.demo||0)+R.eqDemo,dX=R.demoAll-dBase;if(Math.abs(dX)>0.05)db+=estBdRow('Conditions &amp; contingency','',(dX>0?'+':'')+fh(dX)+' h','ib-sub ib-adj');
+        const fold=(k,l,v,inner)=>`<details class="ins-hf"${EST_FOLD[k]?' open':''} data-fold="${k}"><summary>${estBdRow(l+' <span class="ins-car">▸</span>','',fh(v)+' h')}</summary><div class="ins-bd ins-subbd">${inner}</div></details>`;
+        return `<div class="ins-bd">${fold('insI','Install',R.instAll,ib)}${R.demoAll>0||(R.demo||0)>0||dq.length?fold('insD','Demo',R.demoAll,db):''}</div>`;})()}
       <details class="ins-more"${EST_FOLD.insBd?' open':''}><summary>Breakdown</summary><div class="ins-bd">${rows}${estBdRow('Total labor','',fh(R.total)+' h','ib-tot')}</div></details>
       ${R.fab>0?`<div class="ins-bd ins-shop">${estBdRow('Shop fab <span class="ins-faint">· separate</span>',wt?`${shLine('spl',' h/lb')}${calN('kS')} · not in the install total`:'not in the install total',fh(R.fab)+' h')}</div>`:''}</div>`;
   // actual hours after the job
@@ -7123,7 +7133,7 @@ function estCleanTotalHtml(e,R){
 // equipment, zones or systems, height, conditions, crew, contingency and allowances: the parts set per job
 const EST_FOLD=(()=>{try{return JSON.parse(localStorage.getItem('ductpro-estfold')||'{}')||{};}catch(e){return {};}})();
 function estFoldWire(app){{const t=app.querySelector('#estToTail');if(t)t.onclick=()=>{const ds=[...app.querySelectorAll('details.ins-fold:not(#estActual)')];ds.slice(0,2).forEach(d=>{d.open=true;});if(ds[0])ds[0].scrollIntoView({behavior:'smooth',block:'start'});};}
-  app.querySelectorAll('details.ins-fold').forEach(d=>d.addEventListener('toggle',()=>{EST_FOLD[d.dataset.fold]=d.open;try{localStorage.setItem('ductpro-estfold',JSON.stringify(EST_FOLD));}catch(e){}}));}
+  app.querySelectorAll('details.ins-fold,details.ins-hf').forEach(d=>d.addEventListener('toggle',()=>{EST_FOLD[d.dataset.fold]=d.open;try{localStorage.setItem('ductpro-estfold',JSON.stringify(EST_FOLD));}catch(e){}}));}
 function estBuildCards(e,R){const P=R.PR,T=R.T,x=R.x,isI=R.pk==='install';
   const fo=k=>`<details class="card ins-card ins-fold" data-fold="${k}"${EST_FOLD[k]?' open':''}><summary class="ins-h">`;
   const eqRows=R.eqRows.map(q=>`<div class="eq-row" data-key="${q.key}">
