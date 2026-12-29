@@ -3771,6 +3771,7 @@ const EST_EQUIP=[
   ['erv','ERV / HRV','Air handling',10],
   ['mini','Ductless indoor head','Air handling',5],
   ['tu','Equipment (counted on drawings)','Equipment',3],
+  ['tudemo','Equipment demo (marked on drawings)','Equipment',0],
   ['fcu','Fan coil unit','Terminal units',6],
   ['dheat','Duct heater / reheat coil','Terminal units',3],
   ['efin','Exhaust fan · inline','Fans',4],
@@ -3784,7 +3785,7 @@ const EST_EQUIP=[
   ['zd','Motorized zone damper','Dampers',1.5],
   ['tstat','Thermostat / sensor','Controls',1],
   ['curb','Roof curb / penetration','Roof work',4]];
-const EST_EQUIP_AUTO=['grille','tu'];   // counted on the drawings, never typed in
+const EST_EQUIP_AUTO=['grille','tu','tudemo'];   // counted on the drawings, never typed in
 const EST_HEIGHTS=[['Up to 10 ft',1],['10–14 ft',1.1],['14–20 ft',1.25],['Over 20 ft',1.4]];
 const EST_CONDS=[['occupied','Occupied building',1.1],['congested','Congested ceiling / tight access',1.15],['night','Night or weekend work',1.1]];
 const EST_ALLOW=['Start-up & commissioning','Test & balance coordination','Crane / rigging','Duct insulation / wrap','Punch list & clean-up','Permits & inspections'];
@@ -3946,9 +3947,9 @@ function estInstParts(e,live){const T=estInstStdFor(e,live),pk=T.pk,PR=EST_PROF[
   const hi=Math.max(0,Math.min(EST_HEIGHTS.length-1,(+x.height)|0));let cf=T.heightF[hi];
   T.conds.forEach(c=>{if(x.cond&&x.cond[c.k])cf*=c.f;});
   const ah=x.autoHr||{},eqRows=[];
-  const autoN=pk==='install'?[['grille',estGrilleCount(e.id,F),estGrilleUnits(e,F)],['tu',estTusOn(F)?estTuCount(e.id,F):0,estTusOn(F)?estTuUnits(e):0]]
+  const autoN=pk==='install'?[['grille',estGrilleCount(e.id,F),estGrilleUnits(e,F)],['tu',estTusOn(F)?estTuCount(e.id,F):0,estTusOn(F)?estTuUnits(e):0],['tudemo',estTusOn(F)?estTuCount(e.id,F,true):0,estTusOn(F)?estTuUnits(e,true):0]]
     :[['door',(()=>{const per=estLockS(e).lfPerDoor;return per>0?estDoorCount(e.id,per,F):0;})()]];
-  autoN.forEach(([id,n,u])=>{if(!n)return;const L=lib[id];if(!L)return;const fac=u>0?u/n:1;
+  autoN.forEach(([id,n,u])=>{if(!n)return;const L=lib[id]||(()=>{const q=PR.equip.find(x=>x[0]===id);return q?{name:q[1],group:q[2],hr:q[3]}:null;})();if(!L)return;const fac=u>0?u/n:1;
     eqRows.push({key:'auto:'+id,id,name:L.name,group:L.group,qty:n,hr:hrOf(ah[id],L.hr)*fac,std:L.hr*fac,fac,auto:true});});
   (Array.isArray(x.equip)?x.equip:[]).forEach((q,i)=>{if(!q)return;const L=q.id?lib[q.id]:null;
     eqRows.push({key:'eq:'+i,i,id:q.id||null,name:String(q.name||(L?L.name:'Item')),group:L?L.group:'Custom',qty:Math.max(0,+q.qty||0),hr:hrOf(q.hr,L?L.hr:0),std:L?L.hr:null,custom:!L});});
@@ -4357,9 +4358,9 @@ function estGrStyle(C,g){return C.styles.find(x=>x.k===(g&&g.st))||C.styles[0]||
 function estGrF(C,g){return estGrStyle(C,g).f*(C.ceil[(g&&g.ce)||'drop']||1)*(C.acc[(g&&g.ac)||'ladder']||1);}
 const estEqWt=o=>(o&&+o.wt>0)?+o.wt:50;
 function estEqF(C,o){const w=estEqWt(o),b=C.wt.find(x=>x.max>0&&w<=x.max)||C.wt[C.wt.length-1]||{f:1};return b.f*(C.mount[(o&&o.mt)||'susp']||1);}
-function estEqList(d){return (Array.isArray(d&&d.tus)?d.tus:[]).map((o,i)=>{const p=estPt(o);return p?{i,p,wt:estEqWt(o),mt:(o&&o.mt)||'susp',nm:(o&&o.nm)||'',trade:o&&o.trade}:null;}).filter(Boolean);}
+function estEqList(d){return (Array.isArray(d&&d.tus)?d.tus:[]).map((o,i)=>{const p=estPt(o);return p?{i,p,wt:estEqWt(o),mt:(o&&o.mt)||'susp',nm:(o&&o.nm)||'',trade:o&&o.trade,demo:!!(o&&o.demo)}:null;}).filter(Boolean);}
 function estGrilleUnits(e,filt){filt=filt||estTradeFilt(e);const C=estCnt(estLockS(e));let n=0;estDrawsOf(e.id).forEach(d=>estGrilleList(d).forEach(g=>{if(filt({kind:g.k,trade:g.trade,estId:e.id}))n+=estGrF(C,g)*estRep(d);}));return n;}
-function estTuUnits(e){const C=estCnt(estLockS(e)),t=estIsInstall(e)?'install':'clean';let n=0;estDrawsOf(e.id).forEach(d=>estEqList(d).forEach(o=>{if(estMarkTr(o,e.id)===t)n+=estEqF(C,o)*estRep(d);}));return n;}
+function estTuUnits(e,demo){const C=estCnt(estLockS(e)),t=estIsInstall(e)?'install':'clean';let n=0;estDrawsOf(e.id).forEach(d=>estEqList(d).forEach(o=>{if(o.demo===!!demo&&estMarkTr(o,e.id)===t)n+=estEqF(C,o)*estRep(d);}));return n;}
 function estGrilleSizes(d){if(Array.isArray(d.grilleSizes)&&d.grilleSizes.length)return d.grilleSizes;
   if(d.grilleW>0&&d.grilleH>0){const hw=d.grilleW/2,hh=d.grilleH/2;   // the one box this sheet was sized with before
     return [{id:'box',name:'Box',poly:[-hw,-hh,hw,-hh,hw,hh,-hw,hh],w:d.grilleW,h:d.grilleH}];}
@@ -4376,7 +4377,7 @@ function estGrilleCount(estId,filt){let n=0;estDrawsOf(estId).forEach(d=>estGril
 function estTusOn(F){return !F||!F.kinds||F.kinds.has('mps')||F.kinds.has('lps');}
 const estGrilleListAll=(...a)=>estGrilleList(...a),estEqListAll=(...a)=>estEqList(...a);
 function estTuList(d){return (Array.isArray(d&&d.tus)?d.tus:[]).map(estPt).filter(Boolean);}
-function estTuCount(estId,filt){let n=0;estDrawsOf(estId).forEach(d=>{n+=(Array.isArray(d.tus)?d.tus:[]).filter(o=>estPt(o)&&(!filt||!filt.t||estMarkTr(o,estId)===filt.t)).length*estRep(d);});return n;}
+function estTuCount(estId,filt,demo){let n=0;estDrawsOf(estId).forEach(d=>{n+=(Array.isArray(d.tus)?d.tus:[]).filter(o=>estPt(o)&&!!(o&&o.demo)===!!demo&&(!filt||!filt.t||estMarkTr(o,estId)===filt.t)).length*estRep(d);});return n;}
 function estDoorsEdited(estId){return estDrawsOf(estId).some(d=>(d.doorSkip&&d.doorSkip.length)||(d.doorAdd&&d.doorAdd.length));}
 function estBranchCount(estId,filt){let n=0;estDrawsOf(estId).forEach(d=>{estRunsOf(d.id).forEach(r=>{if(filt&&!filt(r))return;if(r.role==='branch'||(!r.role&&r.tieStart&&r.widthMode!=='fill'))n+=estRep(d);});});return n;}
 /* Which duct types this estimate is being read with. All four to start; what gets switched off is
@@ -8174,12 +8175,13 @@ function viewEstMeasure(app){
     let h='';const rs=estRunsOf(d.id).filter(r=>!hideK.has(r.kind||'mps'));
     // ALL area of one run (its fills and drawn bands) shares a single 0.3-opacity layer, so pours,
     // branches and tie-ins read as ONE flat shade with no darker overlaps
-    const areaG={},ao=[];rs.forEach(r=>{const g=estGroupOf(r);if(!areaG[g]){areaG[g]=[];ao.push(g);}areaG[g].push(r);});
+    const areaG={},ao=[];rs.forEach(r=>{const g=estGroupOf(r)+(r.demo?'|demo':'');if(!areaG[g]){areaG[g]=[];ao.push(g);}areaG[g].push(r);});   // demo pieces apart: one demo tap must not fade the whole run
     ao.forEach(g=>{let a='';areaG[g].forEach(r=>{const col=estKindOf(r).color;
       if(r.widthMode==='fill'){if(!r.fillPoly||r.fillPoly.length<6||editHides(r.id))return;let dd='';for(let i=0;i<r.fillPoly.length;i+=2){const [x,y]=toPx(r.fillPoly[i],r.fillPoly[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}dd+='Z';
         a+=`<path class="efill" d="${dd}" fill="${col}" stroke="none" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
       else a+=bandSvg(r,col);});
-      if(a)h+=`<g class="erun${areaG[g].some(r=>r.demo)?' edemo':''}" opacity="${areaG[g].some(r=>r.demo)?'0.14':'0.3'}">${a}</g>`;});
+      if(a){const dm=areaG[g][0].demo;h+=`<g class="erun${dm?' edemo':''}" opacity="0.3">${a}</g>`;if(dm)h+=`<g opacity="0.55" style="pointer-events:none">${a.replace(/fill="[^"]*"/g,'fill="url(#demoHatch)"').replace(/stroke="(?!none)[^"]*"/g,'stroke="url(#demoHatch)"').replace(/data-run="[^"]*"/g,'')}</g>`;}});
+    h=`<defs><pattern id="demoHatch" patternUnits="userSpaceOnUse" width="${(dotR()*1.6).toFixed(2)}" height="${(dotR()*1.6).toFixed(2)}" patternTransform="rotate(45)"><rect width="${(dotR()*0.55).toFixed(2)}" height="${(dotR()*1.6).toFixed(2)}" fill="#dc2626"/></pattern></defs>`+h;
     // strokes (centerlines for fills, bands+lines for drawn runs) at full opacity on top
     rs.forEach(r=>{const col=estKindOf(r).color;
       if(r.widthMode==='fill'){
@@ -8208,7 +8210,11 @@ function viewEstMeasure(app){
       const ck=`M${(x-r0*0.75).toFixed(1)},${(y-r0*0.05).toFixed(1)}L${(x-r0*0.2).toFixed(1)},${(y+r0*0.6).toFixed(1)}L${(x+r0*0.85).toFixed(1)},${(y-r0*0.75).toFixed(1)}`;
       if(on)h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r0*1.5).toFixed(2)}" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`;
       h+=`<path d="${ck}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".85"/><path d="${ck}" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;});
-    estTuList(d).forEach((pt,ti)=>{const [x,y]=toPx(pt[0],pt[1]),r0=dotR()*1.7;if(cntPick&&cntPick.t==='e'&&cntPick.i===ti)h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r0*1.8).toFixed(2)}" fill="none" stroke="#0369a1" stroke-width="1.6" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`;
+    estTuList(d).forEach((pt,ti)=>{const [x,y]=toPx(pt[0],pt[1]),r0=dotR()*1.7,u=d.tus[ti];
+      if(u&&u.demo){h+=`<rect x="${(x-r0).toFixed(1)}" y="${(y-r0).toFixed(1)}" width="${(2*r0).toFixed(1)}" height="${(2*r0).toFixed(1)}" rx="${(r0*0.28).toFixed(1)}" fill="#dc2626" fill-opacity="0.2" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 2.5" vector-effect="non-scaling-stroke"/>`
+        +`<path d="M${(x-r0*0.45).toFixed(1)},${(y-r0*0.45).toFixed(1)}L${(x+r0*0.45).toFixed(1)},${(y+r0*0.45).toFixed(1)}M${(x+r0*0.45).toFixed(1)},${(y-r0*0.45).toFixed(1)}L${(x-r0*0.45).toFixed(1)},${(y+r0*0.45).toFixed(1)}" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+        if(cntPick&&cntPick.t==='e'&&cntPick.i===ti)h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r0*1.8).toFixed(2)}" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`;return;}
+      if(cntPick&&cntPick.t==='e'&&cntPick.i===ti)h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r0*1.8).toFixed(2)}" fill="none" stroke="#0369a1" stroke-width="1.6" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`;
       h+=`<rect x="${(x-r0).toFixed(1)}" y="${(y-r0).toFixed(1)}" width="${(2*r0).toFixed(1)}" height="${(2*r0).toFixed(1)}" rx="${(r0*0.28).toFixed(1)}" fill="#0ea5e9" fill-opacity="0.22" stroke="#0369a1" stroke-width="2" vector-effect="non-scaling-stroke"/>`
        +`<path d="M${(x-r0*0.45).toFixed(1)},${y.toFixed(1)}L${(x-r0*0.08).toFixed(1)},${(y+r0*0.4).toFixed(1)}L${(x+r0*0.5).toFixed(1)},${(y-r0*0.42).toFixed(1)}" fill="none" stroke="#0369a1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;});
     if(mode==='doors'){const per=estS().lfPerDoor,r0=dotR()*1.5;
@@ -8335,7 +8341,7 @@ function viewEstMeasure(app){
       return h;}).join('');
     const used=[...new Set(rs.map(r=>r.kind||'mps').concat(estGrilleList(d).map(g=>g.k)))];
     const CC=estCnt(estS()),gsz={};estGrilleList(d).forEach(g=>{const st=estGrStyle(CC,g),key='g|'+g.k+'|'+st.k+'|'+g.ce+'|'+g.ac;gsz[key]=gsz[key]||{key,k:g.k,st:st.k,ce:g.ce,ac:g.ac,nm:st.label,sub:(EST_CEILS.find(x=>x[0]===g.ce)||[,''])[1]+' · '+(EST_ACCS.find(x=>x[0]===g.ac)||[,''])[1],n:0,ids:[]};gsz[key].n++;gsz[key].ids.push(g.i);});
-    const esz={};estEqList(d).forEach(o=>{const key='e|'+o.wt+'|'+o.mt;esz[key]=esz[key]||{key,wt:o.wt,mt:o.mt,n:0,ids:[]};esz[key].n++;esz[key].ids.push(o.i);});
+    const esz={};estEqList(d).forEach(o=>{const key='e|'+o.wt+'|'+o.mt+(o.demo?'|d':'');esz[key]=esz[key]||{key,wt:o.wt,mt:o.mt,demo:o.demo,n:0,ids:[]};esz[key].n++;esz[key].ids.push(o.i);});
     const cEd=o=>cntOpen!==o.key?'':`<tr class="tk-ced"><td></td><td colspan="4">${o.key[0]==='g'
       ?`<select class="inp" data-ced="st">${CC.styles.map(x=>`<option value="${esc(x.k)}"${x.k===o.st?' selected':''}>${esc(x.label)}</option>`).join('')}</select><select class="inp" data-ced="ce">${EST_CEILS.map(([k,l])=>`<option value="${k}"${k===o.ce?' selected':''}>${l}</option>`).join('')}</select><select class="inp" data-ced="ac">${EST_ACCS.map(([k,l])=>`<option value="${k}"${k===o.ac?' selected':''}>${l}</option>`).join('')}</select>`
       :`<label class="ced-w">Weight <input class="inp" data-ced="wt" inputmode="numeric" value="${o.wt}"> lb</label><select class="inp" data-ced="mt">${EST_MOUNTS.map(([k,l])=>`<option value="${k}"${k===o.mt?' selected':''}>${l}</option>`).join('')}</select>`}<small>Changes all ${o.n} · click one on the plan to change just that one</small></td></tr>`;
@@ -8348,7 +8354,7 @@ function viewEstMeasure(app){
       <tbody>${rows||`<tr><td></td><td colspan="4" class="tk-empty">${d.cal?'Nothing measured on this sheet yet. Pick <b>Run</b> or <b>Fill</b> above.':'Set the scale to start measuring.'}</td></tr>`}</tbody></table>
       ${Object.keys(gsz).length||nt||nd?`<table class="tk-tbl tk-cnt"><thead><tr><th></th><th>Counts</th><th class="num" colspan="3">Qty</th></tr></thead><tbody>
         ${Object.values(gsz).map(o=>`<tr class="tk-cg${hideK.has(o.k)?' off':''}${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set style, ceiling and access"><td><span class="tk-ck">✓</span></td><td class="tk-subj">${esc(o.nm)} <small>${DUCT_KINDS[o.k].short} · ${o.sub}</small></td><td class="num" colspan="3">${o.n}</td></tr>${cEd(o)}`).join('')}
-        ${Object.values(esz).map(o=>`<tr class="tk-cg${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set weight and mounting"><td><i class="tk-dot sq" style="background:#0369a1"></i></td><td class="tk-subj">Equipment <small>${o.wt} lb · ${(EST_MOUNTS.find(x=>x[0]===o.mt)||[,''])[1]}</small></td><td class="num" colspan="3">${o.n}</td></tr>${cEd(o)}`).join('')}
+        ${Object.values(esz).map(o=>`<tr class="tk-cg${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set weight and mounting"><td><i class="tk-dot sq" style="background:#0369a1"></i></td><td class="tk-subj">${o.demo?'<b style="color:#dc2626">Demo</b> equipment':'Equipment'} <small>${o.wt} lb · ${(EST_MOUNTS.find(x=>x[0]===o.mt)||[,''])[1]}</small></td><td class="num" colspan="3">${o.n}</td></tr>${cEd(o)}`).join('')}
         ${nd?`<tr><td><i class="tk-dot sq" style="background:var(--muted)"></i></td><td class="tk-subj">Access doors <small>every ${ft1(per)} ft</small></td><td class="num" colspan="3">${nd}</td></tr>`:''}</tbody></table>`:''}</div>
       <div class="tk-foot">${Object.values(tot).map(o=>`<div class="tk-fr"><i class="tk-dot" style="background:${DUCT_KINDS[o.k].color}"></i><span>${o.demo?'Demo ':''}${DUCT_KINDS[o.k].label}</span><b>${ft1(o.L)} lf</b><b>${fmtS(o.A)} sf</b></div>`).join('')}
         <div class="tk-fr tk-ft"><span>Sheet total${hideK.size?' (shown types)':''}</span><b>${ft1(TL)} lf</b><b>${fmtS(TA)} sf</b></div></div>`;
@@ -8597,7 +8603,9 @@ function viewEstMeasure(app){
       if(!Array.isArray(d.tus))d.tus=[];
       const R=Math.max(14,dotR()*2.4);let hit=-1,best=R;
       d.tus.forEach((o,i)=>{const pt=estPt(o);if(!pt||estMarkTr(o,d.estId)!==trade)return;const [x,y]=toPx(pt[0],pt[1]),dd=Math.hypot(x-px,y-py);if(dd<best){best=dd;hit=i;}});
-      if(hit>=0)d.tus.splice(hit,1);else d.tus.push({p:[+nx.toFixed(6),+ny.toFixed(6)],wt:+grDef.wt>0?+grDef.wt:50,mt:grDef.mt||'susp',trade});
+      const dm=inst&&demoMode;
+      if(hit>=0&&dm){const o=d.tus[hit];if(Array.isArray(o))d.tus[hit]={p:[o[0],o[1]]};const u=d.tus[hit];u.demo=!u.demo;if(!u.demo)delete u.demo;toast(u.demo?'Demo — this unit comes out':'Back to new');}
+      else if(hit>=0)d.tus.splice(hit,1);else d.tus.push(Object.assign({p:[+nx.toFixed(6),+ny.toFixed(6)],wt:+grDef.wt>0?+grDef.wt:50,mt:grDef.mt||'susp',trade},dm?{demo:true}:{}));
       grHist(before);saveGrilleSoon();refresh();return;}
     if(!Array.isArray(d.grilles))d.grilles=[];
     const hit=markerAt(cx,cy,'g');
