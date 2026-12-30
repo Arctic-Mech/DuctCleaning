@@ -657,6 +657,7 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .u-chg td{padding:5px 6px;border-bottom:1px solid var(--line)}.u-chg .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.u-chg tr.r td{border-bottom:0;padding-top:1px;padding-bottom:3px;font-size:12.5px;color:var(--muted)}.u-chg tr.r td:first-child{padding-left:18px}
 .u-chg tr.on td b{color:var(--accent,#2563eb)}.u-chg tr.off td{color:var(--muted)}.u-chg .u-same{font-size:11.5px;font-weight:400;color:var(--muted)}.u-chg tr.tot td{font-weight:700;border-top:2px solid var(--line)}.u-chg td.n small{margin-left:6px;font-size:11px;color:var(--muted)}.u-chg td.n small.big{color:#b45309;font-weight:700}.u-chg tr.sec td{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);padding-top:12px}
 .u-chg tr.tot.r td{font-weight:500;border-top:0;color:var(--muted)}
+.mj-what{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:var(--muted);display:grid;gap:6px}.mj-what b{color:var(--ink)}
 .dp-try2 label{margin-right:10px}.dp-try2 .inp{width:76px}
 .dp-ures{margin:8px 0 0;padding:9px 12px;border-radius:10px;background:var(--surface-2);font-size:13.5px}
 .dp-hrk{font-size:12.5px;margin:-4px 0 10px;color:var(--muted)}.dp-hrk b{color:#92400e}.dp-hrk .linkbtn{margin-left:8px;font-size:12.5px}
@@ -4224,10 +4225,16 @@ function estDayPlan(e,crew,dayHr,k,hide){let kd=1,ki=1,kg=1;if(k&&typeof k==='ob
             const sa=s0.d<=s1.d?s0:s1;if(sa.d<=tol){if(s1.d<s0.d)flip(q);kids.push({q,st:sa.st});L0.splice(j,1);}}
           const ev=ms.map(x=>({st:x.st,m:x.m})).concat(kids.map(x=>({st:x.st,q:x.q}))).sort((a,b)=>a.st-b.st);
           ev.forEach(x=>{if(x.m)order.push(x.m);else emit(x.q,L0);});pos=ends(it)[1];};
-        if(inst&&rp.length>1){const wd=i=>i.lf>0?(i.sf||0)/i.lf:0,wp=rp.reduce((a,b)=>wd(b)>wd(a)?b:a);
-          /* the widest piece, from its end the duct grows from: a free end (where it meets the unit), else the end with the wider duct next to it */
+        if(inst&&rp.length&&rp[0].sp){const wd=i=>i.lf>0?(i.sf||0)/i.lf:0,wp=rp.reduce((a,b)=>wd(b)>wd(a)?b:a);
+          /* the widest piece, from its big end: the width measured at each end of it, else the end the duct grows from
+             (a free end, where it meets the unit, or the end with the wider duct next to it) */
+          const ew=E=>{const r=S.estruns.find(x=>x.id===wp.id);if(!r||!r.pts||r.pts.length<4)return 0;const sw=estSegW(r)||[],wp0=Array.isArray(r.wProf)?r.wProf:[];
+            const one=i=>{const o=wp0[i],pp=o&&Array.isArray(o.p)?o.p:null;return pp&&pp.length>=2?pp:null;},a=one(0),z=one(sw.length-1);
+            const w0=a?a[1]:sw[0]||0,w1=z?z[z.length-1]:sw[sw.length-1]||0,P0=[r.pts[0],r.pts[1]],P1=[r.pts[r.pts.length-2],r.pts[r.pts.length-1]];return dist(E,P0)<=dist(E,P1)?w0:w1;};
           const sc=E=>{const nb=rp.filter(q=>q!==wp&&q.sp&&ends(q).some(Q=>dist(Q,E)<=tol)||(q!==wp&&q.sp&&station(q,E).d<=tol));return nb.length?Math.max(...nb.map(wd)):Infinity;};
-          const E=ends(wp),s0=sc(E[0]),s1=sc(E[1]);pos=s1>s0?E[1]:E[0];rp.splice(rp.indexOf(wp),1);rp.unshift(wp);}
+          const E=ends(wp),w0=ew(E[0]),w1=ew(E[1]);let big;
+          if(w0>0&&w1>0&&Math.abs(w0-w1)>0.04*Math.max(w0,w1))big=w1>w0?1:0;else big=sc(E[1])>sc(E[0])?1:0;
+          pos=E[big];rp.splice(rp.indexOf(wp),1);rp.unshift(wp);}
         const walk=L0=>{while(L0.length){let bi=0,bd=Infinity,rv=false;L0.forEach((i,j)=>{const E=ends(i),d0=dist(pos,E[0]),d1=dist(pos,E[1]);if(d0<bd){bd=d0;bi=j;rv=false;}if(d1<bd){bd=d1;bi=j;rv=true;}});
           const it=L0.splice(bi,1)[0];if(rv&&it.sp)flip(it);emit(it,L0);}};
         walk(rp.length?rp:mk);}});
@@ -8024,7 +8031,7 @@ async function offerScaleToOthers(d){if(!d||!d.cal)return;
 // Export the estimate's drawings as a PDF bid exhibit: each plan with the measured work shown as the
 // translucent duct-coloured area (sq ft), or — for runs with no width (LF-only) — the colour line marking.
 // No tap/endpoint dots. A small legend names the duct types and their lf / sq ft.
-async function estExportDrawings(e,btn){
+async function estExportDrawings(e,btn,opt){const job=!!(opt&&opt.job),pages=[];
   if(!window.PDFLib){toast('PDF engine still loading — try again');return;}
   const draws=estDrawsOf(e.id);if(!draws.length){toast('Add a drawing first');return;}
   if(!draws.some(d=>estRunsOf(d.id).length||estGrilleList(d).length||estTuList(d).length)){toast('Measure some duct first');return;}
@@ -8042,7 +8049,7 @@ async function estExportDrawings(e,btn){
     draws.forEach(d=>estGroupsOf(d).forEach(mem=>{const main=estRunMain(mem,estGroupOf(mem[0]))||mem[0],T=inst&&main.demo?demTot:kindTot;
       estGroupParts(d,mem).forEach(p=>{const k=p.kind||'mps';if(!T[k])T[k]={lf:0,sf:0};T[k].lf+=p.lf;T[k].sf+=p.sf;if(p.sf>0)anySf=true;});}));
     const showSf=anySf&&!lfOnly,anyDemo=inst&&Object.values(demTot).some(t=>t.lf>0||t.sf>0);
-    {const W=612,H=792,M=54;let cov=out.addPage([W,H]);let y=H-M,INK=rgb(0.1,0.12,0.14),MUT=rgb(0.45,0.5,0.55);
+    if(!job){const W=612,H=792,M=54;let cov=out.addPage([W,H]);let y=H-M,INK=rgb(0.1,0.12,0.14),MUT=rgb(0.45,0.5,0.55);
      const room=need=>{if(y-need<M){cov=out.addPage([W,H]);y=H-M;}};   // a long equipment list carries on to a second page
      if(logo){const lw=120,lh=lw*(logo.height/logo.width);cov.drawImage(logo,{x:M,y:y-lh+8,width:lw,height:lh});}else cov.drawText('Arctic',{x:M,y:y-4,size:22,font:helvB,color:INK});
      cov.drawText('Bid exhibit',{x:W-M-helv.widthOfTextAtSize('Bid exhibit',12),y:y-2,size:12,font:helv,color:MUT});y-=40;
@@ -8083,7 +8090,7 @@ async function estExportDrawings(e,btn){
      room(30);
      if(anyDemo){cov.drawText('Solid areas are new duct. Lighter areas with a dashed edge are existing duct to be removed.',{x:M,y,size:10.5,font:helv,color:MUT});y-=16;}
      else cov.drawText(lfOnly?'The coloured lines on the following pages show the duct in this bid.':'The coloured areas on the following pages show the duct in this bid.',{x:M,y,size:10.5,font:helv,color:MUT});}
-    for(const d of draws){const rs=estRunsOf(d.id);if(!rs.length)continue;
+    for(const d of draws){const rs=estRunsOf(d.id);if(!rs.length)continue;pages.push(d);
       let pg;let bytes=null;try{bytes=await loadDrawingPdfBytes(d);}catch(_){}
       if(bytes){const src=await PDFDocument.load(bytes);const pi=Math.min(d.pageIndex||0,src.getPageCount()-1);[pg]=await out.copyPages(src,[pi]);out.addPage(pg);}
       else{let img=null;try{img=await out.embedJpg(dataUrlToBytes(d.img));}catch(_){}const w=(img?img.width:d.w)||1200,h=(img?img.height:d.h)||1600;pg=out.addPage([w,h]);if(img)pg.drawImage(img,{x:0,y:0,width:w,height:h});}
@@ -8129,11 +8136,62 @@ async function estExportDrawings(e,btn){
          symbols and buried the sheet. The counts still carry on the cover and in the takeoff. */
     }
     const bytesOut=await out.save();
+    if(job){if(!opt.keepBoot)boot.style.display='none';if(btn){btn.disabled=false;btn.innerHTML=old;}return {bytes:bytesOut,pages};}
     const fname=((e.number||'estimate')+' '+(e.name||'')).trim().replace(/[\\/:*?"<>|]+/g,'-')+' — bid.pdf';
     const blob=new Blob([bytesOut],{type:'application/pdf'});
     boot.style.display='none';if(btn){btn.disabled=false;btn.innerHTML=old;}
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);toast('Bid PDF downloaded');
-  }catch(err){console.error(err);boot.style.display='none';if(btn){btn.disabled=false;btn.innerHTML=old;}toast('Export failed — try again');}
+  }catch(err){console.error(err);boot.style.display='none';if(btn){btn.disabled=false;btn.innerHTML=old;}if(job)throw err;toast('Export failed — try again');}
+}
+/* A won cleaning estimate becomes a job: the job number (its own, not the estimate's), the marked-up sheets only —
+   drawn exactly as the bid export draws them — and a layer of suggested access doors from the estimate's door spacing.
+   A door on round duct is tagged with the duct's size; on rectangular duct only the width is known, so no size. */
+function estMakeJob(e){
+  const prev=e.jobId&&S.jobs.find(j=>j.id===e.jobId);
+  const marked=estDrawsOf(e.id).filter(d=>estRunsOf(d.id).length),per=estLockS(e).lfPerDoor||0;
+  const nDoor=per>0?marked.reduce((n,d)=>n+estDoorsOf(d,per).length,0):0;
+  if(!marked.length){toast('Measure some duct first — only marked-up sheets go to the job');return;}
+  const body=document.createElement('div');
+  body.innerHTML=`${prev?`<div class="pkgbanner" style="margin:0 0 16px">${I.info}<div>This estimate was already made into job <b>${esc(prev.number)}</b> (${esc(prev.name)}). Making it again starts a second job.</div></div>`:''}
+    <div class="field"><label>Job number <span class="req">*</span></label>
+      <input class="inp mono" id="mjNum" placeholder="e.g. 24-0376" autocomplete="off">
+      <div class="hintline">The job’s own number — estimate ${esc(e.number||'')} stays as it is.</div></div>
+    <div class="field"><label>Job name <span class="req">*</span></label><input class="inp" id="mjName" value="${esc(e.name||'')}"></div>
+    <div class="field"><label>Address <span style="color:var(--faint);font-weight:400">(optional)</span></label><textarea class="inp" id="mjAddr">${esc(e.address||'')}</textarea></div>
+    <div class="mj-what"><b>Goes into the job</b>
+      <div>${marked.length} marked-up sheet${marked.length!==1?'s':''} of ${estDrawsOf(e.id).length}, drawn as in the bid export: ${marked.map(d=>esc(d.name)).join(' · ')}</div>
+      <div>${nDoor?`A layer <b>Suggested access doors</b>: ${nDoor} door${nDoor!==1?'s':''} (every ${per} lf, with the ones you added or removed). Doors on round duct show the duct size.`:'No suggested access doors (no door spacing set in the standards).'}</div></div>`;
+  const foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Make job';
+  const ctl=sheetShell({title:'Make a job from this estimate',bodyNode:body,footNode:foot,full:true});
+  const num=body.querySelector('#mjNum');setTimeout(()=>num.focus(),250);
+  foot.onclick=async()=>{const n=num.value.trim(),nm=body.querySelector('#mjName').value.trim(),addr=body.querySelector('#mjAddr').value.trim();
+    if(!n){toast('Enter the job number');num.focus();return;}if(!nm){toast('Enter a job name');return;}
+    const dupJ=S.jobs.find(j=>String(j.number).trim().toLowerCase()===n.toLowerCase());
+    if(dupJ&&!await confirmDialog({title:'Job number already used',message:`Job ${n} is already “${dupJ.name}”. Make another job with the same number?`,confirmText:'Make it anyway'}))return;
+    if(nDoor)await ensureUser({title:'Who’s making this job?',why:'The suggested access doors are a markup layer, and layers show who made them.'});
+    foot.disabled=true;foot.textContent='Drawing the sheets…';
+    const boot=document.getElementById('boot');
+    try{const X=await estExportDrawings(e,null,{job:true,keepBoot:true});if(!X||!X.pages.length)throw new Error('nothing exported');
+      boot.style.display='grid';
+      const job={id:uid(),name:nm,number:n,address:addr,createdAt:now(),fromEst:e.id};
+      const pdfKey=uid(),chunks=await fileToPdfChunks(new Blob([X.bytes]));
+      for(let i=0;i<chunks.length;i++){foot.textContent='Saving drawings… '+(i+1)+'/'+chunks.length;await pPut('pdfchunks',{id:pdfKey+'_'+i,pdfKey,jobId:job.id,idx:i,data:chunks[i]});}
+      const pdf=await pdfjsLib.getDocument({data:X.bytes.slice()}).promise,nds=[],mks=[];
+      let g=null;if(nDoor&&S.user){g={id:uid(),ownerId:S.user.id,name:'Suggested access doors',color:nextGroupColor(),createdAt:now()};}
+      let dn=0;
+      for(let i=0;i<X.pages.length;i++){const ed=X.pages[i];foot.textContent='Sheet '+(i+1)+'/'+X.pages.length+'…';
+        const page=await pdf.getPage(i+1),vp1=page.getViewport({scale:1}),pv=await renderPagePreview(page);
+        const d={id:uid(),jobId:job.id,name:ed.name||('Sheet '+(i+1)),img:pv.url,w:pv.w,h:pv.h,pw:vp1.width,ph:vp1.height,pdfKey,pageIndex:i,pdfChunks:chunks.length,createdAt:now()+i,fromEstDraw:ed.id};nds.push(d);
+        if(g&&per>0){const rs=estRunsOf(ed.id);estDoorsOf(ed,per).forEach(o=>{const r=estNearRun(ed,rs,o.p);
+          const D=r&&r.shape==='round'?Math.round(estWidthFt(r,ed)*12):0;
+          mks.push({id:uid(),jobId:job.id,drawId:d.id,kind:'access',num:++dn,nx:+o.p[0].toFixed(5),ny:+o.p[1].toFixed(5),
+            note:'Suggested'+(D>0?` · on ${D}" round duct`:''),doorSize:D>0?D+'" rd':'',doorQty:1,by:S.user.id,group:g.id,createdAt:now()+dn,suggested:true});});}}
+      await pPut('jobs',job);for(const d of nds)await pPut('drawings',d);if(g)await pPut('mkgroups',g);for(const m of mks)await pPut('markers',m);
+      S.jobs.push(job);nds.forEach(d=>S.drawings.push(d));if(g){S.groups.push(g);setGroupsHidden([g.id],false);}mks.forEach(m=>S.markers.push(m));
+      e.jobId=job.id;pPut('estimates',e).catch(()=>{});
+      boot.style.display='none';ctl.close();go('job',{jobId:job.id,drawId:null});
+      toast(`Job ${n} made — ${nds.length} sheet${nds.length!==1?'s':''}${mks.length?`, ${mks.length} suggested door${mks.length!==1?'s':''}`:''}`);
+    }catch(err){console.error(err);boot.style.display='none';foot.disabled=false;foot.textContent='Make job';toast('Job not made — check connection and try again');}};
 }
 /* A multi-page PDF is stored once and shared by its pages — and by any duplicated estimate. Its chunks
    are only removed when the last drawing using them goes (skipping drawings of an estimate being deleted). */
@@ -8165,7 +8223,9 @@ function estMenu(e){
   const exp=mkAction(I.share,'Export drawings (PDF) — bid exhibit');
   const scl=mkAction(I.ruler,'Drawing scales');
   const adj=mkAction(I.edit,'Numbers for this job'+(estHasAdj(e)?' · adjusted':''));
-  body.append(ren,dup,tk,scl,adj,exp,cal,mkDiv(),del);const ctl=sheetShell({title:esc(e.name),bodyNode:body});
+  const mj=estIsInstall(e)?null:mkAction(I.plus,e.jobId&&S.jobs.some(j=>j.id===e.jobId)?'Make job · already job '+esc((S.jobs.find(j=>j.id===e.jobId)||{}).number||''):'Make job — sheets and suggested access doors');
+  body.append(...[ren,dup,tk,scl,adj,exp,mj,cal,mkDiv(),del].filter(Boolean));const ctl=sheetShell({title:esc(e.name),bodyNode:body});
+  if(mj)mj.onclick=()=>{ctl.close();setTimeout(()=>estMakeJob(e),200);};
   dup.onclick=async()=>{ctl.close();if(!await confirmDialog({title:'Duplicate estimate?',message:`A copy of “${e.name}” with all ${estDrawsOf(e.id).length} sheets, their scales and markups. Actual hours stay with this one.`,confirmText:'Duplicate',danger:false}))return;estDuplicate(e);};
   ren.onclick=()=>{ctl.close();estForm(e);};
   exp.onclick=()=>{ctl.close();estExportDrawings(e);};
