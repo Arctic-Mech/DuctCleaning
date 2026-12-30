@@ -4386,8 +4386,8 @@ function estGrF(C,g){return estGrStyle(C,g).f*(C.ceil[(g&&g.ce)||'drop']||1)*(C.
 const estEqWt=o=>(o&&+o.wt>0)?+o.wt:50;
 function estEqF(C,o){const w=estEqWt(o),b=C.wt.find(x=>x.max>0&&w<=x.max)||C.wt[C.wt.length-1]||{f:1};return b.f*(C.mount[(o&&o.mt)||'susp']||1);}
 function estEqList(d){return (Array.isArray(d&&d.tus)?d.tus:[]).map((o,i)=>{const p=estPt(o);return p?{i,p,wt:estEqWt(o),mt:(o&&o.mt)||'susp',nm:(o&&o.nm)||'',trade:o&&o.trade,demo:!!(o&&o.demo)}:null;}).filter(Boolean);}
-function estGrilleUnits(e,filt){filt=filt||estTradeFilt(e);const C=estCnt(estLockS(e));let n=0;estDrawsOf(e.id).forEach(d=>estGrilleList(d).forEach(g=>{if(filt({kind:g.k,trade:g.trade,estId:e.id}))n+=estGrF(C,g)*estRep(d);}));return n;}
-function estTuUnits(e,demo){const C=estCnt(estLockS(e)),t=estIsInstall(e)?'install':'clean';let n=0;estDrawsOf(e.id).forEach(d=>estEqList(d).forEach(o=>{if(o.demo===!!demo&&estMarkTr(o,e.id)===t)n+=estEqF(C,o)*estRep(d);}));return n;}
+function estGrilleUnits(e,filt){filt=filt||estTradeFilt(e);const C=estCnt(estLockS(e));let n=0;estDrawsOf(e.id).forEach(d=>estGrilleList(d).forEach(g=>{if(filt({kind:g.k,trade:g.trade,estId:e.id}))n+=estGrF(C,g)*estLabF(g)*estRep(d);}));return n;}
+function estTuUnits(e,demo){const C=estCnt(estLockS(e)),t=estIsInstall(e)?'install':'clean';let n=0;estDrawsOf(e.id).forEach(d=>estEqList(d).forEach(o=>{if(o.demo===!!demo&&estMarkTr(o,e.id)===t)n+=estEqF(C,o)*estLabF((d.tus||[])[o.i])*estRep(d);}));return n;}
 function estGrilleSizes(d){if(Array.isArray(d.grilleSizes)&&d.grilleSizes.length)return d.grilleSizes;
   if(d.grilleW>0&&d.grilleH>0){const hw=d.grilleW/2,hh=d.grilleH/2;   // the one box this sheet was sized with before
     return [{id:'box',name:'Box',poly:[-hw,-hh,hw,-hh,hw,hh,-hw,hh],w:d.grilleW,h:d.grilleH}];}
@@ -4395,7 +4395,7 @@ function estGrilleSizes(d){if(Array.isArray(d.grilleSizes)&&d.grilleSizes.length
 function estGrilleSize(d,id){const a=estGrilleSizes(d);return (id&&a.find(z=>z.id===id))||a[a.length-1]||null;}
 function estGrilleList(d){const out=[];(Array.isArray(d.grilles)?d.grilles:[]).forEach((g,i)=>{
   if(Array.isArray(g)&&g.length>=2)out.push({i,p:[g[0],g[1]],k:'lps',s:null});
-  else if(g&&Array.isArray(g.p))out.push({i,p:g.p,k:g.k||'lps',s:g.s||null,st:g.st||'',ce:g.ce||'drop',ac:g.ac||'ladder',trade:g.trade});});
+  else if(g&&Array.isArray(g.p))out.push({i,p:g.p,k:g.k||'lps',s:g.s||null,st:g.st||'',ce:g.ce||'drop',ac:g.ac||'ladder',trade:g.trade,labPct:+g.labPct||0});});
   return out;}
 function estGrillePoly(d,g){const z=estGrilleSize(d,g.s);if(!z||!Array.isArray(z.poly)||z.poly.length<6)return null;
   const o=[];for(let i=0;i<z.poly.length;i+=2)o.push(g.p[0]+z.poly[i],g.p[1]+z.poly[i+1]);return o;}
@@ -8385,8 +8385,8 @@ function viewEstMeasure(app){
       if(mem.length>1&&tkOpen.has(g))[m].concat(mem.filter(x=>x.id!==m.id)).forEach(x=>{h+=`<tr class="tk-mr sub${off?' off':''}${(x.id===selId&&(x.id!==m.id||mkSub))?' sel':''}" data-mr="${x.id}"><td></td><td class="tk-subj">${x.id===m.id?'Main line':x.widthMode==='fill'?'Fill':'Branch'}${+x.labPct>0?` <small style="color:#b45309">+${+x.labPct}% field</small>`:''}${+x.shopPct>0?` <small style="color:#b45309">+${+x.shopPct}% shop</small>`:''}${inst?` <small>${x.shape==='round'?'○ round':x.shape==='rect'?'▭ rect':'shape not set'}</small>`:''}</td><td class="num" data-wc="${x.id}">${x.widthMode==='manual'?Math.round(x.manualWidthFt*12*2)/2+'″':''}</td><td class="num">${ft1(estRunLenFt(x,d))}</td><td class="num">${fmtS(estAreaFt(x,d))}</td></tr>`;});
       return h;}).join('');
     const used=[...new Set(rs.map(r=>r.kind||'mps').concat(estGrilleList(d).map(g=>g.k)))];
-    const CC=estCnt(estS()),gsz={};estGrilleList(d).forEach(g=>{const st=estGrStyle(CC,g),key='g|'+g.k+'|'+st.k+'|'+g.ce+'|'+g.ac;gsz[key]=gsz[key]||{key,k:g.k,st:st.k,ce:g.ce,ac:g.ac,nm:st.label,sub:(EST_CEILS.find(x=>x[0]===g.ce)||[,''])[1]+' · '+(EST_ACCS.find(x=>x[0]===g.ac)||[,''])[1],n:0,ids:[]};gsz[key].n++;gsz[key].ids.push(g.i);});
-    const esz={};estEqList(d).forEach(o=>{const key='e|'+o.wt+'|'+o.mt+(o.demo?'|d':'');esz[key]=esz[key]||{key,wt:o.wt,mt:o.mt,demo:o.demo,n:0,ids:[]};esz[key].n++;esz[key].ids.push(o.i);});
+    const CC=estCnt(estS()),gsz={};estGrilleList(d).forEach(g=>{const st=estGrStyle(CC,g),key='g|'+g.k+'|'+st.k+'|'+g.ce+'|'+g.ac+(+g.labPct>0?'|l'+g.labPct:'');gsz[key]=gsz[key]||{key,k:g.k,st:st.k,ce:g.ce,ac:g.ac,lab:+g.labPct||0,nm:st.label,sub:(EST_CEILS.find(x=>x[0]===g.ce)||[,''])[1]+' · '+(EST_ACCS.find(x=>x[0]===g.ac)||[,''])[1],n:0,ids:[]};gsz[key].n++;gsz[key].ids.push(g.i);});
+    const esz={};estEqList(d).forEach(o=>{const lp=+((d.tus||[])[o.i]||{}).labPct||0,key='e|'+o.wt+'|'+o.mt+(o.demo?'|d':'')+(lp>0?'|l'+lp:'');esz[key]=esz[key]||{key,wt:o.wt,mt:o.mt,demo:o.demo,lab:lp,n:0,ids:[]};esz[key].n++;esz[key].ids.push(o.i);});
     const cEd=o=>cntOpen!==o.key?'':`<tr class="tk-ced"><td></td><td colspan="4">${o.key[0]==='g'
       ?`<select class="inp" data-ced="st">${CC.styles.map(x=>`<option value="${esc(x.k)}"${x.k===o.st?' selected':''}>${esc(x.label)}</option>`).join('')}</select><select class="inp" data-ced="ce">${EST_CEILS.map(([k,l])=>`<option value="${k}"${k===o.ce?' selected':''}>${l}</option>`).join('')}</select><select class="inp" data-ced="ac">${EST_ACCS.map(([k,l])=>`<option value="${k}"${k===o.ac?' selected':''}>${l}</option>`).join('')}</select>`
       :`<label class="ced-w">Weight <input class="inp" data-ced="wt" inputmode="numeric" value="${o.wt}"> lb</label><select class="inp" data-ced="mt">${EST_MOUNTS.map(([k,l])=>`<option value="${k}"${k===o.mt?' selected':''}>${l}</option>`).join('')}</select>`}<small>Changes all ${o.n} · click one on the plan to change just that one</small></td></tr>`;
@@ -8398,15 +8398,16 @@ function viewEstMeasure(app){
       <div class="tk-tblw"><table class="tk-tbl"><thead><tr><th></th><th>Subject</th><th class="num">Size</th><th class="num">LF</th><th class="num">SF</th></tr></thead>
       <tbody>${rows||`<tr><td></td><td colspan="4" class="tk-empty">${d.cal?'Nothing measured on this sheet yet. Pick <b>Run</b> or <b>Fill</b> above.':'Set the scale to start measuring.'}</td></tr>`}</tbody></table>
       ${Object.keys(gsz).length||nt||nd?`<table class="tk-tbl tk-cnt"><thead><tr><th></th><th>Counts</th><th class="num" colspan="3">Qty</th></tr></thead><tbody>
-        ${Object.values(gsz).map(o=>`<tr class="tk-cg${hideK.has(o.k)?' off':''}${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set style, ceiling and access"><td><span class="tk-ck">✓</span></td><td class="tk-subj">${esc(o.nm)} <small>${DUCT_KINDS[o.k].short} · ${o.sub}</small></td><td class="num" colspan="3">${o.n}</td></tr>${cEd(o)}`).join('')}
-        ${Object.values(esz).map(o=>`<tr class="tk-cg${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set weight and mounting"><td><i class="tk-dot sq" style="background:#0369a1"></i></td><td class="tk-subj">${o.demo?'<b style="color:#dc2626">Demo</b> equipment':'Equipment'} <small>${o.wt} lb · ${(EST_MOUNTS.find(x=>x[0]===o.mt)||[,''])[1]}</small></td><td class="num" colspan="3">${o.n}</td></tr>${cEd(o)}`).join('')}
+        ${Object.values(gsz).map(o=>`<tr class="tk-cg${hideK.has(o.k)?' off':''}${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set style, ceiling and access"><td><span class="tk-ck">✓</span></td><td class="tk-subj">${esc(o.nm)} <small>${DUCT_KINDS[o.k].short} · ${o.sub}${o.lab>0?` · <span style="color:#b45309">+${o.lab}% labor</span>`:''}</small></td><td class="num" colspan="3">${o.n}</td></tr>${cEd(o)}`).join('')}
+        ${Object.values(esz).map(o=>`<tr class="tk-cg${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set weight and mounting"><td><i class="tk-dot sq" style="background:#0369a1"></i></td><td class="tk-subj">${o.demo?'<b style="color:#dc2626">Demo</b> equipment':'Equipment'} <small>${o.wt} lb · ${(EST_MOUNTS.find(x=>x[0]===o.mt)||[,''])[1]}${o.lab>0?` · <span style="color:#b45309">+${o.lab}% labor</span>`:''}</small></td><td class="num" colspan="3">${o.n}</td></tr>${cEd(o)}`).join('')}
         ${nd?`<tr><td><i class="tk-dot sq" style="background:var(--muted)"></i></td><td class="tk-subj">Access doors <small>every ${ft1(per)} ft</small></td><td class="num" colspan="3">${nd}</td></tr>`:''}</tbody></table>`:''}</div>
       <div class="tk-foot">${Object.values(tot).map(o=>`<div class="tk-fr"><i class="tk-dot" style="background:${DUCT_KINDS[o.k].color}"></i><span>${o.demo?'Demo ':''}${DUCT_KINDS[o.k].label}</span><b>${ft1(o.L)} lf</b><b>${fmtS(o.A)} sf</b></div>`).join('')}
         <div class="tk-fr tk-ft"><span>Sheet total${hideK.size?' (shown types)':''}</span><b>${ft1(TL)} lf</b><b>${fmtS(TA)} sf</b></div></div>`;
     mk.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fk;if(hideK.has(k))hideK.delete(k);else hideK.add(k);if(hideK.size>=used.length)hideK.clear();refresh();});
     mk.querySelectorAll('[data-tw]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const g=b.dataset.tw;if(tkOpen.has(g))tkOpen.delete(g);else tkOpen.add(g);renderPro();});
     {const tw=mk.querySelector('.tk-tblw');if(tw&&keepMk)tw.scrollTop=keepMk;}
-    mk.querySelectorAll('[data-cg]').forEach(tr=>tr.onclick=()=>{cntOpen=cntOpen===tr.dataset.cg?null:tr.dataset.cg;cntPick=null;renderPro();});
+    mk.querySelectorAll('[data-cg]').forEach(tr=>{tr.onclick=()=>{cntOpen=cntOpen===tr.dataset.cg?null:tr.dataset.cg;cntPick=null;renderPro();};
+      tr.ondblclick=ev=>{ev.preventDefault();const o=gsz[tr.dataset.cg]||esz[tr.dataset.cg];if(o)markerSheet({t:tr.dataset.cg[0]==='g'?'g':'e',ids:o.ids.slice()});};});
     mk.querySelectorAll('[data-ced]').forEach(el=>{el.onclick=ev=>ev.stopPropagation();el.onchange=()=>{const o=gsz[cntOpen]||esz[cntOpen];if(!o)return;const before=grSnap(),k=el.dataset.ced;
       o.ids.forEach(i=>{const t=cntOpen[0]==='g'?d.grilles[i]:d.tus[i];if(!t||Array.isArray(t))return;if(k==='wt'){const x=parseFloat(el.value);t.wt=x>0?x:50;}else t[k]=el.value;});
       if(cntOpen[0]==='g'){const nk=['g',o.k,k==='st'?el.value:o.st,k==='ce'?el.value:o.ce,k==='ac'?el.value:o.ac].join('|');cntOpen=nk;}
@@ -8699,9 +8700,10 @@ function viewEstMeasure(app){
     body.querySelector('#drMove').onclick=()=>{ctl.close();doorMove=hit;toast('Click where this door goes');};
     body.querySelector('#drDel').onclick=()=>{ctl.close();drChange(()=>doorDrop(hit));toast('Door removed · Ctrl+Z brings it back');};}
   // one check mark or equipment box: its own style / ceiling / access, or weight / mounting
-  function markerSheet(h){const isG=h.t==='g',arr=isG?d.grilles:d.tus,t0=arr&&arr[h.i];if(!t0)return;
-    if(Array.isArray(t0))arr[h.i]={p:[t0[0],t0[1]],k:'lps'};
-    const t=arr[h.i],C=estCnt(estS()),body=document.createElement('div');cntPick=h;renderInk();
+  function markerSheet(h){const isG=h.t==='g',arr=isG?d.grilles:d.tus,ids=(h.ids&&h.ids.length?h.ids:[h.i]).filter(i=>arr&&arr[i]);if(!ids.length)return;
+    ids.forEach(i=>{const t0=arr[i];if(Array.isArray(t0))arr[i]=isG?{p:[t0[0],t0[1]],k:'lps'}:{p:[t0[0],t0[1]]};});
+    const t=arr[ids[0]],C=estCnt(estS()),body=document.createElement('div'),many=ids.length>1;cntPick=many?null:{t:h.t,i:ids[0]};renderInk();
+    const lv=[...new Set(ids.map(i=>+arr[i].labPct||0))];
     body.innerHTML=isG?`<div class="field"><label>Grille style</label><select class="inp" id="mkSt">${C.styles.map(x=>`<option value="${esc(x.k)}"${x.k===(t.st||C.styles[0].k)?' selected':''}>${esc(x.label)} · ×${x.f.toFixed(2)}</option>`).join('')}</select></div>
       <div class="field"><label>Duct type</label><select class="inp" id="mkK">${GRILLE_KINDS.map(([k,l])=>`<option value="${k}"${k===(t.k||'lps')?' selected':''}>${l}</option>`).join('')}</select></div>
       <div class="field"><label>Ceiling</label><select class="inp" id="mkCe">${EST_CEILS.map(([k,l])=>`<option value="${k}"${k===(t.ce||'drop')?' selected':''}>${l} · ×${C.ceil[k].toFixed(2)}</option>`).join('')}</select></div>
@@ -8710,15 +8712,21 @@ function viewEstMeasure(app){
       <div class="field"><label>Weight (lb)</label><input class="inp" id="mkWt" inputmode="numeric" value="${estEqWt(t)}"></div>
       <div class="field"><label>Mounting</label><select class="inp" id="mkMt">${EST_MOUNTS.map(([k,l])=>`<option value="${k}"${k===(t.mt||'susp')?' selected':''}>${l} · ×${C.mount[k].toFixed(2)}</option>`).join('')}</select></div>
       <p class="cl-note" style="font-size:12.5px">Heavier equipment takes longer to hang — the weight bands are in Standards → Cleaning → Grille &amp; equipment time.</p>`;
+    body.innerHTML=(many?`<p class="cl-note" style="margin:0 0 10px"><b>${ids.length} ${isG?'grilles':'units'}</b> · anything you change applies to all of them.</p>`:'')+body.innerHTML
+      +`<div class="field"><label>Extra labor %</label><input class="inp" id="mkLab" inputmode="decimal" value="${lv.length===1&&lv[0]>0?lv[0]:''}" placeholder="${lv.length>1?'mixed':'0'}"><small class="cl-note" style="display:block;margin-top:4px">${isG?'Hours for '+(many?'these grilles':'this grille'):'Hours for '+(many?'these units':'this unit')} go up by this much, on top of the standards above.</small></div>`;
     const foot=document.createElement('div');foot.style.cssText='display:flex;gap:8px';foot.innerHTML=`<button class="btn danger" id="mkDel" style="flex:none">${I.trash} Delete</button><button class="btn primary block" id="mkOk">Done</button>`;
-    const ctl=sheetShell({title:isG?'Grille':'Equipment',bodyNode:body,footNode:foot});
-    const save=()=>{const before=grSnap(),c=arr[h.i];if(!c)return;
-      if(isG){c.st=body.querySelector('#mkSt').value;c.k=body.querySelector('#mkK').value;c.ce=body.querySelector('#mkCe').value;c.ac=body.querySelector('#mkAc').value;delete c.s;}
-      else{const w=parseFloat(body.querySelector('#mkWt').value);c.wt=w>0?w:50;c.mt=body.querySelector('#mkMt').value;const nm=body.querySelector('#mkNm').value.trim();if(nm)c.nm=nm;else delete c.nm;}
+    const ctl=sheetShell({title:(isG?'Grille':'Equipment')+(many?' · '+ids.length:''),bodyNode:body,footNode:foot});
+    const save=ev=>{const before=grSnap(),f=ev&&ev.target&&ev.target.id;   // only the field you changed goes onto all of them
+      ids.forEach(i=>{const c=arr[i];if(!c)return;
+        if(f==='mkSt')c.st=body.querySelector('#mkSt').value;if(f==='mkK')c.k=body.querySelector('#mkK').value;if(f==='mkCe')c.ce=body.querySelector('#mkCe').value;if(f==='mkAc')c.ac=body.querySelector('#mkAc').value;
+        if(f==='mkWt'){const w=parseFloat(body.querySelector('#mkWt').value);c.wt=w>0?w:50;}if(f==='mkMt')c.mt=body.querySelector('#mkMt').value;
+        if(f==='mkNm'){const nm=body.querySelector('#mkNm').value.trim();if(nm)c.nm=nm;else delete c.nm;}
+        if(f==='mkLab'){const v=parseFloat(body.querySelector('#mkLab').value);if(v>0)c.labPct=v;else delete c.labPct;}
+        if(isG)delete c.s;});
       if(JSON.stringify(before)!==JSON.stringify(grSnap())){grHist(before);saveGrilleSoon();}refresh();};
     body.querySelectorAll('select,input').forEach(el=>el.onchange=save);
-    foot.querySelector('#mkOk').onclick=()=>{save();ctl.close();cntPick=null;refresh();};
-    foot.querySelector('#mkDel').onclick=()=>{const before=grSnap();arr.splice(h.i,1);grHist(before);saveGrilleSoon();ctl.close();cntPick=null;refresh();toast((isG?'Grille':'Equipment')+' removed · Ctrl+Z to undo');};
+    foot.querySelector('#mkOk').onclick=()=>{const a=document.activeElement;if(a&&body.contains(a)&&a.id)save({target:a});ctl.close();cntPick=null;refresh();};
+    foot.querySelector('#mkDel').onclick=()=>{const before=grSnap();ids.slice().sort((a,b)=>b-a).forEach(i=>arr.splice(i,1));grHist(before);saveGrilleSoon();ctl.close();cntPick=null;refresh();toast((many?ids.length+' ':'')+(isG?'Grille':'Equipment')+(many?'s':'')+' removed · Ctrl+Z to undo');};
     ctl.scrim.addEventListener('click',ev=>{if(ev.target===ctl.scrim){cntPick=null;setTimeout(()=>{if(viewer.isConnected)renderInk();},0);}});}
   function grilleFinish(){clearTimeout(grilleSaveT);pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));
     const ng=estGrilleList(d).length,nt=estTuList(d).length;mode='view';grilleTmp=[];refresh();
@@ -9658,9 +9666,13 @@ function viewEstMeasure(app){
     else if(panStart&&ptrs.size===1){tx=panStart.tx+(ev.clientX-panStart.x);ty=panStart.ty+(ev.clientY-panStart.y);
       moved=Math.max(moved,Math.hypot(ev.clientX-downXY.x,ev.clientY-downXY.y));apply();}});
   function up(ev){if(mode==='filledit'){editStrokeEnd();return;}if(!ptrs.has(ev.pointerId))return;const was1=ptrs.size===1;ptrs.delete(ev.pointerId);
-    if(ptrs.size<2)pinch=null;if(ptrs.size===0){if(was1&&moved<6){if(mode==='grille')grilleTap(ev.clientX,ev.clientY);else if(mode==='doors')doorTap(ev.clientX,ev.clientY,ev.shiftKey);else if(mode==='fill'){if(fillStep==='trace')fillAddPoint(ev.clientX,ev.clientY);else doFill(ev.clientX,ev.clientY);}else if(mode!=='view')addPoint(ev.clientX,ev.clientY,ev.shiftKey,ev.ctrlKey||ev.metaKey);else{const mh=markerAt(ev.clientX,ev.clientY);if(mh&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){markerSheet(mh);panStart=null;return;}const id=runAt(ev.clientX,ev.clientY);if(id)pickRun(id,ev.shiftKey||ev.ctrlKey||ev.metaKey);else if(selId&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){selNone();refresh();}}}panStart=null;}}
+    if(ptrs.size<2)pinch=null;if(ptrs.size===0){if(was1&&moved<6){if(mode==='grille')grilleTap(ev.clientX,ev.clientY);else if(mode==='doors')doorTap(ev.clientX,ev.clientY,ev.shiftKey);else if(mode==='fill'){if(fillStep==='trace')fillAddPoint(ev.clientX,ev.clientY);else doFill(ev.clientX,ev.clientY);}else if(mode!=='view')addPoint(ev.clientX,ev.clientY,ev.shiftKey,ev.ctrlKey||ev.metaKey);else{const mod=ev.shiftKey||ev.ctrlKey||ev.metaKey,tn=performance.now(),dbl=!mod&&lastTap&&tn-lastTap.t<450&&Math.hypot(ev.clientX-lastTap.x,ev.clientY-lastTap.y)<10;lastTap=dbl?null:{t:tn,x:ev.clientX,y:ev.clientY};
+        const mh=markerAt(ev.clientX,ev.clientY);
+        if(dbl&&PRO()){panStart=null;if(mh){markerSheet(mh);return;}const rid=runAt(ev.clientX,ev.clientY);if(rid){runSheet(rid);return;}}   // double-click: the editor, for runs and counts alike
+        if(mh&&!mod){if(!PRO()){markerSheet(mh);panStart=null;return;}cntPick=mh;if(selId){selNone();refresh();}else renderInk();panStart=null;return;}   // one click picks it
+        const id=runAt(ev.clientX,ev.clientY);if(id)pickRun(id,mod);else if(selId&&!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){selNone();refresh();}}}panStart=null;}}
   viewer.addEventListener('pointerup',up);viewer.addEventListener('pointercancel',up);
-  viewer.addEventListener('dblclick',ev=>{if(mode!=='view'||!PRO())return;const id=runAt(ev.clientX,ev.clientY);if(id){ev.preventDefault();runSheet(id);}});
+  let lastTap=null;   // double-click is read from two taps: the first one redraws the plan, so the browser's own dblclick doesn't arrive
   viewer.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse')tkLive(ev);});
   viewer.addEventListener('pointerleave',()=>tkLive(null));
   viewer.addEventListener('pointerleave',()=>{if(!editPainting)brushHide();});
