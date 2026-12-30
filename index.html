@@ -638,6 +638,9 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .dp-try{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}
 .dp-try.on{border-style:solid;border-color:#f59e0b;background:#fffbeb}.dp-try label{display:flex;align-items:center;gap:6px;font-weight:600}.dp-try input{width:64px;min-height:0;padding:4px 6px;text-align:right}
 .dp-tryk{color:#92400e;font-weight:600}.dp-tryk.faint{color:var(--muted);font-weight:400}.dp-tryb{display:flex;align-items:center;gap:10px;margin-left:auto}.dp-tryb .btn{min-height:0;padding:5px 12px}
+.pp-blk{border-top:1px solid var(--line);padding:8px 0 4px}.pp-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.pp-h .btn{min-height:0;padding:3px 12px;font-size:12.5px}
+.pp-ol{margin:4px 0 4px;padding-left:20px;font-size:13px;line-height:1.45}.pp-exc{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:6px 0 4px;font-size:12.5px}
+.pp-exc span{border:1px solid #c9a27f;margin:-1px 0 0 -1px;background:#fde3cc;color:#3b2a1a;padding:2px 6px;display:flex;gap:8px}.pp-exc i{font-style:normal;width:10px;text-align:center}
 .dp-filt{margin:-2px 0 10px}.dp-hidn{font-size:12px;color:var(--muted);margin:-4px 0 10px}
 .dp-hrk{font-size:12.5px;margin:-4px 0 10px;color:var(--muted)}.dp-hrk b{color:#92400e}.dp-hrk .linkbtn{margin-left:8px;font-size:12.5px}
 .dp-dcrew{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:2px 0 8px}.dp-dcrew label{display:flex;align-items:center;gap:6px;font-weight:600}.dp-dcrew input{width:46px;min-height:0;padding:4px 6px;text-align:center}
@@ -7232,7 +7235,7 @@ function viewEstimate0(app,e){setTimeout(()=>app.querySelectorAll('[data-due-ed]
           ${e.lfOnly?'':`<div class="s"><b>${Math.round(totA).toLocaleString()}</b><span>${inst?'New sq ft':'Sq ft'}</span></div>`}
           ${inst&&demL>0?`<div class="s"><b>${ft1(demL)}</b><span>Demo lin ft</span></div>`:''}
           ${totG?`<div class="s"><b>${totG}</b><span>Grilles</span></div>`:''}</div></div>
-      <div class="est-cols est-3"><aside class="est-side">${P0.side}${estAltHtml(e)}</aside><div class="est-main">${P0.main}
+      <div class="est-cols est-3"><aside class="est-side">${P0.side}${estAltHtml(e)}</aside><div class="est-main">${P0.main}${estPropHtml(e)}
       <div class="card" style="padding:12px 16px;margin-top:12px">
         <div class="eyebrow" style="margin-bottom:6px">Measuring</div>
         <label class="cl-row" style="display:flex;align-items:center;gap:10px;padding:7px 0"><input type="checkbox" id="estLfOnly"${e.lfOnly?' checked':''} style="width:20px;height:20px"><span>Linear feet only — single-line drawings (no square feet)</span></label>
@@ -7275,6 +7278,7 @@ function viewEstimate0(app,e){setTimeout(()=>app.querySelectorAll('[data-due-ed]
     ['kH','dhpl','kM','seam','kS'].forEach(k=>{if(C[k]>0)w[k]=+C[k].toFixed(5);});w.v=EST_WT_V;v.inst.mat.wt=w;S.estsetArr=[v];estWtMemo=null;
     await pPut('estsettings',v).catch(()=>toast('Not saved — check connection'));toast('Saved to the Standards');render();};}
   {const t=app.querySelector('#actTune');if(t)t.onchange=async()=>{e.tuneUse=t.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));const auto=estSettings().autoTune;if(auto)await estAutoRetune().catch(()=>{});toast(t.checked?(auto?'Used for fine-tuning — estimates updated':'This job will fine-tune the multipliers (Standards → Fine-tune)'):'No longer used for fine-tuning');render();};}
+  estPropWire(app);
   {const lo=app.querySelector('#estLfOnly');if(lo)lo.onchange=async()=>{e.lfOnly=lo.checked;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));toast(lo.checked?'Linear feet only — new runs are plain lines, no square feet':'Square feet back on');render();};}
   estAutoRetuneSoon();   // runs edited or jobs checked on another device
   estAskBind(app);
@@ -7379,6 +7383,44 @@ function estAltCalc(e,aid){if(!estHasAlt(e))return null;const isA=x=>!!(x&&x.alt
   let nR=0,nG=0,nU=0;estDrawsOf(e.id).forEach(d=>{const T=estTradeFilt(e);nR+=new Set(estRunsOf(d.id).filter(r=>isA(r)&&T(r)).map(estGroupOf)).size;nG+=estGrilleList(d).filter(g=>isA(g)&&T({kind:g.k,trade:g.trade,estId:e.id,alt:g.alt})).length;nU+=estEqList(d).filter(o=>isA(o)&&estMarkTr(o,e.id)===T.t).length;});
   if(inst){const R=estInstall(e),m=estMaterials(e);return {inst,t,nR,nG,nU,field:R.instAll,demo:R.demoAll,total:R.total,fab:R.fab,mat:m&&m.total>0?m.total:0,lb:R.wt?R.wt.lbC:0};}
   const R=estCleanBuild(e);return {inst,t,nR,nG,nU,total:R.total};});}
+/* ---------- proposal text: the scope, notes and exclusions blocks, ready to paste into a proposal ---------- */
+const EST_PROP_DEF={
+  inc:['Clean Ductwork Highlighted on Attached Drawing','Install Duct Access Using Sheet Metal Patch Pieces','Clean Diffusers','Provide Full Interactive Cleaning Report'],
+  notes:['Work Figured to be During Regular Working Hours','Replacement of Existing Grilles/Diffusers That Cannot be Restored Through Standard Cleaning is Excluded','Ductwork Needing Cleaned is Assumed to be Accessable to our Cleaning Equipment','Any damage, deterioration, delamination, friable material, mold or fungus growth, or moisture will require additional attention, not figured in proposal'],
+  exc:['Duct Wrap','Air Balance','Antimicrobial Products','Particle Testing','Insulation Repair','Duct Sealing','Abatement','Premium Time','Warranty','Duct Shafts','Premium Time','Temp. Dust Partitions','Lift Rental','Pressure Testing','Containment','Access to Ductwork','Off Hours Work/Overtime']};
+function estProp(){const co=(S.estsetArr&&S.estsetArr[0])||{},P=co.prop||{};const L=k=>Array.isArray(P[k])?P[k]:EST_PROP_DEF[k];return {inc:L('inc'),notes:L('notes'),exc:L('exc')};}
+/* Excel and Word both read an HTML table off the clipboard, so the cells, underline, fill and borders come through as in the proposal sheet */
+function estPropClip(part){const P=estProp(),ff="font-family:Arial,sans-serif;font-size:10pt;",u=`${ff}text-decoration:underline;`,td=(t,st)=>`<td style="${st}">${esc(t)}</td>`;
+  const blk=(head,L)=>[`<tr>${td(head,u+'font-weight:bold;')}</tr>`].concat(L.map((x,i)=>`<tr>${td((i+1)+'. '+x,u)}</tr>`));
+  const blkT=(head,L)=>[head].concat(L.map((x,i)=>(i+1)+'. '+x));
+  let rows=[],txt=[];
+  if(part==='inc'||part==='both'){rows=rows.concat(blk('Proposed Price To Include:',P.inc));txt=txt.concat(blkT('Proposed Price To Include:',P.inc));}
+  if(part==='both'){for(let i=0;i<5;i++){rows.push(`<tr>${td('',ff)}</tr>`);txt.push('');}}
+  if(part==='notes'||part==='both'){rows=rows.concat(blk('Notes:',P.notes));txt=txt.concat(blkT('Notes:',P.notes));}
+  if(part==='exc'){const b='border:0.5pt solid #000;background:#FCD5B4;'+ff;rows=P.exc.concat(['']).map(x=>`<tr><td style="${b}text-align:center;width:22px">${x?'x':''}</td><td style="${b}width:190px">${esc(x)}</td></tr>`);txt=P.exc.map(x=>'x\t'+x);}
+  return {html:`<html><body><table style="border-collapse:collapse">${rows.join('')}</table></body></html>`,text:txt.join('\r\n')};}
+async function estPropCopy(part){const c=estPropClip(part);
+  try{if(window.ClipboardItem&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([c.html],{type:'text/html'}),'text/plain':new Blob([c.text],{type:'text/plain'})})]);}
+    else await navigator.clipboard.writeText(c.text);toast('Copied — paste it into the proposal');}catch(x){toast('Copy isn’t available here');}}
+function estPropHtml(e){if(estIsInstall(e))return '';const P=estProp(),ol=L=>`<ol class="pp-ol">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`;
+  return `<div class="card pp-card" style="padding:12px 16px;margin-top:12px"><div class="eyebrow" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span>Proposal text</span><button type="button" class="linkbtn" id="ppEdit" style="text-transform:none;letter-spacing:0">Edit</button></div>
+    <p class="cl-note" style="margin:0 0 8px;font-size:12.5px">Copy and paste into the proposal — it keeps the proposal sheet's format (underlines, the shaded exclusion boxes).</p>
+    <div class="pp-blk"><div class="pp-h"><b>Proposed Price To Include</b><button type="button" class="btn sm" data-ppc="inc">Copy</button></div>${ol(P.inc)}</div>
+    <div class="pp-blk"><div class="pp-h"><b>Notes</b><button type="button" class="btn sm" data-ppc="notes">Copy</button></div>${ol(P.notes)}</div>
+    <div class="pp-blk"><div class="pp-h"><b>Exclusions</b><button type="button" class="btn sm" data-ppc="exc">Copy</button></div><div class="pp-exc">${P.exc.map(x=>`<span><i>x</i>${esc(x)}</span>`).join('')}</div></div>
+    <button type="button" class="btn block" data-ppc="both" style="margin-top:8px">Copy include + notes together</button></div>`;}
+function estPropWire(root){root.querySelectorAll('[data-ppc]').forEach(b=>b.onclick=()=>estPropCopy(b.dataset.ppc));const ed=root.querySelector('#ppEdit');if(ed)ed.onclick=()=>estPropEdit();}
+function estPropEdit(){const P=estProp(),bd=document.createElement('div');
+  const ta=(k,lab)=>`<label class="cl-subhead" style="display:block;margin:10px 0 4px">${lab}</label><textarea class="inp" data-pk="${k}" rows="${Math.min(14,P[k].length+1)}" style="width:100%;font:inherit;font-size:14px;line-height:1.45">${esc(P[k].join('\n'))}</textarea>`;
+  bd.innerHTML=`<p class="cl-note" style="margin:0">One item per line — numbers are added when it's copied. These are the company's wording, used on every cleaning estimate.</p>${ta('inc','Proposed Price To Include')}${ta('notes','Notes')}${ta('exc','Exclusions')}
+    <button type="button" class="linkbtn" id="ppDef" style="margin-top:8px">Back to the original wording</button>`;
+  const ft=document.createElement('div');ft.style.cssText='display:flex;gap:8px;width:100%';ft.innerHTML=`<button type="button" class="btn block" id="pX" style="flex:1">Cancel</button><button type="button" class="btn primary block" id="pS" style="flex:1">Save</button>`;
+  const ctl=sheetShell({title:'Proposal text',bodyNode:bd,footNode:ft});
+  const save=async prop=>{const co=(S.estsetArr&&S.estsetArr[0])||{id:'default'},cd=JSON.parse(JSON.stringify(co));cd.id=co.id||'default';if(prop)cd.prop=prop;else delete cd.prop;S.estsetArr=[cd];ctl.close();
+    await pPut('estsettings',cd).catch(()=>toast('Not saved — check connection'));toast('Proposal text saved');render();};
+  ft.querySelector('#pX').onclick=()=>ctl.close();
+  bd.querySelector('#ppDef').onclick=()=>save(null);
+  ft.querySelector('#pS').onclick=()=>{const o={};bd.querySelectorAll('[data-pk]').forEach(t=>{o[t.dataset.pk]=t.value.split('\n').map(x=>x.replace(/^\s*(\d+[.)]|x\t|x\s{2,})\s*/i,'').trim()).filter(Boolean);});save(o);};}
 function estAltHtml(e){if(!estHasAlt(e))return '';return estAltUsed(e).map(a=>estAltCard(e,a)).join('');}
 function estAltCard(e,al){let A=null;try{A=estAltCalc(e,al.id);}catch(x){console.warn(x);}if(!A)return '';const f0=x=>Math.round(x).toLocaleString();
   const what=[A.nR?A.nR+' run'+(A.nR>1?'s':''):'',A.nG?A.nG+' grille'+(A.nG>1?'s':''):'',A.nU?A.nU+' unit'+(A.nU>1?'s':''):''].filter(Boolean).join(' · ')||'nothing in this trade';
