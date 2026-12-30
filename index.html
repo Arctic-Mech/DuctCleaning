@@ -635,6 +635,9 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .dp-note{font-size:11.5px;margin:0}
 .tk-added{position:absolute;top:46px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#0f172a;color:#fff;font-size:13px;padding:7px 10px 7px 14px;border-radius:10px;z-index:7;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .tk-added .linkbtn{color:#93c5fd;font-weight:600;font-size:13px}.tk-added-x{background:none;border:0;color:#94a3b8;cursor:pointer;font-size:13px;padding:2px 4px;min-height:0}
+.dp-try{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}
+.dp-try.on{border-style:solid;border-color:#f59e0b;background:#fffbeb}.dp-try label{display:flex;align-items:center;gap:6px;font-weight:600}.dp-try input{width:64px;min-height:0;padding:4px 6px;text-align:right}
+.dp-tryk{color:#92400e;font-weight:600}.dp-tryk.faint{color:var(--muted);font-weight:400}.dp-tryb{display:flex;align-items:center;gap:10px;margin-left:auto}.dp-tryb .btn{min-height:0;padding:5px 12px}
 .dp-dcrew{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:2px 0 8px}.dp-dcrew label{display:flex;align-items:center;gap:6px;font-weight:600}.dp-dcrew input{width:46px;min-height:0;padding:4px 6px;text-align:center}
 .dp-own{font-size:11.5px;color:#b45309;font-weight:600}.dp-own.faint{color:var(--muted);font-weight:400}
 .dp-left{font-size:12.5px;margin:-2px 0 8px;color:var(--muted)}.dp-left b{color:var(--ink)}
@@ -4122,7 +4125,7 @@ function estDaySub(sp,d,f0,f1){const W=d.w||1,H=d.h||1,L=[0];for(let i=2;i<sp.le
   const T=L[L.length-1];if(!(T>0))return sp.slice(0,4);const at=t=>{t=Math.max(0,Math.min(T,t));let j=1;while(j<L.length-1&&L[j]<t)j++;const s0=L[j-1],s1=L[j],u=s1>s0?(t-s0)/(s1-s0):0;
     return [sp[2*j-2]+(sp[2*j]-sp[2*j-2])*u,sp[2*j-1]+(sp[2*j+1]-sp[2*j-1])*u];};
   const a=f0*T,b=f1*T,o=at(a);for(let j=1;j<L.length-1;j++)if(L[j]>a&&L[j]<b)o.push(sp[2*j],sp[2*j+1]);return o.concat(at(b));}
-function estDayPlan(e,crew,dayHr){const inst=estIsInstall(e),P=inst?estInstall(e):estCleanBuild(e),cf=P.cf||1,s=estLockS(e),C=estCnt(s),F=estKindFilt(e),T=estTradeFilt(e);
+function estDayPlan(e,crew,dayHr,k){k=k>0?k:1;const inst=estIsInstall(e),P=inst?estInstall(e):estCleanBuild(e),cf=P.cf||1,s=estLockS(e),C=estCnt(s),F=estKindFilt(e),T=estTradeFilt(e);
   crew=crew>0?crew:P.crew;dayHr=dayHr>0?dayHr:P.dayHr;const cap=crew*dayHr,items=[],buckets={},off=[];
   const bk=(k,target)=>buckets[k]||(buckets[k]={target:target||0,items:[]});
   const row=key=>P.eqRows.find(r=>r.key===key),rowH=key=>{const r=row(key);return r?r.qty*r.hr*cf:0;};
@@ -4151,6 +4154,7 @@ function estDayPlan(e,crew,dayHr){const inst=estIsInstall(e),P=inst?estInstall(e
   if(P.zoneHrs>0)off.push({k:'off',ph:'other',label:P.zones+' zone'+(P.zones!==1?'s':''),note:'controls and balancing',h:P.zoneHrs*cf});
   (P.allowRows||[]).forEach(a=>{if(a.hr>0)off.push({k:'off',ph:'other',label:a.name||'Allowance',note:'allowance',h:a.hr});});
   {const got=items.reduce((t,i)=>t+(i.h||0),0)+off.reduce((t,o)=>t+o.h,0),gap=(P.total||0)-got;if(Math.abs(gap)>0.05)off.push({k:'off',ph:'other',label:'Other estimate hours',note:'in the total, not tied to a piece',h:gap});}
+  if(k!==1){items.forEach(i=>{if(i.h)i.h*=k;});off.forEach(o=>{o.h*=k;});}   // a what-if total: every hour in the same proportion
   // the order a crew works: phase by phase; within a phase sheet by sheet (each copy of a typical sheet in turn), nearest piece next
   const PH=EST_DAY_PH[inst?'install':'clean'],order=[];
   PH.forEach(([ph])=>{const byS={};items.filter(i=>i.ph===ph&&i.h>0).forEach(i=>{const k=i.di+'|'+i.rep;(byS[k]=byS[k]||[]).push(i);});
@@ -4188,7 +4192,23 @@ function estDayPlan(e,crew,dayHr){const inst=estIsInstall(e),P=inst?estInstall(e
     while(f<1-1e-9){if(!cur||used>=dcap-1e-9)nd(dm);const room=dcap-used,left=H0*(1-f),take=Math.min(room,left),f1=take>=left-1e-9?1:f+take/H0;
       cur.segs.push({it,f0:f,f1,h:take});cur.h+=take;used+=take;f=f1;}});
   const total=order.reduce((t,i)=>t+(i.h||0),0);
-  return {inst,crew,dayHr,cap,total,est:P.total||0,days,order,phases:PH,nDays:cap>0?total/cap:0,dayCrew:DC};}
+  return {inst,crew,dayHr,cap,total,est:P.total||0,k,days,order,phases:PH,nDays:cap>0?total/cap:0,dayCrew:DC};}
+/* This job's standards with every hour rate scaled by k (the rates, not quantities or sizes): per lf / sf / branch, per grille, per unit,
+   per zone, each equipment standard's hours, demo hours per lb and the weight model's hours multiplier */
+const EST_HR_KEYS=new Set(['hrPerLf','hrPerSf','hrPerBranch','hrPerGrille','hrPerTu','zoneHr','dhpl','kH']);
+function estStdScaled(doc,k){const c=JSON.parse(JSON.stringify(doc||{}));
+  const walk=(o,inEq)=>{if(Array.isArray(o)){o.forEach(x=>walk(x,inEq));return;}if(!o||typeof o!=='object')return;
+    Object.keys(o).forEach(key=>{const v=o[key];if(typeof v==='number'&&v>0&&(EST_HR_KEYS.has(key)||(inEq&&key==='hr')))o[key]=+(v*k).toPrecision(6);else if(v&&typeof v==='object'&&key!=='tuned')walk(v,inEq||/^(cnt|equip|eq|eqs|items)$/.test(key));});};
+  walk(c,false);return c;}
+// the job's standards scaled so its estimate comes to target hours; returns {doc,k,total} (null if it can't move)
+function estFitTotal(e,target){const raw=estRawOf(e)||e,keepOwn=raw.own,keepLock=raw.lock,base=keepOwn||Object.assign(JSON.parse(JSON.stringify(estLockS(e))),estLocked(raw)&&raw.lock.inst?JSON.parse(JSON.stringify({inst:raw.lock.inst})):{});
+  EST_CATS.forEach(([c])=>{try{estSetCat(base,c,JSON.parse(JSON.stringify(estCat(base,c))));}catch(x){}});delete base.tuned;base.autoTune=false;base.tunedSig='';   // the rates as they price today, written out: what gets scaled and saved
+  const tot=doc=>{raw.own=Object.assign({},doc,{id:'job'});raw.lock=Object.assign(estLockSnap(raw.own),{own:true});estTick.clear();try{return estJobTotal(raw);}catch(x){return NaN;}};
+  let out=null;try{const t0=tot(base);if(!(t0>0)||!(target>0))return null;let k=target/t0,t=t0,doc=base;
+    for(let it=0;it<6;it++){doc=estStdScaled(base,k);t=tot(doc);if(!(t>0))break;if(Math.abs(t-target)<0.01)break;k*=target/t;}
+    out={doc,k,total:t,t0,base};}
+  finally{raw.own=keepOwn;raw.lock=keepLock;estTick.clear();}
+  return out&&Math.abs(out.total-target)<Math.max(0.05,target*0.002)?out:null;}
 function estJobTotal(e){return estIsInstall(e)?estInstall(e).total:estCleanBuild(e).total;}
 /* How close the estimate is likely to be: each checked job priced by a fit to the OTHER checked jobs
    (never itself), averaged. Shown once three jobs stand behind it. */
@@ -8537,7 +8557,8 @@ function viewEstMeasure(app){
     if(dayOn&&PRO())h=`<g class="tk-dbase">${h}</g>`+dayInk();
     ink.innerHTML=h;ink.querySelectorAll('[data-run]').forEach(el=>el.addEventListener('click',ev=>{ev.stopPropagation();const id=runAt(ev.clientX,ev.clientY)||el.getAttribute('data-run');pickRun(id,ev.shiftKey||ev.ctrlKey||ev.metaKey);}));   // the same pick as a tap: the line drawn on top isn't always the one under the pointer
   }
-  function dayPlanGet(){if(!dayC){try{estTick.clear();dayC=estDayPlan(e,0,0);}catch(x){console.warn('day plan',x);dayC=null;}}return dayC;}
+  let dayTry=0;   // a what-if total (hours) for the day plan; 0 = the estimate's own
+  function dayPlanGet(){if(!dayC){try{estTick.clear();const t0=estJobTotal(e);dayC=estDayPlan(e,0,0,dayTry>0&&t0>0?dayTry/t0:1);}catch(x){console.warn('day plan',x);dayC=null;}}return dayC;}
   // this sheet's share of the plan: which copy of a typical sheet to show, and every piece of work up to the day picked
   function daySheet(){const D=dayPlanGet();if(!D||!D.days.length)return null;dayN=Math.max(1,Math.min(dayN,D.days.length));const mine=[];
     D.days.forEach(dy=>dy.segs.forEach(sg=>{if(sg.it.drawId===d.id&&sg.it.k!=='off')mine.push({dn:dy.n,sg});}));
@@ -8574,6 +8595,29 @@ function viewEstMeasure(app){
     scale=Math.max(0.2,Math.min(8,(vw-2*pad)/(w*baseW),(vh-2*pad)/(h*baseH)));tx=vw/2-cx*baseW*scale;ty=vh/2-cy*baseH*scale;apply();}
   function dayGo(n){const D=dayPlanGet();if(!D)return;dayN=Math.max(1,Math.min(n,D.days.length||1));daySave();renderInk();drawLabels();renderPro();}
   function dayToggle(on){dayOn=on==null?!dayOn:!!on;if(dayOn){if(mode!=='view')pickTool('pan');selNone();}daySave();refresh();renderPro();}
+  // Use this: the job's hour rates scaled to hit the total, then (optionally) chosen figures onto the company standards, one by one
+  function dayUse(target){const raw=estRawOf(e);if(!raw){toast('Not available');return;}const F=estFitTotal(e,target);
+    if(!F){toast('Couldn’t reach that total by scaling the rates (fixed hours like allowances don’t scale)');return;}
+    const co=(S.estsetArr&&S.estsetArr[0])||{id:'default'},N0=estStdNorm(co),N1=estStdNorm(F.doc);
+    const at=(o,P)=>{for(const q of P){if(o==null)return undefined;o=typeof q==='object'?(Array.isArray(o)?o.find(x=>x&&x[q.key]===q.v):undefined):o[q];}return o;};
+    /* only the rates this scaling moved, each shown against the company's figure today */
+    const D=estStdDiff(estStdNorm(F.base),N1).filter(d=>typeof d.b==='number').map(d=>({path:d.path,a:at(N0,d.path),b:d.b})).filter(d=>typeof d.a!=='number'||Math.abs(d.a-d.b)>1e-9).filter(d=>{const g=d.path[0],c=d.path[1];return estIsInstall(e)?(g==='inst'||g==='cnt'||(g==='cats'&&(c==='install'||c==='demo'))):(g==='gen'||g==='cnt'||g==='cbuild'||(g==='cats'&&c==='clean'));});   // only what this kind of estimate is priced with
+    const f1=x=>(Math.round(x*10)/10).toFixed(1),was=(()=>{estTick.clear();return estJobTotal(e);})(),pct=Math.round((F.total/was-1)*100),bd=document.createElement('div');
+    bd.innerHTML=`<p class="cl-note" style="margin:0 0 10px">This job's hour rates are scaled together so the estimate comes to <b>${f1(F.total)} h</b> (was ${f1(was)} h, ${pct>=0?'+':'−'}${Math.abs(pct)}%). Quantities, sizes and allowances stay as they are.</p>
+      <div class="cl-subhead">Also make these the company standards?</div><p class="cl-note" style="margin:2px 0 8px;font-size:12.5px">Tick only the ones you want — e.g. the duct install time, and leave equipment alone. Every estimate that follows the company standards changes with them.</p>
+      ${D.length?D.map((d,i)=>`<label class="coch"><input type="checkbox" data-ci="${i}"><span class="coch-l">${esc(estStdDiffLabel(d,N1))}</span><span class="coch-v">${esc(estStdDiffVal(d.a))} → <b>${esc(estStdDiffVal(d.b))}</b></span></label>`).join(''):'<p class="cl-note">The company standards already match.</p>'}`;
+    const ft=document.createElement('div');ft.style.cssText='display:flex;gap:8px;width:100%';ft.innerHTML=`<button type="button" class="btn block" id="uNo" style="flex:1">Cancel</button><button type="button" class="btn primary block" id="uGo" style="flex:1"></button>`;
+    const ctl=sheetShell({title:'Use '+f1(F.total)+' h on this job',bodyNode:bd,footNode:ft});
+    const upd=()=>{const n=bd.querySelectorAll('[data-ci]:checked').length;ft.querySelector('#uGo').textContent=n?`This job + ${n} company figure${n>1?'s':''}`:'Use on this job';};bd.querySelectorAll('[data-ci]').forEach(x=>x.onchange=upd);upd();
+    ft.querySelector('#uNo').onclick=()=>ctl.close();
+    ft.querySelector('#uGo').onclick=async()=>{const pick=[...bd.querySelectorAll('[data-ci]:checked')].map(x=>D[+x.dataset.ci]);ctl.close();
+      const doc=Object.assign({},F.doc,{id:'job',tunedSig:'',autoTune:false});delete doc.tuned;raw.own=doc;raw.lock=Object.assign(estLockSnap(doc),{own:true});
+      await pPut('estimates',raw).catch(()=>toast('Not saved — check connection'));
+      if(pick.length){const N=estStdNorm(co),cd=JSON.parse(JSON.stringify(co));cd.id=co.id||'default';pick.forEach(d=>estStdApply(N,d));
+        const grp=new Set(pick.map(d=>d.path[0]==='cats'?'cats:'+d.path[1]:d.path[0]));
+        grp.forEach(g=>{if(g==='gen')Object.assign(cd,N.gen);else if(g.startsWith('cats:'))estSetCat(cd,g.slice(5),N.cats[g.slice(5)]);else cd[g]=N[g];});
+        cd.tunedSig='';S.estsetArr=[cd];await pPut('estsettings',cd).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});}
+      dayTry=0;dayC=null;estTick.clear();renderInk();renderPro();toast(`This job now comes to ${f1(F.total)} h`+(pick.length?` · ${pick.length} company figure${pick.length>1?'s':''} changed`:''));};}
   function dayPanel(mk){const D=dayPlanGet(),f1=x=>(Math.round(x*10)/10).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1}),f0=x=>Math.round(x).toLocaleString();
     const head=`<div class="tk-ph"><b>Day plan</b><span><button type="button" class="linkbtn" id="dpX" title="Back to the markups (Esc)">Markups</button></span></div>`;
     if(!D||!(D.total>0)){mk.innerHTML=head+`<div class="dp"><p class="cl-note">No hours on this estimate yet. Measure duct and set your rates, and the days show here.</p></div>`;mk.querySelector('#dpX').onclick=()=>dayToggle(false);return;}
@@ -8599,6 +8643,8 @@ function viewEstMeasure(app){
     mk.innerHTML=head+`<div class="dp">
       <div class="dp-crew"><label>Crew <input class="inp" id="dpCrew" inputmode="numeric" value="${D.crew}"></label><span>×</span><label><input class="inp" id="dpHr" inputmode="decimal" value="${fq(D.dayHr)}"> h a day</label><span class="dp-cap">= ${f1(D.cap)} h / day</span></div>
       <div class="dp-sum"><div><b>${f1(D.total)} h</b><small>this estimate</small></div><div><b>${D.nDays<10?f1(D.nDays):f0(D.nDays)}</b><small>crew days</small></div><div><b>${full}</b><small>day${full!==1?'s':''} on site</small></div></div>
+      <div class="dp-try${dayTry>0?' on':''}"><label>Try a total <input class="inp" id="dpTry" inputmode="decimal" placeholder="${f1(D.est)}" value="${dayTry>0?fq(dayTry):''}"> h</label>
+        ${dayTry>0?`<span class="dp-tryk">${D.k>=1?'+':'−'}${Math.abs(Math.round((D.k-1)*100))}% on every hour · was ${f1(D.est)} h</span><span class="dp-tryb"><button type="button" class="btn sm primary" id="dpUse">Use this</button><button type="button" class="linkbtn" id="dpTryX">Clear</button></span>`:`<span class="dp-tryk faint">see the days at another total</span>`}</div>
       <div class="dp-strip" role="tablist">${D.days.map(x=>`<button type="button" role="tab" data-dpd="${x.n}" class="${x.n===dayN?'on':''}" title="Day ${x.n}${x.demo?' · demo':''} · ${f1(x.h)} h · crew ${x.crew}"${x.demo?' data-dm="1"':''}><span style="height:${Math.max(3,Math.round(Math.min(1.1,x.h/(x.cap||D.cap))*24))}px"></span></button>`).join('')}</div>
       <div class="dp-nav"><button type="button" class="btn sm" id="dpPrev"${dayN<=1?' disabled':''} aria-label="Previous day">‹</button><div><b>Day ${dayN}</b> <span>of ${full}</span></div><button type="button" class="btn sm" id="dpNext"${dayN>=full?' disabled':''} aria-label="Next day">›</button></div>
       <div class="dp-dcrew"><label>Crew this day <input class="inp" id="dpDayCrew" inputmode="numeric" value="${dy.crew}"></label>${dy.own?`<span class="dp-own">set for this day</span><button type="button" class="linkbtn" id="dpDayReset">Use ${D.crew}</button>`:`<span class="dp-own faint">from the crew above</span>`}</div>
@@ -8617,6 +8663,9 @@ function viewEstMeasure(app){
     mk.querySelectorAll('[data-dpsh]').forEach(b=>b.onclick=()=>{if(b.dataset.dpsh!==d.id){go2(b.dataset.dpsh);return;}if(b.dataset.dprun)focusRun(b.dataset.dprun,true,true);});
     const setX=(k,v)=>{const raw=estRawOf(e),PR=estInstParts(e).PR,x=Object.assign({},raw[PR.key]||{});x[k]=v;raw[PR.key]=x;pPut('estimates',raw).catch(()=>toast('Not saved — check connection'));dayC=null;estTick.clear();renderPro();};
     {const c=mk.querySelector('#dpCrew');c.onchange=()=>{const v=Math.round(parseFloat(c.value));if(!(v>=1&&v<=200)){c.value=D.crew;toast('Crew: 1 or more people');return;}setX('crew',v);};}
+    {const c=mk.querySelector('#dpTry');c.onchange=()=>{const v=parseFloat(c.value);dayTry=v>0&&Math.abs(v-D.est)>0.05?v:0;dayC=null;renderInk();renderPro();};c.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();c.blur();}};
+      const x=mk.querySelector('#dpTryX');if(x)x.onclick=()=>{dayTry=0;dayC=null;renderInk();renderPro();};
+      const u=mk.querySelector('#dpUse');if(u)u.onclick=()=>dayUse(dayTry);}
     {const c=mk.querySelector('#dpDayCrew');const setD=v=>{const raw=estRawOf(e),PR=estInstParts(e).PR,x=Object.assign({},raw[PR.key]||{}),m=Object.assign({},x.dayCrew||{});if(v==null)delete m[dayN];else m[dayN]=v;x.dayCrew=m;raw[PR.key]=x;pPut('estimates',raw).catch(()=>toast('Not saved — check connection'));dayC=null;estTick.clear();renderInk();renderPro();};
       c.onchange=()=>{const v=Math.round(parseFloat(c.value));if(!(v>=1&&v<=200)){c.value=dy.crew;toast('Crew: 1 or more people');return;}setD(v===D.crew?null:v);};
       const rb=mk.querySelector('#dpDayReset');if(rb)rb.onclick=()=>setD(null);}
