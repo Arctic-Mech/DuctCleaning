@@ -9934,8 +9934,8 @@ function viewEstMeasure(app){
   function addPoint(cx,cy,shift,free){
     let tied=false;
     if(free)shift=false;
-    if(mode==='run'){if(temp.length===0)tempLone=!!shift;else tempLoneEnd=!!shift;}   // Shift on the first tap: start free; on the last tap: the end doesn't join what it touches
-    if(mode==='run'&&temp.length===0&&tieSnap&&!free&&!shift){const sp=snapPoint(cx,cy);if(sp){cx=sp.x;cy=sp.y;tempTie=true;tempTieRun=sp.runId;tied=true;}}
+    if(mode==='run'){if(temp.length===0)tempLone=!!free;else tempLoneEnd=!!shift;}   // Ctrl on the first tap: start free. Shift only straightens — holding it while drawing must not stop a branch tying on
+    if(mode==='run'&&temp.length===0&&tieSnap&&!free){const sp=snapPoint(cx,cy);if(sp){cx=sp.x;cy=sp.y;tempTie=true;tempTieRun=sp.runId;tied=true;}}
     let {nx,ny}=toNorm(cx,cy);if(nx<0||nx>1||ny<0||ny>1){toast('Tap on the drawing');return;}
     let ruled=false;
     if((shift||straight)&&!free&&temp.length>=2&&(mode==='run'||mode==='cal'||mode==='ruler')){
@@ -10015,7 +10015,7 @@ function viewEstMeasure(app){
     const run={id,estId:d.estId,drawId:d.id,trade,pts,kind:myKind,demo:myDemo,...(inst&&myShape!=='mix'?{shape:myShape}:{}),widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
     if(tw){run.widthMode='manual';run.manualWidthFt=tw/12;if(o.lfOnly)run.sl=true;}   // typed size: used as is, nothing measured
     if(exit){runGroup=null;}   // Add run stays on the same run; Finish ends it
-    // started in open space: a new run, whatever its end touches (start on a run to branch it; Shift on the first tap starts a new run even there)
+    // started in open space: a new run, whatever its end touches (start on a run to branch it; Ctrl on the first tap starts a new run even there)
     altTag(run,run.role!=='main'?estRunMain(estRunsOf(d.id),run.groupId):null);
     const joined=run.role!=='main'&&!runForced?estRunMain(estRunsOf(d.id),run.groupId):null;
     S.estruns.push(run);if(joined)addedPop(run,joined);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
