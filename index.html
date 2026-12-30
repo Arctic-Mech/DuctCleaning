@@ -6590,8 +6590,7 @@ function estCmpData(e,t){const x=estAs(e,t),inst=t==='install',c=inst?'install':
 function estCmpSheet(e0){const trades=t=>{try{return estTradesOf(t).filter(q=>q==='clean'||q==='install');}catch(x){return [];}};
   let t=(trades(e0)[0])||'clean';const picks=[];
   const pool=()=>S.estimates.filter(x=>x.id!==e0.id&&trades(x).includes(t));
-  const auto=()=>{picks.length=0;const me=estCmpData(e0,t);if(!me)return;
-    pool().map(x=>({x,d:estCmpData(x,t)})).filter(o=>o.d&&o.d.tot>0).sort((a,b)=>Math.abs(Math.log((a.d.L+1)/(me.L+1)))-Math.abs(Math.log((b.d.L+1)/(me.L+1)))).slice(0,3).forEach(o=>picks.push(o.x.id));};
+  const auto=()=>{picks.length=0;};   // nothing picked for you: add the jobs to compare
   auto();
   const body=document.createElement('div');body.className='cmp';
   const ctl=sheetShell({title:'Compare jobs',bodyNode:body,full:true});
@@ -6620,7 +6619,7 @@ function estCmpSheet(e0){const trades=t=>{try{return estTradesOf(t).filter(q=>q=
       ${base?`<div class="cmp-wrap"><table class="cmp-t"><thead><tr><th></th>${cols.map((c,i)=>`<th>${i?`<button type="button" class="cmp-x" data-cx="${c.e.id}" title="Remove">×</button>`:''}<b>${esc(c.name)}</b><span>${esc(c.num)}${i?'':' · this job'}</span>${i?`<button type="button" class="linkbtn" data-co="${c.e.id}" style="font-size:12px">Open</button>`:''}</th>`).join('')}</tr></thead>
         <tbody>${R.filter(row=>row.sec||row.txt||row.b||cols.some(c=>{const v=row.g(c);return v!=null&&Math.abs(v)>0.0005;})).filter((row,i,A)=>!row.sec||(A[i+1]&&!A[i+1].sec)).map(row=>row.sec?`<tr class="sec"><td colspan="${cols.length+1}">${row.sec}</td></tr>`:`<tr class="${row.sub?'sub':''}${row.b?' b':''}"><td class="l">${esc(row.l.trim())}</td>${cols.map((c,i)=>cell(row,c,i)).join('')}</tr>`).join('')}</tbody></table></div>`
         :`<p class="cl-note">This job has no ${t==='clean'?'cleaning':'install'} takeoff.</p>`}
-      ${base&&cols.length<2?`<p class="cl-note" style="margin-top:10px">Pick a job above to compare with.</p>`:''}`;
+      ${base&&cols.length<2?`<p class="cl-note" style="margin-top:10px">Pick the jobs to compare with from <b>+ Add a job to compare</b> above.</p>`:''}`;
     body.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{t=b.dataset.ct;auto();draw();});
     {const a=body.querySelector('#cmpAdd');a.onchange=()=>{if(a.value){picks.push(a.value);draw();}};}
     body.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{const i=picks.indexOf(b.dataset.cx);if(i>=0)picks.splice(i,1);draw();});
