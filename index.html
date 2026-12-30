@@ -654,7 +654,8 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .dp-filt{margin:-2px 0 10px}.dp-hidn{font-size:12px;color:var(--muted);margin:-4px 0 10px}
 .u-chg{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}.u-chg th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--line)}
 .u-chg td{padding:5px 6px;border-bottom:1px solid var(--line)}.u-chg .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.u-chg tr.r td{border-bottom:0;padding-top:1px;padding-bottom:3px;font-size:12.5px;color:var(--muted)}.u-chg tr.r td:first-child{padding-left:18px}
-.u-chg tr.on td b{color:var(--accent,#2563eb)}.u-chg tr.off td{color:var(--muted)}.u-chg .u-same{font-size:11.5px;font-weight:400;color:var(--muted)}.u-chg tr.tot td{font-weight:700;border-top:2px solid var(--line)}.u-chg tr.tot.r td{font-weight:500;border-top:0;color:var(--muted)}
+.u-chg tr.on td b{color:var(--accent,#2563eb)}.u-chg tr.off td{color:var(--muted)}.u-chg .u-same{font-size:11.5px;font-weight:400;color:var(--muted)}.u-chg tr.tot td{font-weight:700;border-top:2px solid var(--line)}.u-chg td.n small{margin-left:6px;font-size:11px;color:var(--muted)}.u-chg td.n small.big{color:#b45309;font-weight:700}.u-chg tr.sec td{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);padding-top:12px}
+.u-chg tr.tot.r td{font-weight:500;border-top:0;color:var(--muted)}
 .dp-ures{margin:8px 0 0;padding:9px 12px;border-radius:10px;background:var(--surface-2);font-size:13.5px}
 .dp-hrk{font-size:12.5px;margin:-4px 0 10px;color:var(--muted)}.dp-hrk b{color:#92400e}.dp-hrk .linkbtn{margin-left:8px;font-size:12.5px}
 .dp-dcrew{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:2px 0 8px}.dp-dcrew label{display:flex;align-items:center;gap:6px;font-weight:600}.dp-dcrew input{width:46px;min-height:0;padding:4px 6px;text-align:center}
@@ -7366,8 +7367,8 @@ function viewEstimate0(app,e){setTimeout(()=>app.querySelectorAll('[data-due-ed]
     estKindsSet(e.id,on.concat(unused));render();});
   {const tk=app.querySelector('#estTk');if(tk)tk.onclick=()=>estTakeoffSheet(e);}
   {const lb=app.querySelector('#estLock');if(lb)lb.onclick=()=>{
-    if(estLocked(e)){const own=!!estOwnOf(e);e.lock=null;e.own=null;toast(own?'This job’s own standards dropped — it follows the company standards again':'Unlocked — this estimate follows the standards again');}
-    else{e.lock=estLockSnap();toast('Locked — these numbers stay as they are');}
+    if(estLocked(e)){estUnlockAsk(e);return;}
+    e.lock=estLockSnap();toast('Locked — these numbers stay as they are');
     pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();};}
   {const c=app.querySelector('#estCmp1');if(c)c.onclick=()=>estCmpSheet(e);}
   {const es=app.querySelector('#estEditStd');if(es)es.onclick=()=>estStandardsSheet(null,e);const sr=app.querySelector('#estSetRates');if(sr)sr.onclick=()=>estStandardsSheet(null,e);}
@@ -7541,6 +7542,32 @@ function estPropEdit(){const P=estProp(),bd=document.createElement('div');
   ft.querySelector('#pX').onclick=()=>ctl.close();
   bd.querySelector('#ppDef').onclick=()=>save(null);
   ft.querySelector('#pS').onclick=()=>save(rd());}
+/* unlocking: show the job as it stands and as it would come out on today's company standards, and switch only when asked */
+function estUnlockSnap(e){const raw=estRawOf(e),o={};let tr=[];try{tr=estTradesOf(raw).filter(t=>t==='clean'||t==='install');}catch(x){}if(!tr.length)tr=[estIsInstall(raw)?'install':'clean'];
+  estTick.clear();tr.forEach(t=>{const x=estAs(raw,t);let P=null;try{P=t==='install'?estInstall(x):estCleanBuild(x);}catch(q){}if(!P)return;
+    let mat=null;if(t==='install'){try{const m=estMaterials(x);mat=m&&m.total>0?m.total:null;}catch(q){}}
+    o[t]={cats:estHrCatHours(x),tot:P.total||0,crew:P.crew,dayHr:P.dayHr,days:P.days,mat};});return o;}
+function estUnlockAsk(e){const raw=estRawOf(e),own=!!estOwnOf(raw),keepL=raw.lock,keepO=raw.own;
+  const A=estUnlockSnap(raw);let B;try{raw.lock=null;raw.own=null;B=estUnlockSnap(raw);}finally{raw.lock=keepL;raw.own=keepO;estTick.clear();}
+  const f1=v=>v==null?'—':(Math.round(v*10)/10).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1}),pc=(a,b)=>a>0&&b!=null?((b/a-1)>=0?'+':'−')+Math.abs(Math.round((b/a-1)*100))+'%':'';
+  const cell=(a,b)=>`<td class="n">${f1(a)}</td><td class="n"><b>${f1(b)}</b>${Math.abs((b||0)-(a||0))>0.05?`<small class="${Math.abs((b||0)/(a||1)-1)>=0.1?'big':''}">${pc(a,b)}</small>`:''}</td>`;
+  const blk=Object.keys(A).map(t=>{const a=A[t],b=B[t]||{cats:[],tot:0};const cs=[...new Set(a.cats.map(c=>c.c).concat(b.cats.map(c=>c.c)))];
+    const lab=c=>((a.cats.find(q=>q.c===c)||b.cats.find(q=>q.c===c))||{}).l||c,h=(L,c)=>{const q=L.find(z=>z.c===c);return q?q.h:0;};
+    return `${Object.keys(A).length>1?`<tr class="sec"><td colspan="3">${t==='install'?'Install':'Cleaning'}</td></tr>`:''}
+      ${cs.map(c=>`<tr><td>${esc(lab(c))}</td>${cell(h(a.cats,c),h(b.cats,c))}</tr>`).join('')}
+      <tr class="tot"><td>Total hours</td>${cell(a.tot,b.tot)}</tr>
+      ${a.days!=null||b.days!=null?`<tr class="r"><td>Crew days (${b.crew||a.crew} × ${b.dayHr||a.dayHr} h)</td>${cell(a.days,b.days)}</tr>`:''}
+      ${a.mat||b.mat?`<tr class="r"><td>Material</td><td class="n">${a.mat?fmMoney(a.mat):'—'}</td><td class="n"><b>${b.mat?fmMoney(b.mat):'—'}</b></td></tr>`:''}`;}).join('');
+  const same=Object.keys(A).every(t=>B[t]&&Math.abs(A[t].tot-B[t].tot)<0.05&&(A[t].mat||0)===(B[t].mat||0));
+  const bd=document.createElement('div');
+  bd.innerHTML=`<p class="cl-note" style="margin:0 0 10px">${own?'This job uses its <b>own standards</b>. Unlocking drops them':'Unlocking drops the rates saved when it was locked'}${raw.lock&&raw.lock.at?' ('+esc(new Date(raw.lock.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))+')':''} and the job follows the company standards from now on — fine-tuning included, and it keeps changing as they do. Quantities, conditions and job hours factors stay.</p>
+    <table class="u-chg"><thead><tr><th></th><th class="n">Locked now</th><th class="n">Unlocked</th></tr></thead><tbody>${blk}</tbody></table>
+    ${same?'<p class="cl-note" style="margin:10px 0 0">Nothing changes today — the saved rates match the company standards.</p>':''}`;
+  const ft=document.createElement('div');ft.style.cssText='display:flex;gap:8px;width:100%';ft.innerHTML=`<button type="button" class="btn block" id="ulNo" style="flex:1">Keep it locked</button><button type="button" class="btn primary block" id="ulGo" style="flex:1">Unlock</button>`;
+  const ctl=sheetShell({title:'Unlock this estimate?',bodyNode:bd,footNode:ft});
+  ft.querySelector('#ulNo').onclick=()=>ctl.close();
+  ft.querySelector('#ulGo').onclick=async()=>{ctl.close();raw.lock=null;raw.own=null;estTick.clear();await pPut('estimates',raw).catch(()=>toast('Not saved — check connection'));
+    toast(own?'This job’s own standards dropped — it follows the company standards again':'Unlocked — this estimate follows the standards again');render();};}
 function estAltHtml(e){if(!estHasAlt(e))return '';return estAltUsed(e).map(a=>estAltCard(e,a)).join('');}
 function estAltCard(e,al){let A=null;try{A=estAltCalc(e,al.id);}catch(x){console.warn(x);}if(!A)return '';const f0=x=>Math.round(x).toLocaleString();
   const what=[A.nR?A.nR+' run'+(A.nR>1?'s':''):'',A.nG?A.nG+' grille'+(A.nG>1?'s':''):'',A.nU?A.nU+' unit'+(A.nU>1?'s':''):''].filter(Boolean).join(' · ')||'nothing in this trade';
