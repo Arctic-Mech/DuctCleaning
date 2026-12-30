@@ -638,10 +638,23 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .dp-try{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}
 .dp-try.on{border-style:solid;border-color:#f59e0b;background:#fffbeb}.dp-try label{display:flex;align-items:center;gap:6px;font-weight:600}.dp-try input{width:64px;min-height:0;padding:4px 6px;text-align:right}
 .dp-tryk{color:#92400e;font-weight:600}.dp-tryk.faint{color:var(--muted);font-weight:400}.dp-tryb{display:flex;align-items:center;gap:10px;margin-left:auto}.dp-tryb .btn{min-height:0;padding:5px 12px}
+.sheet.sheet-wide{max-width:min(1400px,96vw)!important;width:min(1400px,96vw)!important}
+.cmp-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}.cmp-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:72vh}
+.cmp-t{border-collapse:separate;border-spacing:0;font-size:13.5px;min-width:100%}.cmp-t th,.cmp-t td{padding:6px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.cmp-t thead th{position:sticky;top:0;background:var(--surface);z-index:2;text-align:right;vertical-align:bottom;min-width:150px}.cmp-t thead th b{display:block;white-space:normal;max-width:200px;margin-left:auto}.cmp-t thead th span{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
+.cmp-t thead th:nth-child(2),.cmp-t td:nth-child(2){background:color-mix(in srgb,var(--accent,#2563eb) 6%,var(--surface))}
+.cmp-t td.l{position:sticky;left:0;background:var(--surface);z-index:1;color:var(--muted)}.cmp-t tr.sub td.l{padding-left:26px;font-size:12.5px}.cmp-t tr.b td{font-weight:700}.cmp-t tr.b td.l{color:inherit}
+.cmp-t td.n{text-align:right;font-variant-numeric:tabular-nums}.cmp-t td.n small{display:inline-block;margin-left:6px;font-size:11px;color:var(--muted);min-width:34px}.cmp-t td.n small.big{color:#b45309;font-weight:700}
+.cmp-t td.n i{font-style:normal;font-size:11px;color:var(--muted);margin-left:5px}.cmp-t td.t{text-align:right;font-size:12px;color:var(--muted);white-space:normal}
+.cmp-t tr.sec td{background:var(--surface-2);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);position:sticky;left:0}
+.cmp-x{float:left;border:0;background:none;font-size:16px;color:var(--muted);cursor:pointer;padding:0 4px}
 .pp-blk{border-top:1px solid var(--line);padding:8px 0 4px}.pp-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.pp-at{margin-left:auto;font-size:11.5px;color:var(--muted)}.pp-h .btn{min-height:0;padding:3px 12px;font-size:12.5px}
 .pp-ol{margin:4px 0 4px;padding-left:20px;font-size:13px;line-height:1.45}.pp-exc{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:6px 0 4px;font-size:12.5px}
 .pp-exc span{border:1px solid #c9a27f;margin:-1px 0 0 -1px;background:#fde3cc;color:#3b2a1a;padding:2px 6px;display:flex;gap:8px}.pp-exc i{font-style:normal;width:10px;text-align:center}
 .dp-filt{margin:-2px 0 10px}.dp-hidn{font-size:12px;color:var(--muted);margin:-4px 0 10px}
+.u-chg{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}.u-chg th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--line)}
+.u-chg td{padding:5px 6px;border-bottom:1px solid var(--line)}.u-chg .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.u-chg tr.r td{border-bottom:0;padding-top:1px;padding-bottom:3px;font-size:12.5px;color:var(--muted)}.u-chg tr.r td:first-child{padding-left:18px}
+.u-chg tr.on td b{color:var(--accent,#2563eb)}.u-chg tr.off td{color:var(--muted)}.u-chg .u-same{font-size:11.5px;font-weight:400;color:var(--muted)}.u-chg tr.tot td{font-weight:700;border-top:2px solid var(--line)}.u-chg tr.tot.r td{font-weight:500;border-top:0;color:var(--muted)}
 .dp-ures{margin:8px 0 0;padding:9px 12px;border-radius:10px;background:var(--surface-2);font-size:13.5px}
 .dp-hrk{font-size:12.5px;margin:-4px 0 10px;color:var(--muted)}.dp-hrk b{color:#92400e}.dp-hrk .linkbtn{margin-left:8px;font-size:12.5px}
 .dp-dcrew{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:2px 0 8px}.dp-dcrew label{display:flex;align-items:center;gap:6px;font-weight:600}.dp-dcrew input{width:46px;min-height:0;padding:4px 6px;text-align:center}
@@ -4239,6 +4252,17 @@ function estHrCatOf(r,pk){if(r.id==='tudemo')return 'demo';if(r.id==='grille')re
 function estHrCatHours(e){const inst=estIsInstall(e),P=inst?estInstall(e):estCleanBuild(e),o={};
   if(inst){o.duct=P.duct||0;o.demo=P.demo||0;}else{const c=P.cparts||{},k=P.kc;o.duct=(c.duct||0)*(k.duct||1);o.gr=(c.gr||0)*(k.gr||1);o.tu=(c.tu||0)*(k.tu||1);}P.eqRows.forEach(r=>{o[r.cat]=(o[r.cat]||0)+r.qty*r.hr*r.k;});o.zones=P.zoneHrs||0;
   return (EST_HR_CATS[inst?'install':'clean']).map(([c,l])=>({c,l,h:(o[c]||0)*(P.cf||1),k:P.kc[c]||1})).filter(x=>x.h>0.005);}
+/* the rates behind each category on this job, as it is priced now (existing job factors included) */
+function estHrCatRates(e){const inst=estIsInstall(e),P=inst?estInstall(e):estCleanBuild(e),c=inst?'install':'clean',H=estCatHours(e,c),s=estLockS(e),k=P.kc||{},o={},add=(q,l,v,u)=>{if(v>0)(o[q]=o[q]||[]).push({l,v,u});};
+  if(inst){const L=H.L||0,A=H.uA||0;if(L>0)add('duct','install hours per 100 lf of new duct',(P.duct||0)/L*100,'h');if(A>0&&!e.lfOnly)add('duct','install hours per 100 sf',(P.duct||0)/A*100,'h');
+    if(P.W&&P.W.on&&P.wt&&P.wt.lbC>0)add('duct','install hours per 100 lb of metal',(P.duct||0)/P.wt.lbC*100,'h');
+    const Fd=estRunFilt(e,'demo');let dl=0;estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(m0=>{const mem=Fd?m0.filter(Fd):m0;if(mem.length)estGroupParts(d,mem).forEach(pp=>dl+=pp.lf);}));
+    if(dl>0)add('demo','demo hours per 100 lf',(P.demo||0)/dl*100,'h');}
+  else{const dh=((P.cparts||{}).duct||0)*(k.duct||1),L=H.L||0,A=H.uA||0;if(L>0)add('duct','cleaning hours per 100 lf',dh/L*100,'h');if(A>0&&!e.lfOnly)add('duct','cleaning hours per 100 sf',dh/A*100,'h');
+    add('gr','hours per grille',(+s.hrPerGrille||0)*(k.gr||1),'h');add('tu','hours per TU box',(+s.hrPerTu||0)*(k.tu||1),'h');}
+  P.eqRows.forEach(r=>{if(r.qty>0&&r.hr>0)add(r.cat,r.name+' · hours each',r.hr*(r.k||1),'h');});
+  if(P.zones>0)add('zones','hours per zone',(P.zoneHr||0)*(k.zones||1),'h');
+  return o;}
 /* which category a company standard belongs to, from its path */
 function estStdCatOf(path,inst){const P=path.map(q=>typeof q==='object'?String(q.v):String(q)),j=P.join('/');
   if(/zoneHr/.test(j))return 'zones';if(/tudemo|dhpl|^cats\/demo/.test(j))return inst?'demo':null;if(/door/i.test(j))return 'door';
@@ -6548,6 +6572,60 @@ function estTableHtml(list){const st=S.estSort||{k:'date',d:-1},kf=S.estKindF||'
         <td>${estDueHtml(e,0,1)||'<span class="faint">—</span>'}</td><td><span class="eststat">${estLocked(e)||pipeLocked(e)?'<span class="lk">Locked</span>':'<span class="lv">Live</span>'}${act?'<span class="ac" title="Actual hours logged'+(e.tuneUse?' — used for fine-tuning':'')+'">Actuals</span>':''}</span></td>
         <td class="n faint">${e.createdAt?esc(fmtDay(e.createdAt)):''}</td></tr>`;}).join('')}</tbody>
     ${rows.length>1?`<tfoot><tr><td>${rows.length} estimates</td><td></td><td class="n">${rows.reduce((t,r)=>t+r.nd,0)}</td><td class="n">${Math.round(tot.L).toLocaleString()}</td><td class="n">${Math.round(tot.A).toLocaleString()}</td><td class="n">${fh(tot.h)}</td>${mc?`<td class="n">${tot.m>0?fmMoney(tot.m):''}</td>`:''}<td></td><td></td><td></td></tr></tfoot>`:''}</table></div>`;}
+/* ---------- compare jobs: measurements, hours line by line and rates, side by side ---------- */
+function estCmpData(e,t){const x=estAs(e,t),inst=t==='install',c=inst?'install':'clean';let R=null;try{R=inst?estInstall(x):estCleanBuild(x);}catch(q){return null;}
+  const F=estRunFilt(x,c),H=estCatHours(x,c),by={};EST_KINDS.forEach(([k])=>by[k]={lf:0,sf:0});let runs=0,nd=0,dL=0;
+  estDrawsOf(e.id).forEach(d=>{let any=false;estGroupsOf(d).forEach(m0=>{const mem=F?m0.filter(F):m0;if(!mem.length)return;any=true;runs+=mem.length;
+    estGroupParts(d,mem).forEach(pp=>{const b=by[pp.kind]||(by[pp.kind]={lf:0,sf:0});b.lf+=pp.lf;b.sf+=pp.sf;});});if(any)nd++;});
+  if(inst){const Fd=estRunFilt(x,'demo');estDrawsOf(e.id).forEach(d=>estGroupsOf(d).forEach(m0=>{const mem=Fd?m0.filter(Fd):m0;if(mem.length)estGroupParts(d,mem).forEach(pp=>dL+=pp.lf);}));}
+  const row=id=>R.eqRows.filter(r=>r.id===id).reduce((a,r)=>a+r.qty*r.hr*(r.k||1),0),qty=id=>R.eqRows.filter(r=>r.id===id).reduce((a,r)=>a+r.qty,0);
+  const cp=R.cparts||{},k=R.kc||{};
+  const grH=inst?row('grille'):(cp.gr||0)*(k.gr||1),tuH=inst?row('tu'):(cp.tu||0)*(k.tu||1),doorH=inst?0:row('door');
+  const eqH=R.eqRows.filter(r=>!['grille','tu','tudemo','door'].includes(r.id)).reduce((a,r)=>a+r.qty*r.hr*(r.k||1),0);
+  const ductH=inst?(R.duct||0):(cp.duct!=null?cp.duct*(k.duct||1):(R.duct||0));
+  const act=e.actual&&+e.actual[c]>0?+e.actual[c]:null,L=H.L||0,A=H.uA||0,tot=R.total||0;
+  return {e,t,name:e.name,num:e.number||'',sheets:nd,runs,L,A,by,dL,branches:H.branches||0,grilles:H.grilles||0,tus:H.tus||0,doors:inst?0:qty('door'),eqN:R.eqRows.filter(r=>!['grille','tu','tudemo','door'].includes(r.id)).reduce((a,r)=>a+r.qty,0),
+    ductH,demoH:inst?(R.demo||0)+(R.eqDemo||0):0,grH,tuH,doorH,eqH,zoneH:R.zoneHrs||0,allow:R.allow||0,cf:R.cf||1,condAdd:R.condAdd||0,tot,crew:R.crew,days:R.days,act,
+    kc:k,locked:estLocked(e),own:!!estOwnOf(e),hL:L>0?ductH/L*100:null,hA:A>0?ductH/A*100:null,tL:L>0?tot/L*100:null,hG:H.grilles>0?grH/H.grilles:null,ratio:act&&tot>0?act/tot:null};}
+function estCmpSheet(e0){const trades=t=>{try{return estTradesOf(t).filter(q=>q==='clean'||q==='install');}catch(x){return [];}};
+  let t=(trades(e0)[0])||'clean';const picks=[];
+  const pool=()=>S.estimates.filter(x=>x.id!==e0.id&&trades(x).includes(t));
+  const auto=()=>{picks.length=0;const me=estCmpData(e0,t);if(!me)return;
+    pool().map(x=>({x,d:estCmpData(x,t)})).filter(o=>o.d&&o.d.tot>0).sort((a,b)=>Math.abs(Math.log((a.d.L+1)/(me.L+1)))-Math.abs(Math.log((b.d.L+1)/(me.L+1)))).slice(0,3).forEach(o=>picks.push(o.x.id));};
+  auto();
+  const body=document.createElement('div');body.className='cmp';
+  const ctl=sheetShell({title:'Compare jobs',bodyNode:body,full:true});
+  {const sh=body.closest('.sheet');if(sh)sh.classList.add('sheet-wide');}
+  const f1=v=>v==null?'—':(Math.round(v*10)/10).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1}),f0=v=>v==null?'—':Math.round(v).toLocaleString(),f2=v=>v==null?'—':(+v).toFixed(2),f3=v=>v==null?'—':(+v).toFixed(3);
+  const draw=()=>{const cols=[e0.id].concat(picks).map(id=>S.estimates.find(x=>x.id===id)).filter(Boolean).map(x=>estCmpData(x,t)).filter(Boolean),base=cols[0];
+    const inst=t==='install',kinds=EST_KINDS.map(([k])=>k).filter(k=>cols.some(c=>c.by[k]&&c.by[k].lf>0.05));
+    const R=[];const sec=l=>R.push({sec:l});const r=(l,g,fmt,o)=>R.push(Object.assign({l,g,fmt},o||{}));
+    sec('Measurements');r('Sheets with takeoff',c=>c.sheets,f0,{nod:1});r('Runs and pieces',c=>c.runs,f0,{nod:1});r(inst?'New duct · lf':'Duct · lf',c=>c.L,f0);if(!cols.every(c=>c.e.lfOnly))r(inst?'New duct · sf':'Duct · sf',c=>c.A,f0);
+    kinds.forEach(k=>r('  '+DUCT_KINDS[k].short+' · lf',c=>c.by[k]?c.by[k].lf:0,f0,{sub:1}));
+    if(inst)r('Demo duct · lf',c=>c.dL,f0);if(!inst)r('Branches',c=>c.branches,f0);r('Grilles',c=>c.grilles,f0);r('TU boxes',c=>c.tus,f0);if(!inst)r('Access doors',c=>c.doors,f0);r('Other equipment',c=>c.eqN,f0);
+    sec('Hours, line by line');r(inst?'Install duct':'Duct cleaning',c=>c.ductH,f1);if(inst)r('Demo',c=>c.demoH,f1);r('Grilles',c=>c.grH,f1);r('TU boxes',c=>c.tuH,f1);if(!inst)r('Access doors',c=>c.doorH,f1);
+    r('Equipment',c=>c.eqH,f1);r('Zones',c=>c.zoneH,f1);r('Conditions',c=>c.condAdd,f1,{note:c=>c.cf!==1?'×'+f2(c.cf):''});r('Allowances',c=>c.allow,f1);r('Total',c=>c.tot,f1,{b:1});
+    r('Crew days',c=>c.days,f1,{note:c=>c.crew?'crew of '+c.crew:''});r('Actual hours',c=>c.act,f1,{nod:1});r('Actual ÷ estimate',c=>c.ratio,f2,{nod:1});
+    sec('Rates');r((inst?'Install':'Cleaning')+' hours per 100 lf',c=>c.hL,f1,{rate:1});if(!cols.every(c=>c.e.lfOnly))r((inst?'Install':'Cleaning')+' hours per 100 sf',c=>c.hA,f1,{rate:1});
+    r('Total hours per 100 lf',c=>c.tL,f1,{rate:1,b:1});r('Hours per grille',c=>c.hG,f3,{rate:1});
+    r('Standards',c=>null,null,{txt:c=>c.own?'Own job standards':c.locked?'Locked rates':'Company (live)'});r('Job hours factors',c=>null,null,{txt:c=>Object.keys(c.kc||{}).length?Object.keys(c.kc).map(q=>q+' ×'+(+c.kc[q]).toFixed(2)).join(', '):'—'});
+    const cell=(row,c,i)=>{if(row.txt)return `<td class="t">${esc(row.txt(c))}</td>`;const v=row.g(c),bv=row.g(base);let d='';
+      if(i>0&&!row.nod&&v!=null&&bv!=null&&bv>0.0001){const q=v/bv-1;if(Math.abs(q)>=0.005){const big=Math.abs(q)>=(row.rate?0.15:0.25);d=`<small class="${big?'big':''}">${q>0?'+':'−'}${Math.round(Math.abs(q)*100)}%</small>`;}}
+      else if(i>0&&!row.nod&&(v||0)>0&&!(bv>0))d='<small class="big">new</small>';
+      const nt=row.note?row.note(c):'';return `<td class="n${row.b?' b':''}">${row.fmt(v||(v===0?0:null))}${nt?`<i>${esc(nt)}</i>`:''}${d}</td>`;};
+    const left=pool().filter(x=>!picks.includes(x.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+    body.innerHTML=`<div class="cmp-bar">${trades(e0).length>1||true?`<div class="estfilt" style="margin:0">${['clean','install'].map(q=>`<button type="button" data-ct="${q}" class="${t===q?'on':''}">${q==='clean'?'Cleaning':'Install'}</button>`).join('')}</div>`:''}
+        <select class="inp" id="cmpAdd" style="max-width:320px"><option value="">+ Add a job to compare…</option>${left.map(x=>`<option value="${x.id}">${esc(x.name)}${x.number?' · '+esc(x.number):''}</option>`).join('')}</select>
+        <span class="cl-note" style="font-size:12.5px">Differences are against <b>${esc(base?base.name:'')}</b>; the big ones (over 25%, or 15% on rates) are highlighted.</span></div>
+      ${base?`<div class="cmp-wrap"><table class="cmp-t"><thead><tr><th></th>${cols.map((c,i)=>`<th>${i?`<button type="button" class="cmp-x" data-cx="${c.e.id}" title="Remove">×</button>`:''}<b>${esc(c.name)}</b><span>${esc(c.num)}${i?'':' · this job'}</span>${i?`<button type="button" class="linkbtn" data-co="${c.e.id}" style="font-size:12px">Open</button>`:''}</th>`).join('')}</tr></thead>
+        <tbody>${R.filter(row=>row.sec||row.txt||row.b||cols.some(c=>{const v=row.g(c);return v!=null&&Math.abs(v)>0.0005;})).filter((row,i,A)=>!row.sec||(A[i+1]&&!A[i+1].sec)).map(row=>row.sec?`<tr class="sec"><td colspan="${cols.length+1}">${row.sec}</td></tr>`:`<tr class="${row.sub?'sub':''}${row.b?' b':''}"><td class="l">${esc(row.l.trim())}</td>${cols.map((c,i)=>cell(row,c,i)).join('')}</tr>`).join('')}</tbody></table></div>`
+        :`<p class="cl-note">This job has no ${t==='clean'?'cleaning':'install'} takeoff.</p>`}
+      ${base&&cols.length<2?`<p class="cl-note" style="margin-top:10px">Pick a job above to compare with.</p>`:''}`;
+    body.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{t=b.dataset.ct;auto();draw();});
+    {const a=body.querySelector('#cmpAdd');a.onchange=()=>{if(a.value){picks.push(a.value);draw();}};}
+    body.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{const i=picks.indexOf(b.dataset.cx);if(i>=0)picks.splice(i,1);draw();});
+    body.querySelectorAll('[data-co]').forEach(b=>b.onclick=()=>{ctl.close();go('estimate',{estId:b.dataset.co,estDrawId:null});});};
+  draw();}
 function viewEstimates(app){
   const ests=[...S.estimates].sort((a,b)=>b.createdAt-a.createdAt);
   const q=(S.estQuery||'').trim().toLowerCase(),shown=q?ests.filter(e=>[e.name,e.number].some(x=>String(x||'').toLowerCase().includes(q))):ests;
@@ -6566,7 +6644,7 @@ function viewEstimates(app){
   app.innerHTML=`
     <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button>
       <div class="ttl"><h1>Estimates</h1><div class="sub">Measure takeoffs</div></div>
-      <button class="estlink" id="estStd">Standards</button>
+      ${S.estimates.length>1?'<button class="estlink" id="estCmp">Compare</button>':''}<button class="estlink" id="estStd">Standards</button>
       <button class="iconbtn" id="estLockNow" aria-label="Lock estimates" title="Lock estimates">${LOCK_SVG}</button></div>
     <div class="content estlist">
       ${estAskHtml()}
@@ -6583,6 +6661,7 @@ function viewEstimates(app){
   app.querySelector('#newEst').onclick=()=>estForm();
   {const eq=app.querySelector('#estQ');if(eq)eq.oninput=()=>{S.estQuery=eq.value;const pos=eq.selectionStart;render();const n=document.getElementById('estQ');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(x){}}};}
   app.querySelector('#estStd').onclick=estStandardsSheet;
+  {const c=app.querySelector('#estCmp');if(c)c.onclick=()=>{const e=shown[0]||ests[0];if(e)estCmpSheet(e);};}
   app.querySelector('#estLockNow').onclick=()=>{estSetUnlocked(false);S.route=['jobs'];persistNav();render();toast('Estimates locked');};
   app.querySelectorAll('[data-est]').forEach(b=>{b.onclick=()=>go('estimate',{estId:b.dataset.est,estDrawId:null});
     if(b.tagName==='TR')b.onkeydown=ev=>{if(ev.key==='Enter')b.onclick();};});
@@ -7251,7 +7330,7 @@ function viewEstimate0(app,e){setTimeout(()=>app.querySelectorAll('[data-due-ed]
   app.innerHTML=`
     <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button>
       <div class="ttl"><h1>${esc(e.name)}</h1><div class="sub mono">${esc(e.number)}</div></div>
-      <button class="iconbtn" id="estMenu" aria-label="Estimate options">${I.dots}</button></div>
+      ${!estIsPiping(e)&&S.estimates.length>1?'<button class="estlink" id="estCmp1">Compare</button>':''}<button class="iconbtn" id="estMenu" aria-label="Estimate options">${I.dots}</button></div>
     <div class="content est-page">
       ${estAskHtml()}
       <div class="jobhead"><div class="num mono">${esc(e.number)}${estDueHtml(e)?` <button type="button" class="linkbtn estdue-b" data-due-ed>${estDueHtml(e,true)}</button>`:` <button type="button" class="linkbtn estdue-b faint" data-due-ed>+ Bid due date</button>`}</div><h2>${esc(e.name)}${(()=>{const lk=estLocked(e);
@@ -7291,6 +7370,7 @@ function viewEstimate0(app,e){setTimeout(()=>app.querySelectorAll('[data-due-ed]
     if(estLocked(e)){const own=!!estOwnOf(e);e.lock=null;e.own=null;toast(own?'This job’s own standards dropped — it follows the company standards again':'Unlocked — this estimate follows the standards again');}
     else{e.lock=estLockSnap();toast('Locked — these numbers stay as they are');}
     pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();};}
+  {const c=app.querySelector('#estCmp1');if(c)c.onclick=()=>estCmpSheet(e);}
   {const es=app.querySelector('#estEditStd');if(es)es.onclick=()=>estStandardsSheet(null,e);const sr=app.querySelector('#estSetRates');if(sr)sr.onclick=()=>estStandardsSheet(null,e);}
   app.querySelectorAll('#estBranchMode [data-bm]').forEach(b=>b.onclick=async()=>{e.branchMode=b.dataset.bm;await pPut('estimates',e).catch(()=>toast('Not saved — check connection'));render();});
   /* actual hours after the job, and whether this job tunes the multipliers */
@@ -8701,7 +8781,7 @@ function viewEstMeasure(app){
   function dayToggle(on){dayOn=on==null?!dayOn:!!on;if(dayOn){if(mode!=='view')pickTool('pan');selNone();}daySave();refresh();renderPro();}
   // Use this: the job's hour rates scaled to hit the total, then (optionally) chosen figures onto the company standards, one by one
   function dayUse(target){const raw=estRawOf(e);if(!raw){toast('Not available');return;}const inst=estIsInstall(e);
-    const CH=estHrCatHours(e),f1=x=>(Math.round(x*10)/10).toFixed(1),pc=x=>(x>=1?'+':'−')+Math.abs(Math.round((x-1)*100))+'%';
+    const CH=estHrCatHours(e),RT=estHrCatRates(e),D0=dayPlanGet(),f1=x=>(Math.round(x*10)/10).toFixed(1),pc=x=>(x>=1?'+':'−')+Math.abs(Math.round((x-1)*100))+'%';
     if(!CH.length){toast('Nothing on this job to scale');return;}
     const co=(S.estsetArr&&S.estsetArr[0])||{id:'default'},N0=estStdNorm(co);
     const okG=d=>{const g=d.path[0],c=d.path[1];return inst?(g==='inst'||g==='cnt'||(g==='cats'&&(c==='install'||c==='demo'))):(g==='gen'||g==='cnt'||g==='cbuild'||(g==='cats'&&c==='clean'));};
@@ -8710,7 +8790,7 @@ function viewEstMeasure(app){
     bd.innerHTML=`<p class="cl-note" style="margin:0 0 10px">The job is still figured exactly the same way — standards, fine-tuning and conditions. Then only the categories you tick are scaled, all by the same factor, until the job comes to <b>${f1(target)} h</b>. The rest stay as figured.</p>
       <div class="cl-subhead">Adjust these on this job</div>
       ${CH.map(x=>`<label class="coch"><input type="checkbox" data-uc="${x.c}" checked><span class="coch-l">${esc(x.l)}</span><span class="coch-v">${f1(x.h)} h</span></label>`).join('')}
-      <div class="dp-ures" id="uRes"></div>
+      <div class="dp-ures" id="uRes"></div><div id="uChg"></div>
       <div class="cl-subhead" style="margin-top:14px">Also change the company standards?</div><p class="cl-note" style="margin:2px 0 8px;font-size:12.5px">Only figures in the categories ticked above, each by the same factor. Tick only the ones you want. Every estimate that follows the company standards changes with them.</p>
       <div id="uCo"></div>`;
     const ctl=sheetShell({title:'Use '+f1(target)+' h on this job',bodyNode:bd,footNode:ft});
@@ -8719,6 +8799,16 @@ function viewEstMeasure(app){
       const was=CH.reduce((t,x)=>t,0);
       if(!F){bd.querySelector('#uRes').innerHTML=cats.length?`<b style="color:#b45309">Those can’t reach ${f1(target)} h</b> — tick more categories.`:'Tick at least one category.';bd.querySelector('#uCo').innerHTML='';go.disabled=true;go.textContent='Use on this job';return;}
       go.disabled=false;
+      {const fr=v=>v>=10?v.toFixed(1):v>=1?v.toFixed(2):v>=0.1?v.toFixed(3):v.toFixed(4),cap=D0&&D0.cap>0?D0.cap:0;
+        const rows=CH.map(x=>{const on=cats.indexOf(x.c)>=0,kk=on?F.K:1,rr=(RT[x.c]||[]);
+          return `<tr class="${on?'on':'off'}"><td><b>${esc(x.l)}</b>${on?'':' <span class="u-same">stays as figured</span>'}</td><td class="n">${f1(x.h)} h</td><td class="n">${on?`<b>${f1(x.h*kk)} h</b>`:'—'}</td></tr>`
+            +rr.map(q=>`<tr class="${on?'on':'off'} r"><td>${esc(q.l)}</td><td class="n">${fr(q.v)}</td><td class="n">${on?`<b>${fr(q.v*kk)}</b>`:'—'}</td></tr>`).join('');}).join('');
+        const fixed=Math.max(0,F.t0-CH.reduce((t,x)=>t+x.h,0));
+        bd.querySelector('#uChg').innerHTML=`<table class="u-chg"><thead><tr><th>On this job</th><th class="n">Now</th><th class="n">After</th></tr></thead><tbody>${rows}
+          ${fixed>0.05?`<tr class="off"><td><b>Allowances and other fixed hours</b> <span class="u-same">stay as they are</span></td><td class="n">${f1(fixed)} h</td><td class="n">—</td></tr>`:''}
+          <tr class="tot"><td>Total</td><td class="n">${f1(F.t0)} h</td><td class="n">${f1(F.total)} h</td></tr>
+          ${cap?`<tr class="tot r"><td>Crew days (${D0.crew} × ${D0.dayHr} h)</td><td class="n">${f1(F.t0/cap)}</td><td class="n">${f1(F.total/cap)}</td></tr>`:''}</tbody></table>
+          <p class="cl-note" style="margin:6px 0 0;font-size:12px">Rates are the ones this job is priced with now (conditions not included). Nothing else on the job changes: quantities, sizes, conditions and the company standards stay as they are unless you tick a company figure below.</p>`;}
       bd.querySelector('#uRes').innerHTML=`Ticked categories <b>×${F.K.toFixed(3)}</b> (${pc(F.K)}) → job comes to <b>${f1(F.total)} h</b> (was ${f1(F.t0)} h).${F.K<0.4||F.K>2.5?' <span style="color:#b45309">That’s a big change for these categories.</span>':''}`;
       const N1=estStdNorm(estStdScaled(co,F.K));
       D=estStdDiff(N0,N1).filter(d=>typeof d.a==='number'&&typeof d.b==='number').filter(okG).filter(d=>cats.indexOf(estStdCatOf(d.path,inst))>=0);
