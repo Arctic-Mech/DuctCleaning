@@ -633,6 +633,13 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .dp-l{display:flex;flex-direction:column;min-width:0}.dp-l small{color:var(--muted);font-size:11.5px}.dp-cut{font-weight:600;color:#b45309}
 .dp-sh{font-size:11px;color:var(--muted)}.dp-h{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .dp-note{font-size:11.5px;margin:0}
+.tk-dayelse{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(15,23,42,.18);z-index:6;display:flex;flex-direction:column;gap:8px;align-items:center;font-size:14px;font-weight:600}
+.tk-dayelse .btn{min-height:0;padding:6px 14px;font-size:13px}
+.tk-altrow{align-items:center;gap:6px}.tk-altsw{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:4px 8px;border-radius:6px;cursor:pointer;border:1px solid var(--line)}
+.tk-altsw input{accent-color:#7c3aed;margin:0}.tk-altsw.on{background:#ede9fe;color:#5b21b6;border-color:#c4b5fd}#tkAltSel{min-height:0;padding:4px 6px;font-size:12.5px;max-width:170px}
+.tk-alton #evWrap{box-shadow:inset 0 0 0 3px #7c3aed}
+.tk-altchip{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#7c3aed;color:#fff;font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:999px;z-index:5;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.tk-altb{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tk-altc{width:30px;text-align:center}.tk-altc input{width:15px;height:15px;margin:0;cursor:pointer;accent-color:#7c3aed}
 .tk-altb{display:inline-block;background:#ede9fe;color:#6d28d9;font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;font-weight:700;letter-spacing:.03em;vertical-align:1px}
 .coch{display:grid;grid-template-columns:22px 1fr auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;cursor:pointer}.coch input{width:18px;height:18px}
@@ -3735,7 +3742,14 @@ const estMarkTr=(x,estId)=>(x&&(x.trade==='clean'||x.trade==='install'||x.trade=
 const estRunTr=r=>estMarkTr(r,r&&r.estId);
 // Add alternates: runs, grilles and units checked off as "Add alt" stay out of the base estimate and are priced on their own
 let EST_SCOPE='base';
-const estAltOk=x=>EST_SCOPE==='all'||(EST_SCOPE==='alt')===!!(x&&x.alt);
+const estAltOk=x=>{const a=x&&x.alt;if(EST_SCOPE==='all')return true;if(EST_SCOPE==='base')return !a;if(EST_SCOPE==='alt')return !!a;return !!a&&String(a)===EST_SCOPE.slice(4);};
+// every alternate on an estimate, named, in the order made (older markups marked before names existed read as "Alternate 1")
+function estAltList(e){const raw=estRawOf(e)||{},L=(Array.isArray(raw.alts)?raw.alts:[]).filter(a=>a&&a.id).map(a=>({id:String(a.id),name:String(a.name||'Alternate')}));
+  const seen=new Set(L.map(a=>a.id)),add=v=>{if(!v)return;const k=String(v);if(!seen.has(k)){seen.add(k);L.push({id:k,name:k==='1'||k==='true'?'Alternate 1':'Alternate '+(L.length+1)});}};
+  if(raw.id)estDrawsOf(raw.id).forEach(d=>{estRunsOf(d.id).forEach(r=>add(r.alt));(Array.isArray(d.grilles)?d.grilles:[]).forEach(g=>add(g&&g.alt));(Array.isArray(d.tus)?d.tus:[]).forEach(o=>add(o&&o.alt));});return L;}
+function estAltName(e,v){if(!v)return '';const a=estAltList(e).find(x=>x.id===String(v));return a?a.name:'Alternate';}
+function estAltUsed(e){const u=new Set();estDrawsOf(e.id).forEach(d=>{estRunsOf(d.id).forEach(r=>{if(r.alt)u.add(String(r.alt));});(Array.isArray(d.grilles)?d.grilles:[]).forEach(g=>{if(g&&g.alt)u.add(String(g.alt));});(Array.isArray(d.tus)?d.tus:[]).forEach(o=>{if(o&&o.alt)u.add(String(o.alt));});});
+  return estAltList(e).filter(a=>u.has(a.id));}
 function estInScope(sc,fn){const o=EST_SCOPE;EST_SCOPE=sc;try{return fn();}finally{EST_SCOPE=o;}}
 function estHasAlt(e){return estDrawsOf(e.id).some(d=>estRunsOf(d.id).some(r=>r.alt)||(Array.isArray(d.grilles)?d.grilles:[]).some(g=>g&&g.alt)||(Array.isArray(d.tus)?d.tus:[]).some(o=>o&&o.alt));}
 const EST_RAW=new WeakMap();
@@ -4535,7 +4549,7 @@ function estGrStyle(C,g){return C.styles.find(x=>x.k===(g&&g.st))||C.styles[0]||
 function estGrF(C,g){return estGrStyle(C,g).f*(C.ceil[(g&&g.ce)||'drop']||1)*(C.acc[(g&&g.ac)||'ladder']||1);}
 const estEqWt=o=>(o&&+o.wt>0)?+o.wt:50;
 function estEqF(C,o){const w=estEqWt(o),b=C.wt.find(x=>x.max>0&&w<=x.max)||C.wt[C.wt.length-1]||{f:1};return b.f*(C.mount[(o&&o.mt)||'susp']||1);}
-function estEqList(d){return (Array.isArray(d&&d.tus)?d.tus:[]).map((o,i)=>{const p=estPt(o);return p?{i,p,wt:estEqWt(o),mt:(o&&o.mt)||'susp',nm:(o&&o.nm)||'',trade:o&&o.trade,demo:!!(o&&o.demo),eq:(o&&!o.demo&&o.eq)||'',alt:!!(o&&o.alt)}:null;}).filter(Boolean);}
+function estEqList(d){return (Array.isArray(d&&d.tus)?d.tus:[]).map((o,i)=>{const p=estPt(o);return p?{i,p,wt:estEqWt(o),mt:(o&&o.mt)||'susp',nm:(o&&o.nm)||'',trade:o&&o.trade,demo:!!(o&&o.demo),eq:(o&&!o.demo&&o.eq)||'',alt:(o&&o.alt)||''}:null;}).filter(Boolean);}
 function estGrilleUnits(e,filt){filt=filt||estTradeFilt(e);const C=estCnt(estLockS(e));let n=0;estDrawsOf(e.id).forEach(d=>estGrilleList(d).forEach(g=>{if(estAltOk(g)&&filt({kind:g.k,trade:g.trade,estId:e.id,alt:g.alt}))n+=estGrF(C,g)*estLabF(g)*estRep(d);}));return n;}
 function estTuUnits(e,demo){const C=estCnt(estLockS(e)),t=estIsInstall(e)?'install':'clean';let n=0;estDrawsOf(e.id).forEach(d=>estEqList(d).forEach(o=>{if(o.demo===!!demo&&!o.eq&&estAltOk(o)&&estMarkTr(o,e.id)===t)n+=estEqF(C,o)*estLabF((d.tus||[])[o.i])*estRep(d);}));return n;}
 function estGrilleSizes(d){if(Array.isArray(d.grilleSizes)&&d.grilleSizes.length)return d.grilleSizes;
@@ -4545,7 +4559,7 @@ function estGrilleSizes(d){if(Array.isArray(d.grilleSizes)&&d.grilleSizes.length
 function estGrilleSize(d,id){const a=estGrilleSizes(d);return (id&&a.find(z=>z.id===id))||a[a.length-1]||null;}
 function estGrilleList(d){const out=[];(Array.isArray(d.grilles)?d.grilles:[]).forEach((g,i)=>{
   if(Array.isArray(g)&&g.length>=2)out.push({i,p:[g[0],g[1]],k:'lps',s:null});
-  else if(g&&Array.isArray(g.p))out.push({i,p:g.p,k:g.k||'lps',s:g.s||null,st:g.st||'',ce:g.ce||'drop',ac:g.ac||'ladder',trade:g.trade,labPct:+g.labPct||0,alt:!!g.alt});});
+  else if(g&&Array.isArray(g.p))out.push({i,p:g.p,k:g.k||'lps',s:g.s||null,st:g.st||'',ce:g.ce||'drop',ac:g.ac||'ladder',trade:g.trade,labPct:+g.labPct||0,alt:g.alt||''});});
   return out;}
 function estGrillePoly(d,g){const z=estGrilleSize(d,g.s);if(!z||!Array.isArray(z.poly)||z.poly.length<6)return null;
   const o=[];for(let i=0;i<z.poly.length;i+=2)o.push(g.p[0]+z.poly[i],g.p[1]+z.poly[i+1]);return o;}
@@ -6134,7 +6148,7 @@ async function estMeasureRun0(d,ptsN,centre,raw,opt){opt=opt||{};
   if(V&&centre&&opt.route&&ptsN.length===4){const fpt=estFpp(d)*(d.w||1)/V.PW,rt=fpt>0?await estAutoRoute(V,[ptsN[0]*V.PW,ptsN[1]*V.PH],[ptsN[2]*V.PW,ptsN[3]*V.PH],Math.max(160,9/fpt),(4/12)/fpt):null;
     if(rt&&rt.length>=2){ptsN=[].concat(...rt.map(p=>[+(p[0]/V.PW).toFixed(6),+(p[1]/V.PH).toFixed(6)]));pts=ptsN;}else if(opt.onNoRoute)opt.onNoRoute();}
   /* a branch that starts inside another run's band (its tie-in): that stretch of its first segment reads the other duct, not its own walls */
-  let mask=null;if(V&&centre){const x0=ptsN[0]*V.PW,y0=ptsN[1]*V.PH;for(const o of estRunsOf(d.id)){if(o.widthMode==='fill'||!estHasEdges(o))continue;
+  let mask=null;if(V&&centre){const x0=ptsN[0]*V.PW,y0=ptsN[1]*V.PH;for(const o of estRunsOf(d.id)){if(o.widthMode==='fill'||!estHasEdges(o)||(opt.demo!=null&&!!o.demo!==!!opt.demo))continue;
     const Q=[];for(let k=0;k+1<o.edgeL.length;k+=2)Q.push([o.edgeL[k]*V.PW,o.edgeL[k+1]*V.PH]);for(let k=o.edgeR.length-2;k>=0;k-=2)Q.push([o.edgeR[k]*V.PW,o.edgeR[k+1]*V.PH]);if(estInPoly(Q,x0,y0))(mask=mask||[]).push(Q);}}   /* the user's own taps (the walls are traced exactly, no snapped arcs needed); an elbow's inserted arc -> one corner */
   if(centre){const r1=await estRunWallsHD(d,ptsN,V?{walls:true,V,mask}:{});if(r1){const c=estCentreRun(r1,0.5);if(c)pts=[].concat(...c).map(v=>+v.toFixed(6));}}
   let r=await estRunWallsHD(d,pts,{walls:true,V,mask});if(!r)return null;
@@ -6228,9 +6242,9 @@ function estCleanPiece(r){return !!(r&&r.wMedPt>0&&r.wPt>0&&Math.abs(r.wPt-r.wMe
 const ESTPROBE={};
 // a tap right on a line is nudged into the open space beside it, which may already be filled:
 // the existing fill that a new pour mostly covers (so the same piece is never counted twice), else null
-function estFillOverlap(d,fp){const bb=f=>{let x0=1,y0=1,x1=0,y1=0;for(let i=0;i<f.length;i+=2){x0=Math.min(x0,f[i]);x1=Math.max(x1,f[i]);y0=Math.min(y0,f[i+1]);y1=Math.max(y1,f[i+1]);}return [x0,y0,x1,y1];};
+function estFillOverlap(d,fp,only){const bb=f=>{let x0=1,y0=1,x1=0,y1=0;for(let i=0;i<f.length;i+=2){x0=Math.min(x0,f[i]);x1=Math.max(x1,f[i]);y0=Math.min(y0,f[i+1]);y1=Math.max(y1,f[i+1]);}return [x0,y0,x1,y1];};
   const A=bb(fp),aw=A[2]-A[0],ah=A[3]-A[1];
-  const olds=estRunsOf(d.id).filter(r=>r.widthMode==='fill'&&r.fillPoly&&r.fillPoly.length>=6).map(r=>({r,b:bb(r.fillPoly)})).filter(o=>!(o.b[0]>A[2]||o.b[2]<A[0]||o.b[1]>A[3]||o.b[3]<A[1]));
+  const olds=estRunsOf(d.id).filter(r=>r.widthMode==='fill'&&r.fillPoly&&r.fillPoly.length>=6&&(!only||only(r))).map(r=>({r,b:bb(r.fillPoly)})).filter(o=>!(o.b[0]>A[2]||o.b[2]<A[0]||o.b[1]>A[3]||o.b[3]<A[1]));
   if(!olds.length)return null;
   const tol=Math.max(aw,ah)*0.04;   // same outline (bounding box within 4%)
   for(const o of olds)if(Math.abs(o.b[0]-A[0])<=tol&&Math.abs(o.b[1]-A[1])<=tol&&Math.abs(o.b[2]-A[2])<=tol&&Math.abs(o.b[3]-A[3])<=tol)return o.r;
@@ -7286,13 +7300,14 @@ function estCutHtml(m){if(!m||!m.gauges.length)return '';
   return `<details class="mat-cut"><summary>Shop cut list</summary>${m.gauges.map(g=>`<div class="mc-g"><div class="mc-h"><b>${g.ga} ga</b> · ${g.sheets} sheet${g.sheets!==1?'s':''} · cut ${g.cut.piece}′ pieces ${g.cut.piece===5?'across the 10′ length':'the full 10′ length'}</div>
     ${estCutLines(g).map(l=>`<div class="mc-r"><span class="mc-n">${l.n}×</span><span class="mc-t">${esc(l.txt)}</span><span class="mc-d">${l.drop>=0.5?'drop '+fq(Math.round(l.drop))+'″':''}</span></div>`).join('')}</div>`).join('')}</details>`;}
 // Add alternate: what the items checked off as Alt add, priced on their own (never in the totals above)
-function estAltCalc(e){if(!estHasAlt(e))return null;return estInScope('alt',()=>{const inst=estIsInstall(e),t=estTakeoff(e);
-  let nR=0,nG=0,nU=0;estDrawsOf(e.id).forEach(d=>{const T=estTradeFilt(e);nR+=new Set(estRunsOf(d.id).filter(r=>r.alt&&T(r)).map(estGroupOf)).size;nG+=estGrilleList(d).filter(g=>g.alt&&T({kind:g.k,trade:g.trade,estId:e.id,alt:1})).length;nU+=estEqList(d).filter(o=>o.alt&&estMarkTr(o,e.id)===T.t).length;});
+function estAltCalc(e,aid){if(!estHasAlt(e))return null;const isA=x=>!!(x&&x.alt)&&(!aid||String(x.alt)===aid);return estInScope(aid?'alt:'+aid:'alt',()=>{const inst=estIsInstall(e),t=estTakeoff(e);
+  let nR=0,nG=0,nU=0;estDrawsOf(e.id).forEach(d=>{const T=estTradeFilt(e);nR+=new Set(estRunsOf(d.id).filter(r=>isA(r)&&T(r)).map(estGroupOf)).size;nG+=estGrilleList(d).filter(g=>isA(g)&&T({kind:g.k,trade:g.trade,estId:e.id,alt:g.alt})).length;nU+=estEqList(d).filter(o=>isA(o)&&estMarkTr(o,e.id)===T.t).length;});
   if(inst){const R=estInstall(e),m=estMaterials(e);return {inst,t,nR,nG,nU,field:R.instAll,demo:R.demoAll,total:R.total,fab:R.fab,mat:m&&m.total>0?m.total:0,lb:R.wt?R.wt.lbC:0};}
   const R=estCleanBuild(e);return {inst,t,nR,nG,nU,total:R.total};});}
-function estAltHtml(e){let A=null;try{A=estAltCalc(e);}catch(x){console.warn(x);}if(!A)return '';const f0=x=>Math.round(x).toLocaleString();
+function estAltHtml(e){if(!estHasAlt(e))return '';return estAltUsed(e).map(a=>estAltCard(e,a)).join('');}
+function estAltCard(e,al){let A=null;try{A=estAltCalc(e,al.id);}catch(x){console.warn(x);}if(!A)return '';const f0=x=>Math.round(x).toLocaleString();
   const what=[A.nR?A.nR+' run'+(A.nR>1?'s':''):'',A.nG?A.nG+' grille'+(A.nG>1?'s':''):'',A.nU?A.nU+' unit'+(A.nU>1?'s':''):''].filter(Boolean).join(' · ')||'nothing in this trade';
-  return `<div class="card ins-card" id="estAlt"><div class="ins-top"><span class="eyebrow" style="color:#6d28d9">Add alternate</span><span class="ins-links ins-faint">${what}</span></div><div class="ins-bd">
+  return `<div class="card ins-card" data-alt="${esc(al.id)}"><div class="ins-top"><span class="eyebrow" style="color:#6d28d9">Add alternate · ${esc(al.name)}</span><span class="ins-links ins-faint">${what}</span></div><div class="ins-bd">
     ${A.t.totL>0?estBdRow('Duct',`${f0(A.t.totL)} lf${A.t.totA>0?' · '+f0(A.t.totA)+' sf':''}`,''):''}
     ${A.inst?(A.demo>0?estBdRow('Install',`new duct, equipment`,fh(A.field)+' h')+estBdRow('Demo','',fh(A.demo)+' h'):''):''}
     ${estBdRow(A.inst?'Field hours':'Hours','',fh(A.total)+' h','ib-tot')}
@@ -8346,6 +8361,19 @@ function viewEstMeasure(app){
   let baseW=viewer.clientWidth||360, baseH=baseW*asp;
   let sheetQ=window.__estSheetQ||'';   // the Sheets panel's find box (kept while you move between sheets)
   const selX=new Set();   // more picks, added with Shift / Ctrl-click or Ctrl+A
+  // Alternates: switched on, everything you draw or count goes on the alternate picked (kept while you move between sheets)
+  let altOn=false,altCur=null;{const as=window.__estAlt;if(as&&as.estId===d.estId){altOn=!!as.on;altCur=as.cur||null;}}
+  if(altCur&&!estAltList(e0).some(a=>a.id===altCur)){altCur=null;altOn=false;}
+  const altSave=()=>{window.__estAlt={estId:d.estId,on:altOn,cur:altCur};};
+  const altB=id=>`<span class="tk-altb" title="Add alternate — priced on its own, not in the base bid">${esc(estAltName(e0,id))}</span> `;
+  function altName(title,val,cb){const body=document.createElement('div');body.innerHTML=`<div class="field"><label>Name</label><input class="inp" id="altNm" value="${esc(val||'')}" placeholder="e.g. Alt 1 — replace RTU-2 duct"></div><p class="cl-note" style="font-size:12.5px">Each alternate is priced on its own on the estimate, under this name.</p>`;
+    const foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Save';const ctl=sheetShell({title,bodyNode:body,footNode:foot});const inp=body.querySelector('#altNm');
+    const ok=()=>{const v=inp.value.trim();if(!v){toast('Give it a name');inp.focus();return;}ctl.close();cb(v);};foot.onclick=ok;inp.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();ok();}};setTimeout(()=>{inp.focus();inp.select();},60);}
+  function altNew(cb){const n=estAltList(e0).length+1;altName('New alternate','Alternate '+n,v=>{const id='a'+uid(),L=estAltList(e0).map(a=>({id:a.id,name:a.name}));L.push({id,name:v});e0.alts=L;pPut('estimates',e0).catch(()=>toast('Not saved — check connection'));cb(id);});}
+  function altPick(cb){const L=estAltList(e0);if(altCur&&L.some(a=>a.id===altCur)){cb(altCur);return;}if(L.length===1){cb(L[0].id);return;}if(!L.length){altNew(cb);return;}
+    const body=document.createElement('div');body.innerHTML=`<p class="cl-note" style="margin:0 0 8px">Which alternate?</p>${L.map(a=>`<button type="button" class="btn block" data-ap="${esc(a.id)}" style="margin-bottom:6px;justify-content:flex-start">${esc(a.name)}</button>`).join('')}<button type="button" class="linkbtn" id="apNew">+ New alternate</button>`;
+    const ctl=sheetShell({title:'Add alternate',bodyNode:body});body.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{ctl.close();cb(b.dataset.ap);});body.querySelector('#apNew').onclick=()=>{ctl.close();altNew(cb);};}
+  const altTag=(o,gm)=>{if(altOn&&altCur)o.alt=altCur;else if(gm&&gm.alt)o.alt=gm.alt;return o;};   // a branch added to an alternate's run goes with it
   // Day plan: the estimate's hours shown day by day on the drawings (kept on while you move between this estimate's sheets)
   let dayOn=false,dayN=1,dayC=null;{const ds=window.__estDay;if(ds&&ds.estId===d.estId&&ds.on){dayOn=true;dayN=ds.n||1;}}
   const daySave=()=>{window.__estDay={estId:d.estId,on:dayOn,n:dayN};};
@@ -8418,7 +8446,9 @@ function viewEstMeasure(app){
       if(r.widthMode==='fill'){if(!r.fillPoly||r.fillPoly.length<6||editHides(r.id))return;let dd='';for(let i=0;i<r.fillPoly.length;i+=2){const [x,y]=toPx(r.fillPoly[i],r.fillPoly[i+1]);dd+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}dd+='Z';
         a+=`<path class="efill" d="${dd}" fill="${col}" stroke="none" data-run="${r.id}" style="cursor:pointer;pointer-events:auto"/>`;}
       else a+=bandSvg(r,col);});
-      if(a)h+=`<g class="erun${areaG[g][0].demo?' edemo':''}" opacity="0.3">${a}</g>`;});
+      if(a){const dm=areaG[g][0].demo;h+=`<g class="erun${dm?' edemo':''}" opacity="0.3">${a}</g>`;
+        if(dm)h+=`<g opacity="0.6" style="pointer-events:none">${a.replace(/fill="(?!none)[^"]*"/g,'fill="url(#demoHatch)"').replace(/stroke="(?!none)[^"]*"/g,'stroke="url(#demoHatch)"').replace(/ data-run="[^"]*"/g,'').replace(/cursor:pointer;pointer-events:auto/g,'pointer-events:none')}</g>`;}});
+    if(rs.some(r=>r.demo))h=`<defs><pattern id="demoHatch" patternUnits="userSpaceOnUse" width="${(dotR()*1.6).toFixed(2)}" height="${(dotR()*1.6).toFixed(2)}" patternTransform="rotate(45)"><rect width="${(dotR()*0.5).toFixed(2)}" height="${(dotR()*1.6).toFixed(2)}" fill="#dc2626"/></pattern></defs>`+h;
     // strokes (centerlines for fills, bands+lines for drawn runs) at full opacity on top
     rs.forEach(r=>{const col=estKindOf(r).color;
       if(r.widthMode==='fill'){
@@ -8483,18 +8513,25 @@ function viewEstMeasure(app){
         if(clip&&wf>0){const cid='tkdc'+(++n);defs+=`<clipPath id="${cid}"><path d="${clip}"/></clipPath>`;h+=`<path d="${sd}" fill="none" stroke="${col}" stroke-width="${(wf*2.6).toFixed(2)}" stroke-linecap="butt" stroke-linejoin="round" clip-path="url(#${cid})" opacity="${op}"/>`;}
         else if(wf>0)h+=`<path d="${sd}" fill="none" stroke="${col}" stroke-width="${wf.toFixed(2)}" stroke-linecap="butt" stroke-linejoin="round" opacity="${op}"/>`;
         h+=`<path d="${sd}" fill="none" stroke="${col}" stroke-width="${today?3.4:2.2}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity="${today?1:0.75}"/>`;
-        if(today)[[sg.f0>1e-6,sub.slice(0,2)],[sg.f1<1-1e-6,sub.slice(-2)]].forEach(([cut,pt])=>{if(!cut)return;const [x,y]=toPx(pt[0],pt[1]);   // where a day stops part way along a run
+        if(false)[[sg.f0>1e-6,sub.slice(0,2)],[sg.f1<1-1e-6,sub.slice(-2)]].forEach(([cut,pt])=>{if(!cut)return;const [x,y]=toPx(pt[0],pt[1]);   // where a day stops part way along a run
           h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(dotR()*1.5).toFixed(2)}" fill="#fff" stroke="#0f172a" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`;});}
       else if(it.pt){const [x,y]=toPx(it.pt[0],it.pt[1]);h+=ring(x,y,dotR()*2.4,col,today?2.6:1.8,today?0.3:0.2);}});
     return `<g class="tk-dov" style="pointer-events:none">${defs?'<defs>'+defs+'</defs>':''}${h}</g>`;}
-  function dayLabels(){const S0=daySheet();if(!S0||!S0.td.length)return '';const first=S0.td[0].sg,last=S0.td[S0.td.length-1].sg;
+  function dayLabels(){return '';   // the highlights say it; no text on the drawing
+    const S0=daySheet();if(!S0||!S0.td.length)return '';const first=S0.td[0].sg,last=S0.td[S0.td.length-1].sg;
     const at=sg=>{const it=sg.it;if(it.sp){const sub=estDaySub(it.sp,d,sg.f0,sg.f1);return sg===last&&sg!==first?sub.slice(-2):sub.slice(0,2);}return it.pt;};
     const pin=(pt,txt,cls)=>pt?`<div class="elabel tk-dpin${cls}" style="left:${pt[0]*baseW}px;top:${pt[1]*baseH}px;transform:translate(-50%,-135%) scale(${1/scale})">${txt}</div>`:'';
     let h=pin(at(first),'Day '+dayN+(first.f0>1e-6?' · picks up here':' starts'),'');
     const D=S0.D,nx=D.days[dayN];if(nx&&nx.segs.length&&nx.segs[0].it.drawId===d.id&&nx.segs[0].it.rep===S0.rep&&last!==first)h+=pin(at(last),'Day '+(dayN+1)+' starts here',' nx');
     return h;}
-  function dayGo(n){const D=dayPlanGet();if(!D)return;dayN=Math.max(1,Math.min(n,D.days.length||1));daySave();renderInk();drawLabels();renderPro();}
-  function dayToggle(on){dayOn=on==null?!dayOn:!!on;if(dayOn){if(mode!=='view')pickTool('pan');selNone();}daySave();refresh();renderPro();}
+  // zoom to the day's work on this sheet, as close as it fits
+  function dayFit(){const S0=daySheet();if(!S0||!S0.td.length)return;let x0=1,y0=1,x1=0,y1=0;
+    S0.td.forEach(({sg})=>{const it=sg.it,P=it.sp?estDaySub(it.sp,d,sg.f0,sg.f1):it.pt;if(!P)return;for(let i=0;i+1<P.length;i+=2){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1]);}});
+    if(!(x1>=x0))return;const vw=viewer.clientWidth||baseW,vh=viewer.clientHeight||baseH,pad=56;   // room for the pins and the width of the duct
+    const w=Math.max(x1-x0,0.02),h=Math.max(y1-y0,0.02),cx=(x0+x1)/2,cy=(y0+y1)/2;
+    scale=Math.max(0.2,Math.min(8,(vw-2*pad)/(w*baseW),(vh-2*pad)/(h*baseH)));tx=vw/2-cx*baseW*scale;ty=vh/2-cy*baseH*scale;apply();}
+  function dayGo(n){const D=dayPlanGet();if(!D)return;dayN=Math.max(1,Math.min(n,D.days.length||1));daySave();renderInk();drawLabels();renderPro();dayFit();}
+  function dayToggle(on){dayOn=on==null?!dayOn:!!on;if(dayOn){if(mode!=='view')pickTool('pan');selNone();}daySave();refresh();renderPro();if(dayOn)dayFit();else fit();}
   function dayPanel(mk){const D=dayPlanGet(),f1=x=>(Math.round(x*10)/10).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1}),f0=x=>Math.round(x).toLocaleString();
     const head=`<div class="tk-ph"><b>Day plan</b><span><button type="button" class="linkbtn" id="dpX" title="Back to the markups (Esc)">Markups</button></span></div>`;
     if(!D||!(D.total>0)){mk.innerHTML=head+`<div class="dp"><p class="cl-note">No hours on this estimate yet. Measure duct and set your rates, and the days show here.</p></div>`;mk.querySelector('#dpX').onclick=()=>dayToggle(false);return;}
@@ -8615,10 +8652,21 @@ function viewEstMeasure(app){
       <div class="tk-grp"><div class="tk-row tk-seg">${(()=>{const sg=estOptsFor(d).lfOnly;return `<button type="button" data-tln="double" class="${sg?'':'on'}" title="Real drawings: runs measure their width and sq ft">Double</button><button type="button" data-tln="single" class="${sg?'on':''}" title="Single-line drawings: runs are linear feet only, at the average size">Single</button>`;})()}</div><div class="tk-gl">Lines</div></div>
       ${inst?`<div class="tk-grp"><div class="tk-row tk-seg"><button type="button" data-tsc="new" class="${demoMode?'':'on'}">New</button><button type="button" data-tsc="demo" class="${demoMode?'on':''}">Demo</button></div><div class="tk-gl">Scope</div></div>`:''}
       <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm${straight?' on':''}" data-tsnap="straight" title="Snap every point horizontal, vertical or 45° (or hold Shift)">${I.rule45}<span>Straight</span></button><button type="button" class="tk-tool sm${tieSnap?' on':''}" data-tsnap="tie" title="Starting on a run ties onto it as a branch">${I.tie}<span>Tie-in</span></button></div><div class="tk-gl">Snap</div></div>
+      <div class="tk-grp"><div class="tk-row tk-altrow"><label class="tk-altsw${altOn?' on':''}" title="On: everything you draw or count goes on this alternate"><input type="checkbox" id="tkAltOn"${altOn?' checked':''}><span>Alternate</span></label>
+        <select class="inp" id="tkAltSel" aria-label="Which alternate">${(()=>{const L=estAltList(e0);return (L.length?'':'<option value="">— none yet —</option>')+L.map(a=>`<option value="${esc(a.id)}"${a.id===altCur?' selected':''}>${esc(a.name)}</option>`).join('')+'<option value="__new">+ New alternate…</option>'+(altCur?'<option value="__ren">Rename this one…</option>':'');})()}</select></div><div class="tk-gl">Add alternate</div></div>
       <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool${dayOn?' on':''}" id="tkDays" title="Lay this estimate's hours out day by day on the drawings (Y)">${I.clock}<span>Day plan</span></button></div><div class="tk-gl">Check hours</div></div>
       <div class="tk-grp"><div class="tk-row"><button type="button" class="tk-tool sm" id="tkUndo" title="Undo (Ctrl+Z)">${I.undo}<span>Undo</span></button><button type="button" class="tk-tool sm tkredo" id="tkRedo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)">${I.undo}<span>Redo</span></button><button type="button" class="tk-tool sm" id="tkBack" title="Back to the estimate">${I.list}<span>Estimate</span></button></div><div class="tk-gl">Edit</div></div>`;
     rib.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{if(dayOn){dayOn=false;daySave();refresh();}pickTool(b.dataset.tool);});
     {const db=rib.querySelector('#tkDays');if(db)db.onclick=()=>dayToggle();}
+    {const ao=rib.querySelector('#tkAltOn'),asl=rib.querySelector('#tkAltSel');
+      if(!altCur&&asl.value&&asl.value[0]!=='_')altCur=asl.value;
+      const setOn=v=>{altOn=v;altSave();renderPro();toast(v?'Alternate on — what you add goes on '+estAltName(e0,altCur):'Alternate off — back to the base bid');};
+      ao.onchange=()=>{if(ao.checked){ao.checked=false;if(altCur){setOn(true);return;}altNew(id=>{altCur=id;setOn(true);});}else setOn(false);};
+      asl.onchange=()=>{const v=asl.value;if(v==='__new'){altNew(id=>{altCur=id;altSave();renderPro();});return;}
+        if(v==='__ren'){const cur=estAltList(e0).find(a=>a.id===altCur);altName('Rename alternate',cur?cur.name:'',nm=>{const L=estAltList(e0).map(a=>({id:a.id,name:a.id===altCur?nm:a.name}));e0.alts=L;pPut('estimates',e0).catch(()=>toast('Not saved — check connection'));renderPro();});return;}
+        altCur=v||null;altSave();renderPro();};}
+    app.classList.toggle('tk-alton',altOn&&!!altCur);
+    {let ch=app.querySelector('#tkAltChip');if(altOn&&altCur){if(!ch){ch=document.createElement('div');ch.id='tkAltChip';ch.className='tk-altchip';app.querySelector('#evWrap').appendChild(ch);}ch.textContent='Adding to: '+estAltName(e0,altCur);}else if(ch)ch.remove();}
     rib.querySelectorAll('[data-tshp]').forEach(b=>b.onclick=()=>{const ids=selId&&mode==='view'?selAll().map(x=>x.id):[];if(ids.length){setShape(ids,b.dataset.tshp);return;}   // a pick: change it, not the next run
       estShape=b.dataset.tshp;renderPro();toast((mode==='run'?'This run: ':'Next run: ')+(estShape==='round'?'round':estShape==='rect'?'rectangular':'not marked'));});
     estTradeWire(rib,e,d,()=>{window.removeEventListener('keydown',onKey);});
@@ -8655,13 +8703,13 @@ function viewEstMeasure(app){
       if(!off&&!altAll){TL+=L;TA+=A;const kk=(m.demo?'demo:':'')+k;tot[kk]=tot[kk]||{k,demo:!!m.demo,L:0,A:0};tot[kk].L+=L;tot[kk].A+=A;}
       const lab=m.label||estGroupLabel(rs,m)||'Run';
       let h=`<tr class="tk-mr${off?' off':''}${(m.id===selId&&!(mkSub&&mem.length>1))||selX.has(m.id)?' sel':''}" data-mr="${m.id}" title="Click to pick and flash it · Ctrl/Shift-click to pick more · double-click for properties · Delete removes it"><td><i class="tk-dot" style="background:${DUCT_KINDS[k].color}"></i></td>
-        <td class="tk-subj">${altAll?'<span class="tk-altb" title="Add alternate: priced on its own, not in the base estimate">ALT</span> ':''}<b>${esc(lab)}</b><small>${altSome&&!altAll?'some ALT · ':''}${m.demo?'Demo · ':''}${mem.some(x=>+x.labPct>0||+x.shopPct>0)?`<span style="color:#b45309">+${[mem.some(x=>+x.labPct>0)?'field':'',mem.some(x=>+x.shopPct>0)?'shop':''].filter(Boolean).join('/')} %</span> · `:''}${DUCT_KINDS[k].short}${inst?' · '+(m.shape==='round'?'○ round':m.shape==='rect'?'▭ rect':'shape not set'):''}${mem.length>1?` · <button type="button" class="tk-tw" data-tw="${g}">${tkOpen.has(g)?'▾':'▸'} ${mem.length} parts</button>`:''}</small></td>
+        <td class="tk-subj">${altAll?altB(m.alt):''}<b>${esc(lab)}</b><small>${altSome&&!altAll?'some ALT · ':''}${m.demo?'Demo · ':''}${mem.some(x=>+x.labPct>0||+x.shopPct>0)?`<span style="color:#b45309">+${[mem.some(x=>+x.labPct>0)?'field':'',mem.some(x=>+x.shopPct>0)?'shop':''].filter(Boolean).join('/')} %</span> · `:''}${DUCT_KINDS[k].short}${inst?' · '+(m.shape==='round'?'○ round':m.shape==='rect'?'▭ rect':'shape not set'):''}${mem.length>1?` · <button type="button" class="tk-tw" data-tw="${g}">${tkOpen.has(g)?'▾':'▸'} ${mem.length} parts</button>`:''}</small></td>
         <td class="num"${mem.length>1?'':` data-wc="${m.id}"`}>${ws.length?ws.slice(0,3).join('/')+'″':'—'}</td><td class="num">${ft1(L)}</td><td class="num">${A>=0.05?fmtS(A):'—'}</td><td class="tk-altc"><input type="checkbox" data-altg="${esc(g)}"${altAll?' checked':''}${altSome&&!altAll?' data-mixed="1"':''} aria-label="Add alternate"></td></tr>`;
       if(mem.length>1&&tkOpen.has(g))[m].concat(mem.filter(x=>x.id!==m.id)).forEach(x=>{h+=`<tr class="tk-mr sub${off?' off':''}${(x.id===selId&&(x.id!==m.id||mkSub))?' sel':''}" data-mr="${x.id}"><td></td><td class="tk-subj">${x.id===m.id?'Main line':x.widthMode==='fill'?'Fill':'Branch'}${+x.labPct>0?` <small style="color:#b45309">+${+x.labPct}% field</small>`:''}${+x.shopPct>0?` <small style="color:#b45309">+${+x.shopPct}% shop</small>`:''}${inst?` <small>${x.shape==='round'?'○ round':x.shape==='rect'?'▭ rect':'shape not set'}</small>`:''}</td><td class="num" data-wc="${x.id}">${x.widthMode==='manual'?Math.round(x.manualWidthFt*12*2)/2+'″':''}</td><td class="num">${ft1(estRunLenFt(x,d))}</td><td class="num">${fmtS(estAreaFt(x,d))}</td><td class="tk-altc"><input type="checkbox" data-altr="${x.id}"${x.alt?' checked':''} aria-label="Add alternate"></td></tr>`;});
       return h;}).join('');
     const used=[...new Set(rs.map(r=>r.kind||'mps').concat(estGrilleList(d).map(g=>g.k)))];
-    const CC=estCnt(estS()),gsz={};estGrilleList(d).forEach(g=>{const st=estGrStyle(CC,g),key='g|'+g.k+'|'+st.k+'|'+g.ce+'|'+g.ac+(+g.labPct>0?'|l'+g.labPct:'')+(g.alt?'|a':'');gsz[key]=gsz[key]||{key,k:g.k,st:st.k,ce:g.ce,ac:g.ac,lab:+g.labPct||0,alt:!!g.alt,nm:st.label,sub:(EST_CEILS.find(x=>x[0]===g.ce)||[,''])[1]+' · '+(EST_ACCS.find(x=>x[0]===g.ac)||[,''])[1],n:0,ids:[]};gsz[key].n++;gsz[key].ids.push(g.i);});
-    const esz={};estEqList(d).forEach(o=>{const lp=+((d.tus||[])[o.i]||{}).labPct||0,key='e|'+o.wt+'|'+o.mt+(o.demo?'|d':'')+(lp>0?'|l'+lp:'')+(o.eq?'|q'+o.eq:'')+(o.alt?'|a':'');esz[key]=esz[key]||{key,wt:o.wt,mt:o.mt,demo:o.demo,lab:lp,eq:o.eq,alt:o.alt,n:0,ids:[]};esz[key].n++;esz[key].ids.push(o.i);});
+    const CC=estCnt(estS()),gsz={};estGrilleList(d).forEach(g=>{const st=estGrStyle(CC,g),key='g|'+g.k+'|'+st.k+'|'+g.ce+'|'+g.ac+(+g.labPct>0?'|l'+g.labPct:'')+(g.alt?'|a'+g.alt:'');gsz[key]=gsz[key]||{key,k:g.k,st:st.k,ce:g.ce,ac:g.ac,lab:+g.labPct||0,alt:g.alt||'',nm:st.label,sub:(EST_CEILS.find(x=>x[0]===g.ce)||[,''])[1]+' · '+(EST_ACCS.find(x=>x[0]===g.ac)||[,''])[1],n:0,ids:[]};gsz[key].n++;gsz[key].ids.push(g.i);});
+    const esz={};estEqList(d).forEach(o=>{const lp=+((d.tus||[])[o.i]||{}).labPct||0,key='e|'+o.wt+'|'+o.mt+(o.demo?'|d':'')+(lp>0?'|l'+lp:'')+(o.eq?'|q'+o.eq:'')+(o.alt?'|a'+o.alt:'');esz[key]=esz[key]||{key,wt:o.wt,mt:o.mt,demo:o.demo,lab:lp,eq:o.eq,alt:o.alt,n:0,ids:[]};esz[key].n++;esz[key].ids.push(o.i);});
     const cEd=o=>cntOpen!==o.key?'':`<tr class="tk-ced"><td></td><td colspan="4">${o.key[0]==='g'
       ?`<select class="inp" data-ced="st">${CC.styles.map(x=>`<option value="${esc(x.k)}"${x.k===o.st?' selected':''}>${esc(x.label)}</option>`).join('')}</select><select class="inp" data-ced="ce">${EST_CEILS.map(([k,l])=>`<option value="${k}"${k===o.ce?' selected':''}>${l}</option>`).join('')}</select><select class="inp" data-ced="ac">${EST_ACCS.map(([k,l])=>`<option value="${k}"${k===o.ac?' selected':''}>${l}</option>`).join('')}</select>`
       :`<label class="ced-w">Weight <input class="inp" data-ced="wt" inputmode="numeric" value="${o.wt}"> lb</label><select class="inp" data-ced="mt">${EST_MOUNTS.map(([k,l])=>`<option value="${k}"${k===o.mt?' selected':''}>${l}</option>`).join('')}</select>`}<small>Changes all ${o.n} · click one on the plan to change just that one</small></td><td></td></tr>`;
@@ -8673,8 +8721,8 @@ function viewEstMeasure(app){
       <div class="tk-tblw"><table class="tk-tbl"><thead><tr><th></th><th>Subject</th><th class="num">Size</th><th class="num">LF</th><th class="num">SF</th><th class="tk-altc" title="Check off as an Add alternate">Alt</th></tr></thead>
       <tbody>${rows||`<tr><td></td><td colspan="5" class="tk-empty">${d.cal?'Nothing measured on this sheet yet. Pick <b>Run</b> or <b>Fill</b> above.':'Set the scale to start measuring.'}</td></tr>`}</tbody></table>
       ${Object.keys(gsz).length||nt||nd?`<table class="tk-tbl tk-cnt"><thead><tr><th></th><th>Counts</th><th class="num" colspan="3">Qty</th><th class="tk-altc">Alt</th></tr></thead><tbody>
-        ${Object.values(gsz).map(o=>`<tr class="tk-cg${hideK.has(o.k)?' off':''}${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set style, ceiling and access"><td><span class="tk-ck">✓</span></td><td class="tk-subj">${o.alt?'<span class="tk-altb" title="Add alternate: priced on its own, not in the base estimate">ALT</span> ':''}${esc(o.nm)} <small>${DUCT_KINDS[o.k].short} · ${o.sub}${o.lab>0?` · <span style="color:#b45309">+${o.lab}% labor</span>`:''}</small></td><td class="num" colspan="3">${o.n}</td><td class="tk-altc"><input type="checkbox" data-altc="${esc(o.key)}"${o.alt?' checked':''} aria-label="Add alternate"></td></tr>${cEd(o)}`).join('')}
-        ${Object.values(esz).map(o=>`<tr class="tk-cg${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set weight and mounting"><td><i class="tk-dot sq" style="background:#0369a1"></i></td><td class="tk-subj">${o.alt?'<span class="tk-altb" title="Add alternate: priced on its own, not in the base estimate">ALT</span> ':''}${o.demo?'<b style="color:#dc2626">Demo</b> equipment':o.eq?esc(((()=>{for(const lt of ['install','clean']){try{const q=estInstStdFor(estAs(e,lt)).equip.find(q=>q.id===o.eq);if(q)return q;}catch(x){}}return null;})()||{name:'Equipment'}).name):'Equipment'} <small>${o.eq?'from Standards':o.wt+' lb · '+(EST_MOUNTS.find(x=>x[0]===o.mt)||[,''])[1]}${o.lab>0?` · <span style="color:#b45309">+${o.lab}% labor</span>`:''}</small></td><td class="num" colspan="3">${o.n}</td><td class="tk-altc"><input type="checkbox" data-altc="${esc(o.key)}"${o.alt?' checked':''} aria-label="Add alternate"></td></tr>${cEd(o)}`).join('')}
+        ${Object.values(gsz).map(o=>`<tr class="tk-cg${hideK.has(o.k)?' off':''}${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set style, ceiling and access"><td><span class="tk-ck">✓</span></td><td class="tk-subj">${o.alt?altB(o.alt):''}${esc(o.nm)} <small>${DUCT_KINDS[o.k].short} · ${o.sub}${o.lab>0?` · <span style="color:#b45309">+${o.lab}% labor</span>`:''}</small></td><td class="num" colspan="3">${o.n}</td><td class="tk-altc"><input type="checkbox" data-altc="${esc(o.key)}"${o.alt?' checked':''} aria-label="Add alternate"></td></tr>${cEd(o)}`).join('')}
+        ${Object.values(esz).map(o=>`<tr class="tk-cg${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set weight and mounting"><td><i class="tk-dot sq" style="background:#0369a1"></i></td><td class="tk-subj">${o.alt?altB(o.alt):''}${o.demo?'<b style="color:#dc2626">Demo</b> equipment':o.eq?esc(((()=>{for(const lt of ['install','clean']){try{const q=estInstStdFor(estAs(e,lt)).equip.find(q=>q.id===o.eq);if(q)return q;}catch(x){}}return null;})()||{name:'Equipment'}).name):'Equipment'} <small>${o.eq?'from Standards':o.wt+' lb · '+(EST_MOUNTS.find(x=>x[0]===o.mt)||[,''])[1]}${o.lab>0?` · <span style="color:#b45309">+${o.lab}% labor</span>`:''}</small></td><td class="num" colspan="3">${o.n}</td><td class="tk-altc"><input type="checkbox" data-altc="${esc(o.key)}"${o.alt?' checked':''} aria-label="Add alternate"></td></tr>${cEd(o)}`).join('')}
         ${nd?`<tr><td><i class="tk-dot sq" style="background:var(--muted)"></i></td><td class="tk-subj">Access doors <small>every ${ft1(per)} ft</small></td><td class="num" colspan="3">${nd}</td><td></td></tr>`:''}</tbody></table>`:''}</div>
       <div class="tk-foot">${Object.values(tot).map(o=>`<div class="tk-fr"><i class="tk-dot" style="background:${DUCT_KINDS[o.k].color}"></i><span>${o.demo?'Demo ':''}${DUCT_KINDS[o.k].label}</span><b>${ft1(o.L)} lf</b><b>${fmtS(o.A)} sf</b></div>`).join('')}
         <div class="tk-fr tk-ft"><span>Sheet total${hideK.size?' (shown types)':''}${ALT.L>0?' · base':''}</span><b>${ft1(TL)} lf</b><b>${fmtS(TA)} sf</b></div>
@@ -8682,13 +8730,14 @@ function viewEstMeasure(app){
     mk.querySelectorAll('[data-mixed]').forEach(x=>x.indeterminate=true);
     // Add alt: runs (a whole run from its row, one part from a part row) and counts (the whole row)
     mk.querySelectorAll('.tk-altc input').forEach(cb=>{cb.onclick=ev=>ev.stopPropagation();cb.ondblclick=ev=>ev.stopPropagation();
-      cb.onchange=()=>{const on=cb.checked;
+      cb.onchange=()=>{if(cb.checked){cb.checked=false;altPick(aid=>doAlt(aid));}else doAlt(null);};
+      const doAlt=aid=>{const on=!!aid;
         if(cb.dataset.altc){const o=gsz[cb.dataset.altc]||esz[cb.dataset.altc];if(!o)return;const before=grSnap(),arr=cb.dataset.altc[0]==='g'?d.grilles:d.tus;
-          o.ids.forEach(i=>{let t=arr[i];if(Array.isArray(t))t=arr[i]={p:[t[0],t[1]],...(arr===d.grilles?{k:'lps'}:{})};if(!t)return;if(on)t.alt=1;else delete t.alt;});
-          grHist(before);saveGrilleSoon();refresh();toast(o.n+(on?' marked Add alt':' back in the base estimate'));return;}
+          o.ids.forEach(i=>{let t=arr[i];if(Array.isArray(t))t=arr[i]={p:[t[0],t[1]],...(arr===d.grilles?{k:'lps'}:{})};if(!t)return;if(on)t.alt=aid;else delete t.alt;});
+          grHist(before);saveGrilleSoon();refresh();toast(o.n+(on?' on '+estAltName(e0,aid):' back in the base bid'));return;}
         const T=cb.dataset.altr?S.estruns.filter(x=>x.id===cb.dataset.altr):estRunsOf(d.id).filter(x=>estGroupOf(x)===cb.dataset.altg);if(!T.length)return;
-        const before=T.map(histClone),after=T.map(x=>{const c=histClone(x);if(on)c.alt=1;else delete c.alt;return c;});
-        putRuns(after);HIST.u.push({k:'edit',before,after,at:now()});HIST.r=[];refresh();toast((T.length>1?T.length+' pieces':'Run')+(on?' marked Add alt — priced on its own':' back in the base estimate'));};});
+        const before=T.map(histClone),after=T.map(x=>{const c=histClone(x);if(on)c.alt=aid;else delete c.alt;return c;});
+        putRuns(after);HIST.u.push({k:'edit',before,after,at:now()});HIST.r=[];refresh();toast((T.length>1?T.length+' pieces':'Run')+(on?' on '+estAltName(e0,aid)+' — priced on its own':' back in the base bid'));};});
     mk.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fk;if(hideK.has(k))hideK.delete(k);else hideK.add(k);if(hideK.size>=used.length)hideK.clear();refresh();});
     mk.querySelectorAll('[data-tw]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const g=b.dataset.tw;if(tkOpen.has(g))tkOpen.delete(g);else tkOpen.add(g);renderPro();});
     {const tw=mk.querySelector('.tk-tblw');if(tw&&keepMk)tw.scrollTop=keepMk;}
@@ -8726,6 +8775,11 @@ function viewEstMeasure(app){
     st.querySelectorAll('[data-tsnap]').forEach(b=>b.onclick=()=>rib.querySelector(`[data-tsnap="${b.dataset.tsnap}"]`).click());
     st.querySelector('#tkZo').onclick=()=>app.querySelector('#ezout').click();st.querySelector('#tkZi').onclick=()=>app.querySelector('#ezin').click();st.querySelector('#tkZf').onclick=fit;
     app.classList.toggle('tk-dayon',dayOn);if(dayOn)dayPanel(mk);
+    {let ch=app.querySelector('#tkDayElse');const D=dayOn?dayPlanGet():null,dy=D&&D.days[dayN-1],oth=dy?[...new Set(dy.segs.map(sg=>sg.it.drawId).filter(Boolean))]:[];
+      if(dy&&oth.length&&!oth.includes(d.id)){if(!ch){ch=document.createElement('div');ch.id='tkDayElse';ch.className='tk-dayelse';app.querySelector('#evWrap').appendChild(ch);}
+        ch.innerHTML=`<span>Day ${dayN} is on another sheet</span>${oth.map(id=>`<button type="button" class="btn sm" data-dge="${id}">Open ${esc((estDrawFind(id)||{}).name||'sheet')} ›</button>`).join('')}`;
+        ch.querySelectorAll('[data-dge]').forEach(b=>b.onclick=()=>{EVW=null;window.removeEventListener('keydown',onKey);go('estmeasure',{estDrawId:b.dataset.dge,replace:true});});}
+      else if(ch)ch.remove();}
   }
   // live dimension while placing points: the segment to the cursor and the run so far, plus a rubber-band line
   let hovT=0;
@@ -8946,12 +9000,12 @@ function viewEstMeasure(app){
       d.tus.forEach((o,i)=>{const pt=estPt(o);if(!pt||estMarkTr(o,d.estId)!==trade)return;const [x,y]=toPx(pt[0],pt[1]),dd=Math.hypot(x-px,y-py);if(dd<best){best=dd;hit=i;}});
       const dm=inst&&demoMode;
       if(hit>=0&&dm){const o=d.tus[hit];if(Array.isArray(o))d.tus[hit]={p:[o[0],o[1]]};const u=d.tus[hit];u.demo=!u.demo;if(!u.demo)delete u.demo;toast(u.demo?'Demo — this unit comes out':'Back to new');}
-      else if(hit>=0)d.tus.splice(hit,1);else d.tus.push(Object.assign({p:[+nx.toFixed(6),+ny.toFixed(6)],wt:+grDef.wt>0?+grDef.wt:50,mt:grDef.mt||'susp',trade},dm?{demo:true}:{}));
+      else if(hit>=0)d.tus.splice(hit,1);else d.tus.push(altTag(Object.assign({p:[+nx.toFixed(6),+ny.toFixed(6)],wt:+grDef.wt>0?+grDef.wt:50,mt:grDef.mt||'susp',trade},dm?{demo:true}:{})));
       grHist(before);saveGrilleSoon();refresh();return;}
     if(!Array.isArray(d.grilles))d.grilles=[];
     const hit=markerAt(cx,cy,'g');
     if(hit)d.grilles.splice(hit.i,1);
-    else{const C=estCnt(estS());d.grilles.push({p:[+nx.toFixed(6),+ny.toFixed(6)],k:grilleKind,st:grDef.st||C.styles[0].k,ce:grDef.ce||'drop',ac:grDef.ac||'ladder',trade});}
+    else{const C=estCnt(estS());d.grilles.push(altTag({p:[+nx.toFixed(6),+ny.toFixed(6)],k:grilleKind,st:grDef.st||C.styles[0].k,ce:grDef.ce||'drop',ac:grDef.ac||'ladder',trade}));}
     grHist(before);saveGrilleSoon();refresh();}
   // the check mark or equipment box under the pointer: {t:'g'|'e', i}
   function markerAt(cx,cy,only){const {nx,ny}=toNorm(cx,cy),[px,py]=toPx(nx,ny),R=Math.max(13,dotR()*2.4);let hit=null,best=R;
@@ -9048,14 +9102,14 @@ function viewEstMeasure(app){
     if(fillStep==='trace'){fillAddPoint(cx,cy);return;}
     const {nx,ny}=toNorm(cx,cy);if(nx<0||nx>1||ny<0||ny>1){toast('Tap inside the drawing');return;}
     {const W=d.w||1,H=d.h||1,X=nx*W,Y=ny*H;   // already filled? don't pour the same piece twice (it would double its linear feet)
-      const dup=estRunsOf(d.id).find(r=>{if(r.widthMode!=='fill'||!r.fillPoly||r.fillPoly.length<6)return false;const fp=r.fillPoly;let c=false;
+      const dup=estRunsOf(d.id).find(r=>{if(r.widthMode!=='fill'||!r.fillPoly||r.fillPoly.length<6||(inst&&!!r.demo!==demoMode))return false;const fp=r.fillPoly;let c=false;
         for(let i=0,j=fp.length-2;i<fp.length;j=i,i+=2){const xi=fp[i]*W,yi=fp[i+1]*H,xj=fp[j]*W,yj=fp[j+1]*H;if(((yi>Y)!==(yj>Y))&&(X<(xj-xi)*(Y-yi)/((yj-yi)||1e-12)+xi))c=!c;}return c;});
       if(dup){toast('Already filled — part of '+(estGroupLabel(estRunsOf(d.id),dup)||'a run'));return;}}
     hint.innerHTML=`${I.info}<span>Filling…</span>`;
     try{const res=await estFillProbe(d,nx,ny);
       if(res.status==='onLine'){toast('Tap in the open space inside the duct');renderBar();return;}
       if(res.status!=='ok'||!res.fillPoly){toast('That space isn’t closed off — pour inside a closed duct, or draw the run instead');renderBar();return;}
-      {const dup=estFillOverlap(d,res.fillPoly);if(dup){toast('Already filled — part of '+(estGroupLabel(estRunsOf(d.id),dup)||'a run'));renderBar();return;}}
+      {const dup=estFillOverlap(d,res.fillPoly,inst?(r=>!!r.demo===demoMode):null);if(dup){toast('Already filled — part of '+(estGroupLabel(estRunsOf(d.id),dup)||'a run'));renderBar();return;}}
       const rs=estRunsOf(d.id);const id=uid();let groupId,role,kind,label='';
       if(!fillGroupId){
         if(fillTarget.mode==='new'){kind=fillTarget.kind;groupId=id;role='main';label=estAutoLabel(rs,kind,fillTarget.demo);}
@@ -9064,6 +9118,7 @@ function viewEstMeasure(app){
       }else{const m=estRunMain(rs,fillGroupId);kind=m?m.kind:(fillTarget.kind||'mps');groupId=fillGroupId;role='fill';}
       const fm=role==='main'?null:estRunMain(rs,groupId),fDemo=inst&&(fm?!!fm.demo:!!fillTarget.demo);
       const run={id,estId:d.estId,drawId:d.id,trade,kind,demo:fDemo,...(inst&&estShape!=='mix'?{shape:estShape}:{}),widthMode:'fill',fillFrac:res.fillFrac,fillPoly:res.fillPoly,center:[],autoCenter:res.autoCenter||[],pts:[+nx.toFixed(5),+ny.toFixed(5)],groupId,role,label,createdAt:now()};
+      altTag(run,role!=='main'?estRunMain(rs,groupId):null);
       S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));refresh();
       {const a=estAreaFt(run,d),lf=estRunLenFt(run,d),wi=estFillWidthFt(run,d)*12;toast((role==='main'?label+' · ':'')+(a<100?ft1(a):Math.round(a))+' sq ft · '+ft1(lf)+' lf'+(wi>0?' · '+(Math.round(wi*2)/2)+'" wide':''));}
     }catch(e){console.warn(e);toast('Fill failed — try again');renderBar();}}
@@ -9393,7 +9448,7 @@ function viewEstMeasure(app){
   // a branch up to 18px; a tap anywhere inside a filled main ties onto it.
   function snapPoint(cx,cy){let best=null,bs=Infinity,bestRun=null;const r=viewer.getBoundingClientRect();
     const sc=(nx,ny)=>[r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH],pxFt=(()=>{const f=estFpp(d);return f>0?scale*baseW/((d.w||1)*f):0;})();
-    estRunsOf(d.id).filter(run=>!hideK.has(run.kind||'mps')).forEach(run=>{const main=estIsMain(run);
+    estRunsOf(d.id).filter(run=>!hideK.has(run.kind||'mps')&&(!inst||!!run.demo===demoMode)).forEach(run=>{const main=estIsMain(run);
       if(estIsFill(run)){const poly=run.fillPoly;if(!poly||poly.length<6)return;let inside=false;
         for(let i=0,j=poly.length-2;i<poly.length;j=i,i+=2){const [xi,yi]=sc(poly[i],poly[i+1]),[xj,yj]=sc(poly[j],poly[j+1]);if(((yi>cy)!==(yj>cy))&&(cx<(xj-xi)*(cy-yi)/((yj-yi)||1)+xi))inside=!inside;}
         if(inside&&bs>4){bs=4;best=[cx,cy];bestRun=estGroupOf(run);}return;}
@@ -9418,7 +9473,8 @@ function viewEstMeasure(app){
       const px=ax+(bx-ax)*t,py=ay+(by-ay)*t,dd=Math.hypot(cx-px,cy-py);if(dd<bd)bd=dd;}
       if(bd<18)hits.push({id:run.id,d:bd-(sub?4:0),a:0,sub});});
     if(!hits.length)return null;
-    hits.sort((p,q)=>(p.d-q.d)||(p.a-q.a)||((q.sub?1:0)-(p.sub?1:0)));return hits[0].id;}
+    const oth=id=>{const x=S.estruns.find(r=>r.id===id);return inst&&x&&!!x.demo!==demoMode?1:0;};   // demo and new duct drawn over each other: the scope you're in is picked first
+    hits.sort((p,q)=>(oth(p.id)-oth(q.id))||(p.d-q.d)||(p.a-q.a)||((q.sub?1:0)-(p.sub?1:0)));return hits[0].id;}
   function undoTap(){const c=tempTaps.pop()||1;tempIds.pop();tempRaw.pop();tempPieces.length=Math.min(tempPieces.length,tempTaps.length);tempArc.length=Math.min(tempArc.length,tempTaps.length);temp.splice(Math.max(0,temp.length-2*c),2*c);}
   // hold Shift (or latch Straight) and the next tap lands dead horizontal, vertical or 45 degrees off the point before it.
   // Angles are measured on the sheet, not in normalized space, so 45 means 45 as drawn even on a page that isn't square.
@@ -9498,7 +9554,7 @@ function viewEstMeasure(app){
     const buf=temp,raw=[].concat(...tempRaw),myTie=tempTie,myTieRun=tempTieRun,myKind=estKind,myDemoTap=demoMode,myShape=estShape;
     // which run this piece belongs to is decided now, at the tap — Finish right after must not split it off
     const id=uid();let groupId,role,label='';
-    const sameK=g=>{const m0=estRunMain(estRunsOf(d.id),g);return !m0||(m0.kind||'mps')===myKind;};   // a run is one duct type
+    const sameK=g=>{const m0=estRunMain(estRunsOf(d.id),g);return !m0||((m0.kind||'mps')===myKind&&(!inst||runForced||!!m0.demo===demoMode));};   // a run is one duct type
     if(myTie&&myTieRun&&sameK(estGroupOf(S.estruns.find(x=>x.id===myTieRun)||{id:myTieRun}))){groupId=estGroupOf(S.estruns.find(x=>x.id===myTieRun)||{id:myTieRun});role='branch';}        // tapped onto an existing run of its type -> branch of it
     else if(runGroup&&runForced&&sameK(runGroup)){groupId=runGroup;role='branch';}    // 'Add a branch' from a run's editor
     else{groupId=id;role='main';}                                    // first piece -> the main run
@@ -9515,13 +9571,14 @@ function viewEstMeasure(app){
     if(exit){runGroup=null;}   // Add run stays on the same run; Finish ends it
     if(role==='main'){const jp=estJoinPlan(d,estRunsOf(d.id).concat([run]),run.id),me=jp.after.find(x=>x.id===run.id);
       if(me){run.groupId=me.groupId;run.role='branch';run.label='';role='branch';}}   // drawn on its own but touching a run of the same type: a branch of it
+    altTag(run,run.role!=='main'?estRunMain(estRunsOf(d.id),run.groupId):null);
     S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
     if(estShape!=='mix'){estShape='mix';renderPro();}
     refresh();
     if(o.lfOnly||tw){toast((role==='branch'?'Branch':run.label)+' · '+ft1(estLenFt(run.pts,d))+' lf'+(tw?' · '+tw+'″':'')+(run.demo?' demo':'')+' added');return;}   // linear feet only: the line is exactly your taps, no width/sf
     hint.innerHTML=`${I.info}<span>Reading width…</span>`;
     const two=!o.noSnap&&!run.tieStart&&(raw.length?raw.length:pts.length)===4;if(two)hint.innerHTML=`${I.info}<span>Finding the duct path…</span>`;
-    try{const m=await estMeasureRun(d,pts,!o.noSnap,raw.length===pts.length?null:raw,{route:two,onNoRoute:()=>toast('Couldn’t follow the duct between the two taps — add a tap at each turn')});
+    try{const m=await estMeasureRun(d,pts,!o.noSnap,raw.length===pts.length?null:raw,{route:two,demo:inst?demoMode:null,onNoRoute:()=>toast('Couldn’t follow the duct between the two taps — add a tap at each turn')});
       if(m){{const keep=run.tieStart?run.pts.slice(0,2):null;run.pts=m.pts;if(keep){run.pts[0]=keep[0];run.pts[1]=keep[1];}}run.segW=m.segW;/* measured points (centred, elbows as arcs) always go with their widths */run.wProf=m.wProf;run.edgeL=m.edgeL;run.edgeR=m.edgeR;}
       else{const img=await estImage(d);const e=estDetectEdges(pts,img,estMaxPx(d,img));
         if(e){run.edgeL=e.edgeL;run.edgeR=e.edgeR;}
