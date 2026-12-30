@@ -648,7 +648,8 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .cmp-t td.n i{font-style:normal;font-size:11px;color:var(--muted);margin-left:5px}.cmp-t td.t{text-align:right;font-size:12px;color:var(--muted);white-space:normal}
 .cmp-t tr.sec td{background:var(--surface-2);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);position:sticky;left:0}
 .cmp-x{float:left;border:0;background:none;font-size:16px;color:var(--muted);cursor:pointer;padding:0 4px}
-.pp-blk{border-top:1px solid var(--line);padding:8px 0 4px}.pp-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.pp-at{margin-left:auto;font-size:11.5px;color:var(--muted)}.pp-h .btn{min-height:0;padding:3px 12px;font-size:12.5px}
+.pp-blk{border-top:1px solid var(--line);padding:8px 0 4px}.pp-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.pp-lay{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}.pp-lay label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}.pp-lay .inp{max-width:140px}
+.pp-at{margin-left:auto;font-size:11.5px;color:var(--muted)}.pp-h .btn{min-height:0;padding:3px 12px;font-size:12.5px}
 .pp-ol{margin:4px 0 4px;padding-left:20px;font-size:13px;line-height:1.45}.pp-exc{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:6px 0 4px;font-size:12.5px}
 .pp-exc span{border:1px solid #c9a27f;margin:-1px 0 0 -1px;background:#fde3cc;color:#3b2a1a;padding:2px 6px;display:flex;gap:8px}.pp-exc i{font-style:normal;width:10px;text-align:center}
 .dp-filt{margin:-2px 0 10px}.dp-hidn{font-size:12px;color:var(--muted);margin:-4px 0 10px}
@@ -7502,12 +7503,22 @@ function estProp(){const co=(S.estsetArr&&S.estsetArr[0])||{},P=co.prop||{};cons
 /* The proposal sheet: rows 21-38 are each one cell merged across B:S (18 columns), a long line two rows deep; the include list sits in rows 21-30, the notes in 31-38,
    the exclusions in W17:X34 (x, then the item). Excel only pastes onto merged cells when the copy has the same merges, so the copy is built in exactly that shape. */
 const EST_PROP_XL={span:18,perRow:130,inc:10,notes:8,exc:18,at:{inc:'B21',notes:'B31',both:'B21',exc:'W17'}};
-function estPropRows(t){return Math.max(1,Math.ceil(String(t).length/EST_PROP_XL.perRow));}
-function estPropFit(P){P=P||estProp();const n=(L)=>1+L.reduce((a,x,i)=>a+estPropRows((i+1)+'. '+x),0);return {inc:n(P.inc),notes:n(P.notes),exc:P.exc.length};}
-function estPropClip(part){const P=estProp(),X=EST_PROP_XL,ff="font-family:Arial,sans-serif;font-size:11pt;vertical-align:top;text-align:left;",u=ff+"text-decoration:underline;text-underline-style:single;",tr=h=>`<tr style="height:${h}pt">`;
+/* where it goes on the proposal sheet: the company's own cells if set in Edit, else the sheet as sent */
+const estXlCol=c=>String(c).toUpperCase().split('').reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0),estXlColN=n=>{let o='';while(n>0){const m=(n-1)%26;o=String.fromCharCode(65+m)+o;n=(n-1-m)/26;}return o;};
+const estXlCell=v=>{const m=/^\s*([A-Za-z]{1,3})\s*(\d{1,5})\s*$/.exec(String(v||''));return m?{c:m[1].toUpperCase(),r:+m[2],s:m[1].toUpperCase()+(+m[2])}:null;};
+function estPropXL(at){const D=EST_PROP_XL,co=(S.estsetArr&&S.estsetArr[0])||{},A=at||((co.prop&&co.prop.at)||{}),cl=(k,d)=>estXlCell(A[k])||estXlCell(d);
+  const I=cl('inc',D.at.inc),N=cl('notes',D.at.notes),E=cl('exc',D.at.exc),num=(v,d,lo,hi)=>{v=Math.round(+v);return v>=lo&&v<=hi?v:d;};
+  const span=num(A.span,D.span,1,60),nRows=num(A.notesRows,D.notes,1,200),eRows=num(A.excRows,D.exc,1,200);
+  const both=I.c===N.c&&N.r>I.r,iRows=both?N.r-I.r:num(A.incRows,D.inc,1,200);
+  const rg=(c,rows,w)=>c.s+':'+estXlColN(estXlCol(c.c)+w-1)+(c.r+rows-1);
+  return {span,perRow:Math.max(20,Math.round(D.perRow*span/D.span)),inc:iRows,notes:nRows,exc:eRows,both,at:{inc:I.s,notes:N.s,both:I.s,exc:E.s},
+    rng:{inc:rg(I,iRows,span),notes:rg(N,nRows,span),exc:rg(E,eRows,2)},raw:{inc:I.s,notes:N.s,exc:E.s,span,notesRows:nRows,excRows:eRows,incRows:iRows}};}
+function estPropRows(t,X){return Math.max(1,Math.ceil(String(t).length/(X||estPropXL()).perRow));}
+function estPropFit(P,X){P=P||estProp();X=X||estPropXL();const n=(L)=>1+L.reduce((a,x,i)=>a+estPropRows((i+1)+'. '+x,X),0);return {inc:n(P.inc),notes:n(P.notes),exc:P.exc.length};}
+function estPropClip(part){const P=estProp(),X=estPropXL(),ff="font-family:Arial,sans-serif;font-size:11pt;vertical-align:top;text-align:left;",u=ff+"text-decoration:underline;text-underline-style:single;",tr=h=>`<tr style="height:${h}pt">`;
   const line=(t,b,rows)=>{const st=u+(b?'font-weight:bold;':'')+(rows>1?'white-space:normal;':'white-space:nowrap;');
     let o=tr(14.25)+`<td colspan="${X.span}"${rows>1?` rowspan="${rows}"`:''} style="${st}">${t?`<font face="Arial" style="font-size:11pt">${b?'<b>':''}<u>${esc(t)}</u>${b?'</b>':''}</font>`:''}</td></tr>`;for(let i=1;i<rows;i++)o+=tr(14.25)+'</tr>';return o;};
-  const blk=(head,L,size)=>{let h=line(head,true,1),t=[head],used=1;L.forEach((x,i)=>{const s=(i+1)+'. '+x,r=estPropRows(s);h+=line(s,false,r);t.push(s);for(let k=1;k<r;k++)t.push('');used+=r;});
+  const blk=(head,L,size)=>{let h=line(head,true,1),t=[head],used=1;L.forEach((x,i)=>{const s=(i+1)+'. '+x,r=estPropRows(s,X);h+=line(s,false,r);t.push(s);for(let k=1;k<r;k++)t.push('');used+=r;});
     for(;used<size;used++){h+=line('',false,1);t.push('');}return {h,t};};
   let html='',txt=[];
   if(part==='inc'||part==='both'){const b=blk('Proposed Price To Include:',P.inc,X.inc);html+=b.h;txt=txt.concat(b.t);}
@@ -7519,30 +7530,45 @@ function estPropClip(part){const P=estProp(),X=EST_PROP_XL,ff="font-family:Arial
 async function estPropCopy(part){const c=estPropClip(part);
   try{if(window.ClipboardItem&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([c.html],{type:'text/html'}),'text/plain':new Blob([c.text],{type:'text/plain'})})]);}
     else await navigator.clipboard.writeText(c.text);toast('Copied — click '+c.at+' on the Proposal sheet and paste');}catch(x){toast('Copy isn’t available here');}}
-function estPropHtml(e){if(estIsInstall(e))return '';const P=estProp(),ol=L=>`<ol class="pp-ol">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`;
+function estPropHtml(e){if(estIsInstall(e))return '';const P=estProp(),XA=estPropXL().at,XB=estPropXL().both,ol=L=>`<ol class="pp-ol">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`;
   return `<div class="card pp-card" style="padding:12px 16px;margin-top:12px"><div class="eyebrow" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span>Proposal text</span><button type="button" class="linkbtn" id="ppEdit" style="text-transform:none;letter-spacing:0">Edit</button></div>
-    <p class="cl-note" style="margin:0 0 8px;font-size:12.5px">Copy, click the cell shown on the Proposal sheet and paste — it comes in with the sheet's merged lines, underlines and shaded exclusion boxes.</p>${(()=>{const F=estPropFit(P),X=EST_PROP_XL,w=[];
-      if(F.inc>X.inc)w.push(`the include list needs ${F.inc} rows (rows 21–30 hold ${X.inc})`);if(F.notes>X.notes)w.push(`the notes need ${F.notes} rows (rows 31–38 hold ${X.notes})`);if(F.exc>X.exc)w.push(`${F.exc} exclusions (W17:X34 holds ${X.exc})`);
+    <p class="cl-note" style="margin:0 0 8px;font-size:12.5px">Copy, click the cell shown on the Proposal sheet and paste — it comes in with the sheet's merged lines, underlines and shaded exclusion boxes.</p>${(()=>{const X=estPropXL(),F=estPropFit(P,X),w=[];
+      if(F.inc>X.inc)w.push(`the include list needs ${F.inc} rows (${X.rng.inc} holds ${X.inc})`);if(F.notes>X.notes)w.push(`the notes need ${F.notes} rows (${X.rng.notes} holds ${X.notes})`);if(F.exc>X.exc)w.push(`${F.exc} exclusions (${X.rng.exc} holds ${X.exc})`);
       return w.length?`<p class="cl-note" style="margin:0 0 8px;font-size:12.5px;color:#b45309">Too long for the proposal sheet: ${w.join('; ')}. It will run into the next part of the sheet — shorten it in Edit.</p>`:'';})()}
-    <div class="pp-blk"><div class="pp-h"><b>Proposed Price To Include</b><span class="pp-at">paste at B21</span><button type="button" class="btn sm" data-ppc="inc">Copy</button></div>${ol(P.inc)}</div>
-    <div class="pp-blk"><div class="pp-h"><b>Notes</b><span class="pp-at">paste at B31</span><button type="button" class="btn sm" data-ppc="notes">Copy</button></div>${ol(P.notes)}</div>
-    <div class="pp-blk"><div class="pp-h"><b>Exclusions</b><span class="pp-at">paste at W17</span><button type="button" class="btn sm" data-ppc="exc">Copy</button></div><div class="pp-exc">${P.exc.map(x=>`<span><i>x</i>${esc(x)}</span>`).join('')}</div></div>
-    <button type="button" class="btn block" data-ppc="both" style="margin-top:8px">Copy include + notes together · paste at B21</button></div>`;}
+    <div class="pp-blk"><div class="pp-h"><b>Proposed Price To Include</b><span class="pp-at">paste at ${XA.inc}</span><button type="button" class="btn sm" data-ppc="inc">Copy</button></div>${ol(P.inc)}</div>
+    <div class="pp-blk"><div class="pp-h"><b>Notes</b><span class="pp-at">paste at ${XA.notes}</span><button type="button" class="btn sm" data-ppc="notes">Copy</button></div>${ol(P.notes)}</div>
+    <div class="pp-blk"><div class="pp-h"><b>Exclusions</b><span class="pp-at">paste at ${XA.exc}</span><button type="button" class="btn sm" data-ppc="exc">Copy</button></div><div class="pp-exc">${P.exc.map(x=>`<span><i>x</i>${esc(x)}</span>`).join('')}</div></div>
+    ${XB?`<button type="button" class="btn block" data-ppc="both" style="margin-top:8px">Copy include + notes together · paste at ${XA.inc}</button>`:''}</div>`;}
 function estPropWire(root){root.querySelectorAll('[data-ppc]').forEach(b=>b.onclick=()=>estPropCopy(b.dataset.ppc));const ed=root.querySelector('#ppEdit');if(ed)ed.onclick=()=>estPropEdit();}
-function estPropEdit(){const P=estProp(),bd=document.createElement('div');
+function estPropEdit(){const P=estProp(),bd=document.createElement('div'),X0=estPropXL();
   const ta=(k,lab)=>`<label class="cl-subhead" style="display:block;margin:10px 0 4px">${lab}</label><textarea class="inp" data-pk="${k}" rows="${Math.min(14,P[k].length+1)}" style="width:100%;font:inherit;font-size:14px;line-height:1.45">${esc(P[k].join('\n'))}</textarea>`;
   bd.innerHTML=`<p class="cl-note" style="margin:0">One item per line — numbers are added when it's copied. These are the company's wording, used on every cleaning estimate.</p>${ta('inc','Proposed Price To Include')}${ta('notes','Notes')}${ta('exc','Exclusions')}
-    <p class="cl-note" id="ppFit" style="margin:10px 0 0;font-size:12.5px"></p><button type="button" class="linkbtn" id="ppDef" style="margin-top:8px">Back to the original wording</button>`;
+    <div class="cl-subhead" style="margin:16px 0 4px">Where it goes on the proposal sheet</div>
+    <p class="cl-note" style="margin:0 0 6px;font-size:12.5px">The top-left cell of each part, and how many rows it has. Copies are built to that exact size, so Excel pastes them onto the merged lines.</p>
+    <div class="pp-lay">${[['inc','Include list starts at'],['notes','Notes start at'],['exc','Exclusions start at']].map(([k,l])=>`<label><span>${l}</span><input class="inp" data-pl="${k}" value="${esc(X0.raw[k])}" maxlength="8" style="text-transform:uppercase"></label>`).join('')}
+      <label><span>Rows for the include list</span><input class="inp" data-pl="incRows" inputmode="numeric" value="${X0.raw.incRows}"></label>
+      <label><span>Rows for the notes</span><input class="inp" data-pl="notesRows" inputmode="numeric" value="${X0.raw.notesRows}"></label>
+      <label><span>Rows for the exclusions</span><input class="inp" data-pl="excRows" inputmode="numeric" value="${X0.raw.excRows}"></label>
+      <label><span>Columns each line is merged across</span><input class="inp" data-pl="span" inputmode="numeric" value="${X0.raw.span}"></label></div>
+    <p class="cl-note" id="ppLay" style="margin:6px 0 0;font-size:12.5px"></p>
+    <p class="cl-note" id="ppFit" style="margin:10px 0 0;font-size:12.5px"></p>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px"><button type="button" class="linkbtn" id="ppDef">Back to the original wording</button><button type="button" class="linkbtn" id="ppDefL">Back to the original cells</button></div>`;
   const ft=document.createElement('div');ft.style.cssText='display:flex;gap:8px;width:100%';ft.innerHTML=`<button type="button" class="btn block" id="pX" style="flex:1">Cancel</button><button type="button" class="btn primary block" id="pS" style="flex:1">Save</button>`;
   const ctl=sheetShell({title:'Proposal text',bodyNode:bd,footNode:ft});
   const rd=()=>{const o={};bd.querySelectorAll('[data-pk]').forEach(t=>{o[t.dataset.pk]=t.value.split('\n').map(x=>x.replace(/^\s*(\d+[.)]|x\t|x\s{2,})\s*/i,'').trim()).filter(Boolean);});return o;};
-  const fit=()=>{const F=estPropFit(rd()),X=EST_PROP_XL,ok=(a,b)=>a<=b?'':' style="color:#b45309;font-weight:600"';bd.querySelector('#ppFit').innerHTML=`Room on the proposal sheet: include <b${ok(F.inc,X.inc)}>${F.inc} of ${X.inc}</b> rows · notes <b${ok(F.notes,X.notes)}>${F.notes} of ${X.notes}</b> rows · exclusions <b${ok(F.exc,X.exc)}>${F.exc} of ${X.exc}</b>. A line over about ${X.perRow} letters takes two rows.`;};
-  bd.querySelectorAll('[data-pk]').forEach(t=>t.oninput=fit);fit();
+  const rl=()=>{const o={};bd.querySelectorAll('[data-pl]').forEach(i=>{const v=i.value.trim();if(v)o[i.dataset.pl]=/Rows$|span/.test(i.dataset.pl)?+v:v.toUpperCase();});return o;};
+  const lay=()=>{const A=rl(),X=estPropXL(A),bad=['inc','notes','exc'].filter(k=>!estXlCell(A[k]));const ir=bd.querySelector('[data-pl="incRows"]');ir.disabled=X.both;if(X.both)ir.value=X.inc;
+    bd.querySelector('#ppLay').innerHTML=(bad.length?`<b style="color:#b45309">Not a cell: ${bad.map(k=>({inc:'include',notes:'notes',exc:'exclusions'})[k]).join(', ')}</b> — use a column letter and row number, like B21. `:'')
+      +`Include fills <b>${X.rng.inc}</b> · notes <b>${X.rng.notes}</b> · exclusions <b>${X.rng.exc}</b> (x, then the item).${X.both?' Include rows run up to the notes.':' The notes aren’t right below the include list, so there’s no copy-both button.'}`;return X;};
+  const fit=()=>{const X=lay(),F=estPropFit(rd(),X),ok=(a,b)=>a<=b?'':' style="color:#b45309;font-weight:600"';bd.querySelector('#ppFit').innerHTML=`Room: include <b${ok(F.inc,X.inc)}>${F.inc} of ${X.inc}</b> rows · notes <b${ok(F.notes,X.notes)}>${F.notes} of ${X.notes}</b> rows · exclusions <b${ok(F.exc,X.exc)}>${F.exc} of ${X.exc}</b>. A line over about ${X.perRow} letters takes two rows.`;};
+  bd.querySelectorAll('[data-pk],[data-pl]').forEach(t=>t.oninput=fit);fit();
   const save=async prop=>{const co=(S.estsetArr&&S.estsetArr[0])||{id:'default'},cd=JSON.parse(JSON.stringify(co));cd.id=co.id||'default';if(prop)cd.prop=prop;else delete cd.prop;S.estsetArr=[cd];ctl.close();
     await pPut('estsettings',cd).catch(()=>toast('Not saved — check connection'));toast('Proposal text saved');render();};
   ft.querySelector('#pX').onclick=()=>ctl.close();
-  bd.querySelector('#ppDef').onclick=()=>save(null);
-  ft.querySelector('#pS').onclick=()=>save(rd());}
+  const atOf=()=>{const A=rl(),X=estPropXL(A);return ['inc','notes','exc'].every(k=>estXlCell(A[k]))?X.raw:null;};
+  bd.querySelector('#ppDef').onclick=()=>{const a=atOf();save(a?{at:a}:null);};
+  bd.querySelector('#ppDefL').onclick=()=>{const o=rd();save(o);};
+  ft.querySelector('#pS').onclick=()=>{const a=atOf();if(!a){toast('Fix the cells first — like B21');return;}save(Object.assign(rd(),{at:a}));};}
 /* unlocking: show the job as it stands and as it would come out on today's company standards, and switch only when asked */
 function estUnlockSnap(e){const raw=estRawOf(e),o={};let tr=[];try{tr=estTradesOf(raw).filter(t=>t==='clean'||t==='install');}catch(x){}if(!tr.length)tr=[estIsInstall(raw)?'install':'clean'];
   estTick.clear();tr.forEach(t=>{const x=estAs(raw,t);let P=null;try{P=t==='install'?estInstall(x):estCleanBuild(x);}catch(q){}if(!P)return;
