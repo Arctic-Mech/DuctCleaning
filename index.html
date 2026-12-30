@@ -610,6 +610,9 @@ details.ins-hf .ins-car{display:inline-block;color:var(--muted);font-size:11px;m
 .ins-subbd{margin:0 0 4px 14px}.ins-subbd .ib-row{padding:7px 0;font-size:13px}.ins-subbd .ib-row .ib-v{font-weight:500}
 details.lib-sug{border:1px solid var(--line);border-radius:10px;margin:6px 0;padding:0 10px}details.lib-sug>summary{cursor:pointer;padding:10px 0;font-weight:600;font-size:13.5px;list-style:none}
 details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>summary::before{content:'▸';display:inline-block;margin-right:8px;color:var(--muted);transition:transform .15s}details.lib-sug[open]>summary::before{transform:rotate(90deg)}
+.coch{display:grid;grid-template-columns:22px 1fr auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;cursor:pointer}.coch input{width:18px;height:18px}
+.coch-v{white-space:nowrap;color:var(--muted)}.coch-v b{color:var(--fg)}.coch em{font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px;margin-left:6px;white-space:nowrap}
+.coch-new{background:#dcfce7;color:#166534}.coch-old{background:var(--surface-2,#f1f5f9);color:var(--muted)}
 .lib-n{color:var(--muted);font-weight:500;font-size:12px;margin-left:4px}
 .ib-row{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
 .ib-row:last-child{border-bottom:none}
@@ -4303,6 +4306,41 @@ async function estAutoRetune(force){const v0=S.estsetArr&&S.estsetArr[0];
     v.tuned=tuned;v.tunedSig=sig;S.estsetArr=[v];await pPut('estsettings',v).catch(()=>{});return true;}finally{estTuning=false;}}
 function estAutoRetuneSoon(){if(!(S.estsetArr&&S.estsetArr[0]))return;if(!estSettings().autoTune)return;setTimeout(()=>estAutoRetune().then(ch=>{if(ch)render();}).catch(()=>{}),30);}
 // write a kind of labor's numbers back into the standards document (cleaning keeps its original fields)
+// Standards as estimates actually read them (defaults filled in), so two docs compare figure by figure
+function estStdNorm(s){s=s||{};const g={};['lfPerDoor','hrPerGrille','hrPerTu','wideIn','wideF','narrowIn','narrowF'].forEach(k=>g[k]=+s[k]||0);
+  const strip=b=>{const o=JSON.parse(JSON.stringify(b));delete o.pk;delete o.condF;return o;};
+  return {gen:g,cats:Object.fromEntries(EST_CATS.map(([c])=>[c,estCatBase(s,c)])),cnt:JSON.parse(JSON.stringify(estCnt(s))),inst:strip(estBuildStd(s,'install')),cbuild:strip(estBuildStd(s,'clean'))};}
+function estStdDiff(a,b,path,out){path=path||[];out=out||[];
+  const isO=x=>x&&typeof x==='object'&&!Array.isArray(x),idk=arr=>arr.length&&arr.every(x=>isO(x)&&(x.id!=null||x.k!=null))?(arr[0].id!=null?'id':'k'):null;
+  if(Array.isArray(a)&&Array.isArray(b)){const ka=idk(a),kb=idk(b),key=ka||kb;
+    if(key&&(!a.length||ka===key)&&(!b.length||kb===key)){const ids=[...new Set(b.map(x=>x[key]).concat(a.map(x=>x[key])))];
+      ids.forEach(v=>{const x=a.find(o=>o[key]===v),y=b.find(o=>o[key]===v),sg=path.concat([{key,v}]);if(x&&y)estStdDiff(x,y,sg,out);else out.push({path:sg,a:x,b:y});});return out;}
+    if(a.length===b.length&&a.every(x=>!isO(x)&&!Array.isArray(x))){a.forEach((x,i)=>estStdDiff(x,b[i],path.concat([i]),out));return out;}
+    if(JSON.stringify(a)!==JSON.stringify(b))out.push({path,a,b});return out;}
+  if(isO(a)&&isO(b)){[...new Set(Object.keys(b).concat(Object.keys(a)))].forEach(k=>estStdDiff(a[k],b[k],path.concat([k]),out));return out;}
+  if(typeof a==='number'&&typeof b==='number'){if(Math.abs(a-b)>1e-9)out.push({path,a,b});return out;}
+  if(JSON.stringify(a)!==JSON.stringify(b))out.push({path,a,b});return out;}
+function estStdDiffLabel(d,T){const P=d.path,W={hrPerLf:'hours per lf',hrPerSf:'hours per sf',hrPerBranch:'hours per branch',lfPerDoor:'access door every ___ ft',hrPerGrille:'hours per grille',hrPerTu:'hours per equipment item',
+    wideIn:'wide duct over (in)',wideF:'wide duct ×',narrowIn:'narrow duct under (in)',narrowF:'narrow duct ×',zoneHr:'hours per zone',contingency:'contingency %',crew:'crew size',dayHr:'hours per day',hr:'hours',name:'name',group:'group',label:'name',f:'×',
+    allowList:'allowances list',hard:'hard lid ceiling ×',lift:'from a lift ×',max:'up to (lb)',seam:'seam allowance (in)',depth:'assumed depth (in)',extra:'fittings, hangers & sealant %',tax:'sales tax %',price:'price',gauges:'gauge',wt:'weight',mount:'mounting',ceil:'ceiling',acc:'access',styles:'grille style',type:'',bands:'',heightF:'height',equip:'',conds:'condition'};
+  const G={gen:'General',cnt:'Grille & equipment time',inst:'Install build-up',cbuild:'Cleaning build-up'},parts=[];
+  P.forEach((sg,i)=>{const prev=P[i-1];
+    if(i===0){parts.push(G[sg]||'');return;}
+    if(prev==='cats'&&i===1){parts.push((EST_CATS.find(x=>x[0]===sg)||[,sg])[1]);return;}
+    if(typeof sg==='object'){let it=i===P.length-1?(d.b||d.a):null;
+      if(!it&&T){let o=T;for(let j=0;j<=i&&o;j++){const q=P[j];o=typeof q==='object'?(Array.isArray(o)?o.find(x=>x[q.key]===q.v):null):o[q];}it=o;}   // the item's name, not its id
+      it=it||{};parts.push(String(it.name||it.label||sg.v));return;}
+    if(typeof sg==='number'){if(prev==='bands')parts.push(estBandLabel(sg));else if(prev==='heightF')parts.push(EST_HEIGHTS[sg]?EST_HEIGHTS[sg][0]+' ×':'#'+(sg+1));else parts.push('#'+(sg+1));return;}
+    if(prev==='type'){parts.push(((EST_KINDS.find(x=>x[0]===sg)||[,sg])[1])+' ×');return;}
+    if(prev==='mount'){parts.push(((EST_MOUNTS.find(x=>x[0]===sg)||[,sg])[1])+' ×');return;}
+    if(sg==='cats')return;parts.push(W[sg]!=null?W[sg]:sg);});
+  return parts.filter(Boolean).join(' · ');}
+function estStdDiffVal(x){if(x===undefined)return '—';if(typeof x==='number')return String(+x.toFixed(4));if(typeof x==='string')return x;if(Array.isArray(x))return x.length+' items';if(x&&typeof x==='object')return x.name||x.label||'item';return String(x);}
+function estStdApply(N,d){let o=N;const P=d.path;
+  for(let i=0;i<P.length-1;i++){const sg=P[i];if(typeof sg==='object'){const ix=o.findIndex(x=>x[sg.key]===sg.v);if(ix<0)return;o=o[ix];}else{if(o[sg]==null)o[sg]=typeof P[i+1]==='number'?[]:{};o=o[sg];}}
+  const L=P[P.length-1];
+  if(typeof L==='object'){const ix=o.findIndex(x=>x[L.key]===L.v);if(d.b===undefined){if(ix>=0)o.splice(ix,1);}else if(ix>=0)o[ix]=JSON.parse(JSON.stringify(d.b));else o.push(JSON.parse(JSON.stringify(d.b)));}
+  else if(d.b===undefined)delete o[L];else o[L]=JSON.parse(JSON.stringify(d.b));}
 function estSetCat(doc,c,m){doc.cats=Object.assign({},doc.cats||{});
   if(c==='clean'){doc.hrPerLf=m.hrPerLf;doc.hrPerSf=m.hrPerSf;doc.hrPerBranch=m.hrPerBranch;doc.fMps=m.type.mps;doc.fLps=m.type.lps;doc.fRet=m.type.ret;doc.fExh=m.type.exh;doc.cats.clean={bands:m.bands.slice()};}
   else doc.cats[c]={hrPerLf:m.hrPerLf,hrPerSf:m.hrPerSf,hrPerBranch:m.hrPerBranch,type:Object.assign({},m.type),bands:m.bands.slice()};return doc;}
@@ -4625,13 +4663,14 @@ function estStandardsSheet(tab0,job){
     const bl=body.querySelector('#blendStart');if(bl||cur.blendAsked)doc.blendStart=bl?bl.checked:cur.blendStart;
     const on1=body.querySelector('#oneNum');doc.oneNumber=on1?on1.checked:cur.oneNumber;doc.inst=readBuild('install','i');doc.cbuild=readBuild('clean','c');doc.tuned=(S.estsetArr&&S.estsetArr[0]&&S.estsetArr[0].tuned)||{};doc.tunedSig='';return doc;};
   const save=async(msg,toCo)=>{const doc=build();
-    if(job&&toCo){   // the same figures as company standards too: keep the company's own tuning and display choices
-      const co=(S.estsetArr&&S.estsetArr[0])||{},cd=Object.assign({},doc,{id:'default',tuned:co.tuned||{},tunedSig:'',autoTune:!!co.autoTune,show:co.show||{},oneNumber:co.oneNumber});
-      ['shapeOk','blendStart','shapeAsked','blendAsked','bandShape'].forEach(k=>{if(k in co)cd[k]=co[k];else delete cd[k];});
-      S.estsetArr=[cd];await pPut('estsettings',cd).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});}
+    if(job&&toCo&&toCo.length){   // only the figures you ticked change on the company standards; everything else there stays
+      const co=(S.estsetArr&&S.estsetArr[0])||{id:'default'},N=estStdNorm(co),cd=JSON.parse(JSON.stringify(co));cd.id=co.id||'default';
+      toCo.forEach(d=>estStdApply(N,d));const grp=new Set(toCo.map(d=>d.path[0]==='cats'?'cats:'+d.path[1]:d.path[0]));
+      grp.forEach(g=>{if(g==='gen')Object.assign(cd,N.gen);else if(g.startsWith('cats:'))estSetCat(cd,g.slice(5),N.cats[g.slice(5)]);else cd[g]=N[g];});
+      cd.tunedSig='';S.estsetArr=[cd];await pPut('estsettings',cd).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});}
     if(job){delete doc.tuned;doc.tunedSig='';doc.autoTune=false;doc.show=cur.show||{};doc.oneNumber=cur.oneNumber;doc.id='job';
       job.own=doc;job.lock=Object.assign(estLockSnap(doc),{own:true});estTick.clear();
-      await pPut('estimates',job).catch(()=>toast('Not saved — check connection'));render();if(msg)toast(toCo?'Saved for this job and as company standards':msg==='Standards saved'?'Saved for this job only':msg);return;}
+      await pPut('estimates',job).catch(()=>toast('Not saved — check connection'));render();if(msg)toast(toCo&&toCo.length?`Saved for this job · ${toCo.length} company figure${toCo.length>1?'s':''} changed`:msg==='Standards saved'?'Saved for this job only':msg);return;}
     S.estsetArr=[doc];await pPut('estsettings',doc).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});render();markInUse();if(msg)toast(msg);};
   // fine-tune: from the jobs marked "use to fine-tune" with actual hours
   function renderTune(){const pane=body.querySelector('[data-pane="tune"]');const n=S.estimates.filter(e=>e.tuneUse&&e.actual).length,auto=estSettings().autoTune;
@@ -4663,16 +4702,28 @@ function estStandardsSheet(tab0,job){
     {const on1=pane.querySelector('#oneNum');if(on1)on1.onchange=async()=>{await save(on1.checked?'Estimates show one hours figure':'Estimates show hours by lf and by sf');renderTune();};}
     pane.querySelectorAll('[data-apply]').forEach(b=>b.onclick=async()=>{const c=b.dataset.apply,t=estTune(c);if(!t)return;writeCat(c,t.sug);await save('Done — '+EST_CATS.find(x=>x[0]===c)[1]+' numbers updated');renderTune();});}
   let foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Save standards';
-  if(job){foot=document.createElement('div');foot.style.cssText='display:flex;gap:8px';
+  if(job){foot=document.createElement('div');foot.style.cssText='display:flex;gap:8px;width:100%';
     foot.innerHTML=`<button type="button" class="btn block" id="stdCo" style="flex:1">Save to company standards</button><button type="button" class="btn primary block" id="stdJob" style="flex:1">Save for this job</button>`;}
   const ctl=sheetShell({title:job?'Standards — this job':'Estimating standards',bodyNode:body,footNode:foot});
   if(job){const jc=body.querySelector('#jsCompany');if(jc)jc.onclick=()=>{ctl.close();estStandardsSheet(tab0);};
     const jr=body.querySelector('#jsReset');if(jr)jr.onclick=async()=>{job.own=null;job.lock=null;estTick.clear();await pPut('estimates',job).catch(()=>toast('Not saved — check connection'));ctl.close();render();toast('This job follows the company standards again');};}
   if(!job)foot.onclick=async()=>{await save('Standards saved');ctl.close();};
   else{foot.querySelector('#stdJob').onclick=async()=>{await save('Standards saved');ctl.close();};
-    const co=foot.querySelector('#stdCo');let armed=0;   // two clicks: this changes every estimate that follows the company standards
-    co.onclick=async()=>{if(!armed){armed=1;co.textContent='Click again: every estimate on company standards changes';co.classList.add('danger');setTimeout(()=>{if(armed===1){armed=0;co.textContent='Save to company standards';co.classList.remove('danger');}},4000);return;}
-      armed=2;await save('Standards saved',true);ctl.close();};}
+    const doc0=estStdNorm(build());   // what the window opened with: tells a change you made here from this job's own older figures
+    foot.querySelector('#stdCo').onclick=()=>{const nw=estStdNorm(build()),co=estStdNorm((S.estsetArr&&S.estsetArr[0])||{}),D=estStdDiff(co,nw);
+      const pk=d=>JSON.stringify(d.path),now=new Set(estStdDiff(doc0,nw).map(pk));
+      if(!D.length){toast('Company standards already have these figures');return;}
+      D.forEach(d=>d.now=now.has(pk(d)));D.sort((x,y)=>(y.now-x.now));
+      const nNow=D.filter(d=>d.now).length,bd=document.createElement('div');
+      bd.innerHTML=`<p class="cl-note" style="margin:0 0 10px">These figures differ from your company standards. <b>Only the ticked ones change</b> — and every estimate that follows the company standards changes with them.</p>
+        ${D.map((d,i)=>`<label class="coch"><input type="checkbox" data-ci="${i}"${d.now?' checked':''}><span class="coch-l">${esc(estStdDiffLabel(d,d.b===undefined?co:nw))}${d.now?' <em class="coch-new">changed just now</em>':' <em class="coch-old">this job’s own figure</em>'}</span><span class="coch-v">${esc(estStdDiffVal(d.a))} → <b>${esc(estStdDiffVal(d.b))}</b></span></label>`).join('')}
+        ${D.length>nNow?`<p class="cl-note" style="margin-top:10px;font-size:12.5px">The unticked ones were already different on this job before you opened this window.</p>`:''}`;
+      const ft=document.createElement('div');ft.style.cssText='display:flex;gap:8px;width:100%';ft.innerHTML=`<button type="button" class="btn block" id="coNo" style="flex:1">Cancel</button><button type="button" class="btn primary block" id="coGo" style="flex:1"></button>`;
+      const c2=sheetShell({title:'Change company standards?',bodyNode:bd,footNode:ft});
+      const upd=()=>{const n=bd.querySelectorAll('[data-ci]:checked').length;const g=ft.querySelector('#coGo');g.textContent=n?`Change ${n} company figure${n>1?'s':''}`:'Save for this job only';};
+      bd.querySelectorAll('[data-ci]').forEach(x=>x.onchange=upd);upd();
+      ft.querySelector('#coNo').onclick=()=>c2.close();
+      ft.querySelector('#coGo').onclick=async()=>{const pick=[...bd.querySelectorAll('[data-ci]:checked')].map(x=>D[+x.dataset.ci]);c2.close();await save('Standards saved',pick);ctl.close();};};}
 }
 // labor + access-door estimate from totals and the standards
 function estDerived(totL,totA,branches,mode,kL,kA,mIn,xtra){const s0=estSettings(),cm=mIn||estCat(s0,'clean'),s={hrPerLf:cm.hrPerLf,hrPerSf:cm.hrPerSf,hrPerBranch:cm.hrPerBranch,lfPerDoor:s0.lfPerDoor};branches=branches||0;mode=(mode==='none')?'none':'flat';kL=kL>0?kL:1;kA=kA>0?kA:1;
@@ -6858,7 +6909,7 @@ function pipeStdSheet(tab0){const std=pipeStd(),body=document.createElement('div
       if(txt===''){if(ks[0]!=='prices')return;   // a cleared price goes back to the starting one
         let d0=PIPE_PRICES;for(const k of ks.slice(1)){d0=d0==null?null:d0[k];}let o=std;for(let i=0;i<ks.length-1;i++){if(o[ks[i]]==null)return;o=o[ks[i]];}if(typeof d0==='number')o[ks[ks.length-1]]=d0;else delete o[ks[ks.length-1]];return;}
       if(!isFinite(v)||v<0)return;let o=std;for(let i=0;i<ks.length-1;i++){if(o[ks[i]]==null||typeof o[ks[i]]!=='object')o[ks[i]]=/^\d+$/.test(ks[i+1])?[]:{};o=o[ks[i]];}o[ks[ks.length-1]]=v;});};
-  const foot=document.createElement('div');foot.style.cssText='display:flex;gap:8px';foot.innerHTML=`<button class="btn" id="psReset" style="flex:none">Reset</button><button class="btn primary block" id="psSave">Save standards</button>`;
+  const foot=document.createElement('div');foot.style.cssText='display:flex;gap:8px;width:100%';foot.innerHTML=`<button class="btn" id="psReset" style="flex:none">Reset</button><button class="btn primary block" id="psSave">Save standards</button>`;
   const ctl=sheetShell({title:'Piping standards',bodyNode:body,footNode:foot,full:true});paint();
   foot.querySelector('#psSave').onclick=async()=>{collect();await pipeSaveSet({std});ctl.close();render();toast('Piping standards saved — live estimates updated');};
   foot.querySelector('#psReset').onclick=async()=>{if(!await confirmDialog({title:'Back to the starting figures?',message:'Every piping price and hour goes back to the app’s starting placeholders. Locked estimates keep theirs.',confirmText:'Reset'}))return;await pipeSaveSet({std:{}});ctl.close();render();toast('Starting figures restored');};}
@@ -8738,7 +8789,7 @@ function viewEstMeasure(app){
       <p class="cl-note" style="font-size:12.5px">Heavier equipment takes longer to hang — the weight bands are in Standards → Equipment.</p>`;
     body.innerHTML=(many?`<p class="cl-note" style="margin:0 0 10px"><b>${ids.length} ${isG?'grilles':'units'}</b> · anything you change applies to all of them.</p>`:'')+body.innerHTML
       +`<p style="margin:4px 0 0"><button type="button" class="linkbtn" data-stdl="equip">${isG?'Grille':'Equipment'} standards ›</button></p><div class="field"><label>Extra labor %</label><input class="inp" id="mkLab" inputmode="decimal" value="${lv.length===1&&lv[0]>0?lv[0]:''}" placeholder="${lv.length>1?'mixed':'0'}"><small class="cl-note" style="display:block;margin-top:4px">${isG?'Hours for '+(many?'these grilles':'this grille'):'Hours for '+(many?'these units':'this unit')} go up by this much, on top of the standards above.</small></div>`;
-    const foot=document.createElement('div');foot.style.cssText='display:flex;gap:8px';foot.innerHTML=`<button class="btn danger" id="mkDel" style="flex:none">${I.trash} Delete</button><button class="btn primary block" id="mkOk">Done</button>`;
+    const foot=document.createElement('div');foot.style.cssText='display:flex;gap:8px;width:100%';foot.innerHTML=`<button class="btn danger" id="mkDel" style="flex:none">${I.trash} Delete</button><button class="btn primary block" id="mkOk">Done</button>`;
     const ctl=sheetShell({title:(isG?'Grille':'Equipment')+(many?' · '+ids.length:''),bodyNode:body,footNode:foot});
     const save=ev=>{const before=grSnap(),f=ev&&ev.target&&ev.target.id;   // only the field you changed goes onto all of them
       ids.forEach(i=>{const c=arr[i];if(!c)return;
