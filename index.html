@@ -4624,10 +4624,14 @@ function estStandardsSheet(tab0,job){
     const bs=body.querySelector('#bandShape');if(bs||cur.shapeAsked)doc.shapeOk=bs?bs.checked:cur.bandShape;
     const bl=body.querySelector('#blendStart');if(bl||cur.blendAsked)doc.blendStart=bl?bl.checked:cur.blendStart;
     const on1=body.querySelector('#oneNum');doc.oneNumber=on1?on1.checked:cur.oneNumber;doc.inst=readBuild('install','i');doc.cbuild=readBuild('clean','c');doc.tuned=(S.estsetArr&&S.estsetArr[0]&&S.estsetArr[0].tuned)||{};doc.tunedSig='';return doc;};
-  const save=async(msg)=>{const doc=build();
+  const save=async(msg,toCo)=>{const doc=build();
+    if(job&&toCo){   // the same figures as company standards too: keep the company's own tuning and display choices
+      const co=(S.estsetArr&&S.estsetArr[0])||{},cd=Object.assign({},doc,{id:'default',tuned:co.tuned||{},tunedSig:'',autoTune:!!co.autoTune,show:co.show||{},oneNumber:co.oneNumber});
+      ['shapeOk','blendStart','shapeAsked','blendAsked','bandShape'].forEach(k=>{if(k in co)cd[k]=co[k];else delete cd[k];});
+      S.estsetArr=[cd];await pPut('estsettings',cd).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});}
     if(job){delete doc.tuned;doc.tunedSig='';doc.autoTune=false;doc.show=cur.show||{};doc.oneNumber=cur.oneNumber;doc.id='job';
       job.own=doc;job.lock=Object.assign(estLockSnap(doc),{own:true});estTick.clear();
-      await pPut('estimates',job).catch(()=>toast('Not saved — check connection'));render();if(msg)toast(msg==='Standards saved'?'Saved for this job only':msg);return;}
+      await pPut('estimates',job).catch(()=>toast('Not saved — check connection'));render();if(msg)toast(toCo?'Saved for this job and as company standards':msg==='Standards saved'?'Saved for this job only':msg);return;}
     S.estsetArr=[doc];await pPut('estsettings',doc).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});render();markInUse();if(msg)toast(msg);};
   // fine-tune: from the jobs marked "use to fine-tune" with actual hours
   function renderTune(){const pane=body.querySelector('[data-pane="tune"]');const n=S.estimates.filter(e=>e.tuneUse&&e.actual).length,auto=estSettings().autoTune;
@@ -4658,12 +4662,17 @@ function estStandardsSheet(tab0,job){
     {const bs=pane.querySelector('#bandShape');if(bs)bs.onchange=async()=>{await save(bs.checked?'Width bands now follow duct size':'Width bands back to your own numbers');renderTune();};}
     {const on1=pane.querySelector('#oneNum');if(on1)on1.onchange=async()=>{await save(on1.checked?'Estimates show one hours figure':'Estimates show hours by lf and by sf');renderTune();};}
     pane.querySelectorAll('[data-apply]').forEach(b=>b.onclick=async()=>{const c=b.dataset.apply,t=estTune(c);if(!t)return;writeCat(c,t.sug);await save('Done — '+EST_CATS.find(x=>x[0]===c)[1]+' numbers updated');renderTune();});}
-  const foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Save standards';
-  if(job)foot.textContent='Save for this job';
+  let foot=document.createElement('button');foot.className='btn primary block';foot.textContent='Save standards';
+  if(job){foot=document.createElement('div');foot.style.cssText='display:flex;gap:8px';
+    foot.innerHTML=`<button type="button" class="btn block" id="stdCo" style="flex:1">Save to company standards</button><button type="button" class="btn primary block" id="stdJob" style="flex:1">Save for this job</button>`;}
   const ctl=sheetShell({title:job?'Standards — this job':'Estimating standards',bodyNode:body,footNode:foot});
   if(job){const jc=body.querySelector('#jsCompany');if(jc)jc.onclick=()=>{ctl.close();estStandardsSheet(tab0);};
     const jr=body.querySelector('#jsReset');if(jr)jr.onclick=async()=>{job.own=null;job.lock=null;estTick.clear();await pPut('estimates',job).catch(()=>toast('Not saved — check connection'));ctl.close();render();toast('This job follows the company standards again');};}
-  foot.onclick=async()=>{await save('Standards saved');ctl.close();};
+  if(!job)foot.onclick=async()=>{await save('Standards saved');ctl.close();};
+  else{foot.querySelector('#stdJob').onclick=async()=>{await save('Standards saved');ctl.close();};
+    const co=foot.querySelector('#stdCo');let armed=0;   // two clicks: this changes every estimate that follows the company standards
+    co.onclick=async()=>{if(!armed){armed=1;co.textContent='Click again: every estimate on company standards changes';co.classList.add('danger');setTimeout(()=>{if(armed===1){armed=0;co.textContent='Save to company standards';co.classList.remove('danger');}},4000);return;}
+      armed=2;await save('Standards saved',true);ctl.close();};}
 }
 // labor + access-door estimate from totals and the standards
 function estDerived(totL,totA,branches,mode,kL,kA,mIn,xtra){const s0=estSettings(),cm=mIn||estCat(s0,'clean'),s={hrPerLf:cm.hrPerLf,hrPerSf:cm.hrPerSf,hrPerBranch:cm.hrPerBranch,lfPerDoor:s0.lfPerDoor};branches=branches||0;mode=(mode==='none')?'none':'flat';kL=kL>0?kL:1;kA=kA>0?kA:1;
