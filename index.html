@@ -6600,14 +6600,15 @@ function estCmpSheet(e0){const trades=t=>{try{return estTradesOf(t).filter(q=>q=
   const draw=()=>{const cols=[e0.id].concat(picks).map(id=>S.estimates.find(x=>x.id===id)).filter(Boolean).map(x=>estCmpData(x,t)).filter(Boolean),base=cols[0];
     const inst=t==='install',kinds=EST_KINDS.map(([k])=>k).filter(k=>cols.some(c=>c.by[k]&&c.by[k].lf>0.05));
     const R=[];const sec=l=>R.push({sec:l});const r=(l,g,fmt,o)=>R.push(Object.assign({l,g,fmt},o||{}));
+    sec('Per total hour (all hours, grilles included)');r((inst?'New duct':'Duct')+' lf ÷ total hours',c=>c.tot>0&&c.L>0?c.L/c.tot:null,f1,{rate:1,b:1,note:()=>'lf/h'});
+    if(!cols.every(c=>c.e.lfOnly))r((inst?'New duct':'Duct')+' sf ÷ total hours',c=>c.tot>0&&c.A>0?c.A/c.tot:null,f1,{rate:1,b:1,note:()=>'sf/h'});
     sec('Measurements');r('Sheets with takeoff',c=>c.sheets,f0,{nod:1});r('Runs and pieces',c=>c.runs,f0,{nod:1});r(inst?'New duct · lf':'Duct · lf',c=>c.L,f0);if(!cols.every(c=>c.e.lfOnly))r(inst?'New duct · sf':'Duct · sf',c=>c.A,f0);
-    kinds.forEach(k=>r('  '+DUCT_KINDS[k].short+' · lf',c=>c.by[k]?c.by[k].lf:0,f0,{sub:1}));
     if(inst)r('Demo duct · lf',c=>c.dL,f0);if(!inst)r('Branches',c=>c.branches,f0);r('Grilles',c=>c.grilles,f0);r('TU boxes',c=>c.tus,f0);if(!inst)r('Access doors',c=>c.doors,f0);r('Other equipment',c=>c.eqN,f0);
     sec('Hours, line by line');r(inst?'Install duct':'Duct cleaning',c=>c.ductH,f1);if(inst)r('Demo',c=>c.demoH,f1);r('Grilles',c=>c.grH,f1);r('TU boxes',c=>c.tuH,f1);if(!inst)r('Access doors',c=>c.doorH,f1);
     r('Equipment',c=>c.eqH,f1);r('Zones',c=>c.zoneH,f1);r('Conditions',c=>c.condAdd,f1,{note:c=>c.cf!==1?'×'+f2(c.cf):''});r('Allowances',c=>c.allow,f1);r('Total',c=>c.tot,f1,{b:1});
     r('Crew days',c=>c.days,f1,{note:c=>c.crew?'crew of '+c.crew:''});r('Actual hours',c=>c.act,f1,{nod:1});r('Actual ÷ estimate',c=>c.ratio,f2,{nod:1});
     sec('Rates');r((inst?'Install':'Cleaning')+' hours per 100 lf',c=>c.hL,f1,{rate:1});if(!cols.every(c=>c.e.lfOnly))r((inst?'Install':'Cleaning')+' hours per 100 sf',c=>c.hA,f1,{rate:1});
-    r('Total hours per 100 lf',c=>c.tL,f1,{rate:1,b:1});r('Hours per grille',c=>c.hG,f3,{rate:1});
+r('Hours per grille',c=>c.hG,f3,{rate:1});
     r('Standards',c=>null,null,{txt:c=>c.own?'Own job standards':c.locked?'Locked rates':'Company (live)'});r('Job hours factors',c=>null,null,{txt:c=>Object.keys(c.kc||{}).length?Object.keys(c.kc).map(q=>q+' ×'+(+c.kc[q]).toFixed(2)).join(', '):'—'});
     const cell=(row,c,i)=>{if(row.txt)return `<td class="t">${esc(row.txt(c))}</td>`;const v=row.g(c),bv=row.g(base);let d='';
       if(i>0&&!row.nod&&v!=null&&bv!=null&&bv>0.0001){const q=v/bv-1;if(Math.abs(q)>=0.005){const big=Math.abs(q)>=(row.rate?0.15:0.25);d=`<small class="${big?'big':''}">${q>0?'+':'−'}${Math.round(Math.abs(q)*100)}%</small>`;}}
