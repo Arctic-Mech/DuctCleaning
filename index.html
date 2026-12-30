@@ -9252,7 +9252,11 @@ function viewEstMeasure(app){
     td.dataset.wv=td.innerHTML;const n=1+selX.size,cur=r.widthMode==='manual'?Math.round(r.manualWidthFt*12*2)/2:'';
     td.innerHTML=`<input class="tk-win" inputmode="decimal" value="${cur}" placeholder="in" title="Width in inches${n>1?' for all '+n+' picked':''} — Enter sets it, blank = ${estOptsFor(d).lfOnly?'average size':'as measured'}" style="width:54px;padding:3px 5px;border:1.5px solid #2563eb;border-radius:6px;font:inherit;text-align:right;background:#fff;color:#111">`;
     const inp=td.querySelector('input');inp.onclick=ev=>ev.stopPropagation();inp.dataset.orig=String(cur);
-    inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();inp.dataset.orig=inp.value.trim();setWidths(inp.value);}else if(ev.key==='Escape'){inp.blur();}};
+    inp.onkeydown=ev=>{
+      // only numbers belong in the box: a takeoff shortcut (F, E, Delete, Ctrl+Z, Shift+1-4, ?) leaves it and works as usual
+      if((!ev.ctrlKey&&!ev.metaKey&&/^[a-zA-Z?]$/.test(ev.key))||ev.key==='Delete'||(ev.key==='Backspace'&&!inp.value)||(ev.shiftKey&&/^Digit[1-9]$/.test(ev.code||''))||((ev.ctrlKey||ev.metaKey)&&/^[zZyYcCvVaA]$/.test(ev.key))){
+        ev.preventDefault();ev.stopPropagation();inp.blur();window.dispatchEvent(new KeyboardEvent('keydown',{key:ev.key,code:ev.code,shiftKey:ev.shiftKey,ctrlKey:ev.ctrlKey,metaKey:ev.metaKey,altKey:ev.altKey,bubbles:true}));return;}
+      ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();inp.dataset.orig=inp.value.trim();setWidths(inp.value);}else if(ev.key==='Escape'){inp.blur();}};
     inp.onblur=()=>{const v=inp.value.trim();if(v===inp.dataset.orig)return;inp.dataset.orig=v;const ids=[selId,...selX].filter(Boolean);
       setTimeout(()=>setWidths(v,ids),180);};   // clicking another row or anywhere else saves it — after that click has landed
     if(focus)setTimeout(()=>{inp.focus();inp.select();},30);}
