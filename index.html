@@ -633,6 +633,10 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .dp-l{display:flex;flex-direction:column;min-width:0}.dp-l small{color:var(--muted);font-size:11.5px}.dp-cut{font-weight:600;color:#b45309}
 .dp-sh{font-size:11px;color:var(--muted)}.dp-h{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .dp-note{font-size:11.5px;margin:0}
+.dp-dcrew{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:2px 0 8px}.dp-dcrew label{display:flex;align-items:center;gap:6px;font-weight:600}.dp-dcrew input{width:46px;min-height:0;padding:4px 6px;text-align:center}
+.dp-own{font-size:11.5px;color:#b45309;font-weight:600}.dp-own.faint{color:var(--muted);font-weight:400}
+.dp-left{font-size:12.5px;margin:-2px 0 8px;color:var(--muted)}.dp-left b{color:var(--ink)}
+.dp-strip button[data-dm] span{background:#dc2626}
 .tk-dayelse{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(15,23,42,.18);z-index:6;display:flex;flex-direction:column;gap:8px;align-items:center;font-size:14px;font-weight:600}
 .tk-dayelse .btn{min-height:0;padding:6px 14px;font-size:13px}
 .tk-altrow{align-items:center;gap:6px}.tk-altsw{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:4px 8px;border-radius:6px;cursor:pointer;border:1px solid var(--line)}
@@ -4170,14 +4174,19 @@ function estDayPlan(e,crew,dayHr){const inst=estIsInstall(e),P=inst?estInstall(e
           const it=g.splice(bi,1)[0];if(rv&&it.sp){const q=[];for(let j=it.sp.length-2;j>=0;j-=2)q.push(it.sp[j],it.sp[j+1]);it.sp=q;}pos=ends(it)[1];order.push(it);}}});
     off.filter(o=>o.ph===ph).forEach(o=>order.push(o));});
   // cut into days
-  const days=[];let cur=null,used=0;const nd=()=>{cur={n:days.length+1,h:0,segs:[]};days.push(cur);used=0;};
-  if(cap>0)order.forEach(it=>{let f=0;const H0=it.h||0;if(!(H0>0))return;
+  // each day's crew: the estimate's crew unless that day was set on its own
+  const PX=(()=>{try{return (estRawOf(e)||{})[estInstParts(e).PR.key]||{};}catch(x){return {};}})(),DC=PX.dayCrew&&typeof PX.dayCrew==='object'?PX.dayCrew:{};
+  const crewOf=n=>{const v=+DC[n];return v>=1?Math.round(v):crew;};
+  const days=[];let cur=null,used=0,dcap=cap;const nd=dm=>{const n=days.length+1,c=crewOf(n);dcap=c*dayHr;cur={n,h:0,segs:[],crew:c,cap:dcap,own:c!==crew,demo:!!dm};days.push(cur);used=0;};
+  if(cap>0)order.forEach(it=>{let f=0;const H0=it.h||0;if(!(H0>0))return;const dm=inst&&it.ph==='demo';
+    if(cur&&cur.demo!==dm&&used>0)cur=null;   // demo and install never share a day: what's left of the last demo day stays open
+    if(cur&&!cur.segs.length)cur.demo=dm;
     if(it.k==='gr'||it.k==='eq'||it.k==='door'){   // a grille, unit or door is done in one go: it goes on the day with room for most of it
-      if(!cur||(used>0&&cap-used<H0*0.5))nd();cur.segs.push({it,f0:0,f1:1,h:H0});cur.h+=H0;used+=H0;return;}
-    while(f<1-1e-9){if(!cur||used>=cap-1e-9)nd();const room=cap-used,left=H0*(1-f),take=Math.min(room,left),f1=take>=left-1e-9?1:f+take/H0;
+      if(!cur||(used>0&&dcap-used<H0*0.5))nd(dm);cur.segs.push({it,f0:0,f1:1,h:H0});cur.h+=H0;used+=H0;return;}
+    while(f<1-1e-9){if(!cur||used>=dcap-1e-9)nd(dm);const room=dcap-used,left=H0*(1-f),take=Math.min(room,left),f1=take>=left-1e-9?1:f+take/H0;
       cur.segs.push({it,f0:f,f1,h:take});cur.h+=take;used+=take;f=f1;}});
   const total=order.reduce((t,i)=>t+(i.h||0),0);
-  return {inst,crew,dayHr,cap,total,est:P.total||0,days,order,phases:PH,nDays:cap>0?total/cap:0};}
+  return {inst,crew,dayHr,cap,total,est:P.total||0,days,order,phases:PH,nDays:cap>0?total/cap:0,dayCrew:DC};}
 function estJobTotal(e){return estIsInstall(e)?estInstall(e).total:estCleanBuild(e).total;}
 /* How close the estimate is likely to be: each checked job priced by a fit to the OTHER checked jobs
    (never itself), averaged. Shown once three jobs stand behind it. */
@@ -8541,8 +8550,8 @@ function viewEstMeasure(app){
     if(!(x1>=x0))return;const vw=viewer.clientWidth||baseW,vh=viewer.clientHeight||baseH,pad=56;   // room for the pins and the width of the duct
     const w=Math.max(x1-x0,0.02),h=Math.max(y1-y0,0.02),cx=(x0+x1)/2,cy=(y0+y1)/2;
     scale=Math.max(0.2,Math.min(8,(vw-2*pad)/(w*baseW),(vh-2*pad)/(h*baseH)));tx=vw/2-cx*baseW*scale;ty=vh/2-cy*baseH*scale;apply();}
-  function dayGo(n){const D=dayPlanGet();if(!D)return;dayN=Math.max(1,Math.min(n,D.days.length||1));daySave();renderInk();drawLabels();renderPro();dayFit();}
-  function dayToggle(on){dayOn=on==null?!dayOn:!!on;if(dayOn){if(mode!=='view')pickTool('pan');selNone();}daySave();refresh();renderPro();if(dayOn)dayFit();else fit();}
+  function dayGo(n){const D=dayPlanGet();if(!D)return;dayN=Math.max(1,Math.min(n,D.days.length||1));daySave();renderInk();drawLabels();renderPro();}
+  function dayToggle(on){dayOn=on==null?!dayOn:!!on;if(dayOn){if(mode!=='view')pickTool('pan');selNone();}daySave();refresh();renderPro();}
   function dayPanel(mk){const D=dayPlanGet(),f1=x=>(Math.round(x*10)/10).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1}),f0=x=>Math.round(x).toLocaleString();
     const head=`<div class="tk-ph"><b>Day plan</b><span><button type="button" class="linkbtn" id="dpX" title="Back to the markups (Esc)">Markups</button></span></div>`;
     if(!D||!(D.total>0)){mk.innerHTML=head+`<div class="dp"><p class="cl-note">No hours on this estimate yet. Measure duct and set your rates, and the days show here.</p></div>`;mk.querySelector('#dpX').onclick=()=>dayToggle(false);return;}
@@ -8564,18 +8573,20 @@ function viewEstMeasure(app){
       const nn=Math.abs(r.n-Math.round(r.n))<0.01?String(Math.round(r.n)):f1(r.n);
       return `<button type="button" class="dp-it" data-dpsh="${r.sh}"><i class="sq"${r.k==='gr'?' style="background:#dc2626"':r.k==='door'?' style="background:#f59e0b"':''}></i><span class="dp-l">${esc(r.label)} × ${nn}${shTag(r.sh,r.rep,r.nrep)}</span><span class="dp-h">${f1(r.h)} h</span></button>`;};
     const others=[...new Set(dy.segs.map(sg=>sg.it.drawId).filter(x=>x&&x!==d.id))],here=dy.segs.some(sg=>sg.it.drawId===d.id);
-    const pctDay=dy.h/D.cap,full=D.days.length;
+    const dcap=dy.cap||D.cap,pctDay=dy.h/dcap,full=D.days.length,nxD=D.days[dayN],leftH=dcap-dy.h;
     mk.innerHTML=head+`<div class="dp">
       <div class="dp-crew"><label>Crew <input class="inp" id="dpCrew" inputmode="numeric" value="${D.crew}"></label><span>×</span><label><input class="inp" id="dpHr" inputmode="decimal" value="${fq(D.dayHr)}"> h a day</label><span class="dp-cap">= ${f1(D.cap)} h / day</span></div>
       <div class="dp-sum"><div><b>${f1(D.total)} h</b><small>this estimate</small></div><div><b>${D.nDays<10?f1(D.nDays):f0(D.nDays)}</b><small>crew days</small></div><div><b>${full}</b><small>day${full!==1?'s':''} on site</small></div></div>
-      <div class="dp-strip" role="tablist">${D.days.map(x=>`<button type="button" role="tab" data-dpd="${x.n}" class="${x.n===dayN?'on':''}" title="Day ${x.n} · ${f1(x.h)} h"><span style="height:${Math.max(3,Math.round(Math.min(1.1,x.h/D.cap)*24))}px"></span></button>`).join('')}</div>
+      <div class="dp-strip" role="tablist">${D.days.map(x=>`<button type="button" role="tab" data-dpd="${x.n}" class="${x.n===dayN?'on':''}" title="Day ${x.n}${x.demo?' · demo':''} · ${f1(x.h)} h · crew ${x.crew}"${x.demo?' data-dm="1"':''}><span style="height:${Math.max(3,Math.round(Math.min(1.1,x.h/(x.cap||D.cap))*24))}px"></span></button>`).join('')}</div>
       <div class="dp-nav"><button type="button" class="btn sm" id="dpPrev"${dayN<=1?' disabled':''} aria-label="Previous day">‹</button><div><b>Day ${dayN}</b> <span>of ${full}</span></div><button type="button" class="btn sm" id="dpNext"${dayN>=full?' disabled':''} aria-label="Next day">›</button></div>
-      <div class="dp-load"><div class="dp-bar"><span style="width:${Math.min(100,pctDay*100).toFixed(1)}%"></span></div><span>${f1(dy.h)} of ${f1(D.cap)} h${pctDay<0.999?' · '+Math.round(pctDay*100)+'% of a day':''}</span></div>
+      <div class="dp-dcrew"><label>Crew this day <input class="inp" id="dpDayCrew" inputmode="numeric" value="${dy.crew}"></label>${dy.own?`<span class="dp-own">set for this day</span><button type="button" class="linkbtn" id="dpDayReset">Use ${D.crew}</button>`:`<span class="dp-own faint">from the crew above</span>`}</div>
+      <div class="dp-load"><div class="dp-bar"><span style="width:${Math.min(100,pctDay*100).toFixed(1)}%"></span></div><span>${f1(dy.h)} of ${f1(dcap)} h</span></div>
+      ${leftH>0.05?`<div class="dp-left"><b>${f1(leftH)} h</b> remain${leftH>0.05&&Math.abs(leftH-1)<0.05?'s':''} in the day${dy.demo&&nxD&&!nxD.demo?' · demo is done, install starts day '+(dayN+1):dayN===full?' · last day':''}</div>`:''}
       <div class="dp-qty">${[tot.lf>0.5?f0(tot.lf)+' lf':'',tot.sf>0.5?f0(tot.sf)+' sf':'',tot.gr>0.01?f1(tot.gr).replace(/\.0$/,'')+' grille'+(Math.round(tot.gr)!==1?'s':''):'',tot.eq>0.01?f1(tot.eq).replace(/\.0$/,'')+' unit'+(Math.round(tot.eq)!==1?'s':''):'',tot.door>0.01?f1(tot.door).replace(/\.0$/,'')+' door'+(Math.round(tot.door)!==1?'s':''):''].filter(Boolean).join(' · ')||'&nbsp;'}</div>
       ${!here&&others.length?`<div class="dp-else">Nothing on this sheet on day ${dayN}. ${others.map(id=>`<button type="button" class="linkbtn" data-dpgo="${id}">${esc(nm(id))} ›</button>`).join(' ')}</div>`:''}
       <div class="dp-list">${byPh.map(g=>`<div class="dp-ph"><span>${esc(PHL[g.ph]||g.ph)}</span><span>${f1(g.h)} h</span></div>${g.rows.map(rowH).join('')}`).join('')}</div>
       ${here&&others.length?`<div class="dp-else">Also on day ${dayN}: ${others.map(id=>`<button type="button" class="linkbtn" data-dpgo="${id}">${esc(nm(id))} ›</button>`).join(' ')}</div>`:''}
-      <p class="cl-note dp-note">Hours are this estimate's, conditions included. Each piece gets its share of its line by size, type and any extra labor %. The order is ${D.inst?'demo, then MPS, equipment &amp; LPS, return and exhaust':'MPS, equipment &amp; LPS, return and exhaust'}, sheet by sheet, nearest piece next, starting at the largest duct. ← → change the day.</p></div>`;
+      <p class="cl-note dp-note">Hours are this estimate's, conditions included. Each piece gets its share of its line by size, type and any extra labor %. The order is ${D.inst?'demo, then MPS, equipment &amp; LPS, return and exhaust':'MPS, equipment &amp; LPS, return and exhaust'}, sheet by sheet, run by run (each run with its branches, grilles and equipment), starting at the largest duct${D.inst?'. Demo and install never share a day':''}. Crew this day changes just that day. ← → change the day.</p></div>`;
     mk.querySelector('#dpX').onclick=()=>dayToggle(false);
     mk.querySelector('#dpPrev').onclick=()=>dayGo(dayN-1);mk.querySelector('#dpNext').onclick=()=>dayGo(dayN+1);
     mk.querySelectorAll('[data-dpd]').forEach(b=>b.onclick=()=>dayGo(+b.dataset.dpd));
@@ -8584,8 +8595,11 @@ function viewEstMeasure(app){
     mk.querySelectorAll('[data-dpsh]').forEach(b=>b.onclick=()=>{if(b.dataset.dpsh!==d.id){go2(b.dataset.dpsh);return;}if(b.dataset.dprun)focusRun(b.dataset.dprun,true,true);});
     const setX=(k,v)=>{const raw=estRawOf(e),PR=estInstParts(e).PR,x=Object.assign({},raw[PR.key]||{});x[k]=v;raw[PR.key]=x;pPut('estimates',raw).catch(()=>toast('Not saved — check connection'));dayC=null;estTick.clear();renderPro();};
     {const c=mk.querySelector('#dpCrew');c.onchange=()=>{const v=Math.round(parseFloat(c.value));if(!(v>=1&&v<=200)){c.value=D.crew;toast('Crew: 1 or more people');return;}setX('crew',v);};}
+    {const c=mk.querySelector('#dpDayCrew');const setD=v=>{const raw=estRawOf(e),PR=estInstParts(e).PR,x=Object.assign({},raw[PR.key]||{}),m=Object.assign({},x.dayCrew||{});if(v==null)delete m[dayN];else m[dayN]=v;x.dayCrew=m;raw[PR.key]=x;pPut('estimates',raw).catch(()=>toast('Not saved — check connection'));dayC=null;estTick.clear();renderInk();renderPro();};
+      c.onchange=()=>{const v=Math.round(parseFloat(c.value));if(!(v>=1&&v<=200)){c.value=dy.crew;toast('Crew: 1 or more people');return;}setD(v===D.crew?null:v);};
+      const rb=mk.querySelector('#dpDayReset');if(rb)rb.onclick=()=>setD(null);}
     {const c=mk.querySelector('#dpHr');c.onchange=()=>{const v=parseFloat(c.value);if(!(v>0&&v<=24)){c.value=fq(D.dayHr);toast('Hours a day: up to 24');return;}setX('dayHr',v);};}
-    mk.querySelectorAll('.dp-crew input').forEach(i=>i.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();i.blur();}});}
+    mk.querySelectorAll('.dp-crew input,.dp-dcrew input').forEach(i=>i.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();i.blur();}});}
   function drawLabels(){
     let h='';
     if(dayOn&&PRO())h+=dayLabels();
