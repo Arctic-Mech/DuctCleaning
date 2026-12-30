@@ -4137,7 +4137,7 @@ const fmMoney=x=>'$'+Math.round(+x||0).toLocaleString();
    and access door gets its share of its line of the estimate (so the days add up to the estimate to
    the tenth), then the work is walked phase by phase, sheet by sheet, nearest piece next, and cut
    into days of crew × hours. A day can end part way along a run; the rest carries to the next day. */
-const EST_DAY_PH={install:[['demo','Demo'],['mps','MPS'],['lps','Equipment & LPS'],['ret','Return'],['exh','Exhaust'],['other','Zones & allowances']],
+const EST_DAY_PH={install:[['demo','Demo'],['mps','MPS'],['lps','Equipment & LPS'],['ret','Return'],['exh','Exhaust'],['gr','Grilles'],['other','Zones & allowances']],
   clean:[['mps','MPS'],['lps','Equipment & LPS'],['ret','Return'],['exh','Exhaust'],['other','Zones & allowances']]};
 function estDaySpine(r,d){const W=d.w||1,H=d.h||1;
   if(r.widthMode!=='fill'&&Array.isArray(r.pts)&&r.pts.length>=4)return r.pts.slice();
@@ -4156,7 +4156,7 @@ function estDaySub(sp,d,f0,f1){const W=d.w||1,H=d.h||1,L=[0];for(let i=2;i<sp.le
   const T=L[L.length-1];if(!(T>0))return sp.slice(0,4);const at=t=>{t=Math.max(0,Math.min(T,t));let j=1;while(j<L.length-1&&L[j]<t)j++;const s0=L[j-1],s1=L[j],u=s1>s0?(t-s0)/(s1-s0):0;
     return [sp[2*j-2]+(sp[2*j]-sp[2*j-2])*u,sp[2*j-1]+(sp[2*j+1]-sp[2*j-1])*u];};
   const a=f0*T,b=f1*T,o=at(a);for(let j=1;j<L.length-1;j++)if(L[j]>a&&L[j]<b)o.push(sp[2*j],sp[2*j+1]);return o.concat(at(b));}
-function estDayPlan(e,crew,dayHr,k,hide){let kd=1,ki=1;if(k&&typeof k==='object'){kd=k.demo>0?k.demo:1;ki=k.other>0?k.other:1;}else{ki=kd=k>0?k:1;}k=kd===ki?ki:null;const inst=estIsInstall(e),P=inst?estInstall(e):estCleanBuild(e),cf=P.cf||1,s=estLockS(e),C=estCnt(s),F=estKindFilt(e),T=estTradeFilt(e);
+function estDayPlan(e,crew,dayHr,k,hide){let kd=1,ki=1,kg=1;if(k&&typeof k==='object'){kd=k.demo>0?k.demo:1;ki=k.other>0?k.other:1;kg=k.gr>0?k.gr:ki;}else{ki=kd=kg=k>0?k:1;}k=kd===ki&&kg===ki?ki:null;const inst=estIsInstall(e),P=inst?estInstall(e):estCleanBuild(e),cf=P.cf||1,s=estLockS(e),C=estCnt(s),F=estKindFilt(e),T=estTradeFilt(e);
   crew=crew>0?crew:P.crew;dayHr=dayHr>0?dayHr:P.dayHr;const cap=crew*dayHr,items=[],buckets={},off=[];
   const bk=(k,target)=>buckets[k]||(buckets[k]={target:target||0,items:[]});
   const row=key=>P.eqRows.find(r=>r.key===key),rowH=key=>{const r=row(key);return r?r.qty*r.hr*(r.k||1)*cf:0;};
@@ -4171,7 +4171,7 @@ function estDayPlan(e,crew,dayHr,k,hide){let kd=1,ki=1;if(k&&typeof k==='object'
       else{const f=estPieceFactor(s,'clean',mC,kind,win);raw=((mC.hrPerLf||0)*lf+(mC.hrPerSf||0)*sf)*f+((e.branchMode!=='none'&&(r.role==='branch'||(!r.role&&r.tieStart&&r.widthMode!=='fill')))?(mC.hrPerBranch||0):0);if(!(raw>0))raw=lf*0.01;b='duct';}
       const m=estRunMain(rs,estGroupOf(r))||r;base.push({k:'run',id:r.id,gid:estGroupOf(r),main:m.id,glabel:m.label||estGroupLabel(rs,m)||'Run',ph:inst&&r.demo?'demo':kind,kind,b,raw,lf,sf,sp,label:lab(r),drawId:d.id});});
     estGrilleList(d).forEach(g=>{if(!estAltOk(g)||!T({kind:g.k,trade:g.trade,estId:e.id,alt:g.alt}))return;if(F&&F.kinds&&!F.kinds.has(g.k))return;
-      const st=estGrStyle(C,g);base.push({k:'gr',id:'g'+g.i,i:g.i,ph:g.k,kind:g.k,b:inst?'gr':'duct',raw:estGrF(C,g)*estLabF(g)*(inst?1:(+s.hrPerGrille||0.01)),pt:g.p,label:st.label,drawId:d.id});});
+      const st=estGrStyle(C,g);base.push({k:'gr',id:'g'+g.i,i:g.i,ph:inst?'gr':g.k,kind:g.k,b:inst?'gr':'duct',raw:estGrF(C,g)*estLabF(g)*(inst?1:(+s.hrPerGrille||0.01)),pt:g.p,label:st.label,drawId:d.id});});
     if(estTusOn(F))estEqList(d).forEach(o=>{if(!estAltOk(o)||estMarkTr(o,e.id)!==T.t)return;const u=(d.tus||[])[o.i]||{},dm=inst&&o.demo;if(o.demo&&!inst)return;
       const b=dm?'dEq':o.eq?'auto:eq:'+(row('auto:eq:'+o.eq)?o.eq:'tu'):(inst?'tu':'duct');
       base.push({k:'eq',id:'e'+o.i,i:o.i,ph:dm?'demo':'lps',kind:'lps',b,raw:estEqF(C,o)*estLabF(u)*(inst||o.eq?1:(+s.hrPerTu||0.01)),pt:o.p,label:(dm?'Demo · ':'')+(o.nm||(o.eq?'Equipment':'Equipment '+o.wt+' lb')),drawId:d.id,demo:dm});});
@@ -4185,7 +4185,7 @@ function estDayPlan(e,crew,dayHr,k,hide){let kd=1,ki=1;if(k&&typeof k==='object'
   if(P.zoneHrs>0)off.push({k:'off',ph:'other',label:P.zones+' zone'+(P.zones!==1?'s':''),note:'controls and balancing',h:P.zoneHrs*cf});
   (P.allowRows||[]).forEach(a=>{if(a.hr>0)off.push({k:'off',ph:'other',label:a.name||'Allowance',note:'allowance',h:a.hr});});
   {const got=items.reduce((t,i)=>t+(i.h||0),0)+off.reduce((t,o)=>t+o.h,0),gap=(P.total||0)-got;if(Math.abs(gap)>0.05)off.push({k:'off',ph:'other',label:'Other estimate hours',note:'in the total, not tied to a piece',h:gap});}
-  if(kd!==1||ki!==1){items.forEach(i=>{if(i.h)i.h*=(i.ph==='demo'?kd:ki);});off.forEach(o=>{o.h*=(o.ph==='demo'?kd:ki);});}   // a what-if: demo and the rest each by their own factor
+  if(kd!==1||ki!==1||kg!==1){const f=ph=>ph==='demo'?kd:ph==='gr'?kg:ki;items.forEach(i=>{if(i.h)i.h*=f(i.ph);});off.forEach(o=>{o.h*=f(o.ph);});}   // a what-if: demo and the rest each by their own factor
   const hid=hide&&hide.size?hide:null;   /* types turned off in Markups: their pieces, and hours not on the drawings, are left out */
   if(hid){for(let j=items.length-1;j>=0;j--){const i=items[j];if(i.k!=='eq'&&hid.has(i.kind||'mps'))items.splice(j,1);}off.length=0;}   // a what-if total: every hour in the same proportion
   // the order a crew works: phase by phase; within a phase sheet by sheet (each copy of a typical sheet in turn), nearest piece next
@@ -4224,6 +4224,10 @@ function estDayPlan(e,crew,dayHr,k,hide){let kd=1,ki=1;if(k&&typeof k==='object'
             const sa=s0.d<=s1.d?s0:s1;if(sa.d<=tol){if(s1.d<s0.d)flip(q);kids.push({q,st:sa.st});L0.splice(j,1);}}
           const ev=ms.map(x=>({st:x.st,m:x.m})).concat(kids.map(x=>({st:x.st,q:x.q}))).sort((a,b)=>a.st-b.st);
           ev.forEach(x=>{if(x.m)order.push(x.m);else emit(x.q,L0);});pos=ends(it)[1];};
+        if(inst&&rp.length>1){const wd=i=>i.lf>0?(i.sf||0)/i.lf:0,wp=rp.reduce((a,b)=>wd(b)>wd(a)?b:a);
+          /* the widest piece, from its end the duct grows from: a free end (where it meets the unit), else the end with the wider duct next to it */
+          const sc=E=>{const nb=rp.filter(q=>q!==wp&&q.sp&&ends(q).some(Q=>dist(Q,E)<=tol)||(q!==wp&&q.sp&&station(q,E).d<=tol));return nb.length?Math.max(...nb.map(wd)):Infinity;};
+          const E=ends(wp),s0=sc(E[0]),s1=sc(E[1]);pos=s1>s0?E[1]:E[0];rp.splice(rp.indexOf(wp),1);rp.unshift(wp);}
         const walk=L0=>{while(L0.length){let bi=0,bd=Infinity,rv=false;L0.forEach((i,j)=>{const E=ends(i),d0=dist(pos,E[0]),d1=dist(pos,E[1]);if(d0<bd){bd=d0;bi=j;rv=false;}if(d1<bd){bd=d1;bi=j;rv=true;}});
           const it=L0.splice(bi,1)[0];if(rv&&it.sp)flip(it);emit(it,L0);}};
         walk(rp.length?rp:mk);}});
@@ -8795,11 +8799,13 @@ function viewEstMeasure(app){
     if(dayOn&&PRO())h=`<g class="tk-dbase">${h}</g>`+dayInk();
     ink.innerHTML=h;ink.querySelectorAll('[data-run]').forEach(el=>el.addEventListener('click',ev=>{ev.stopPropagation();const id=runAt(ev.clientX,ev.clientY)||el.getAttribute('data-run');pickRun(id,ev.shiftKey||ev.ctrlKey||ev.metaKey);}));   // the same pick as a tap: the line drawn on top isn't always the one under the pointer
   }
-  let dayTry=0,dayTryD=0;   // what-if hours for the day plan (install / the whole job, and demo); 0 = the estimate's own
+  let dayTry=0,dayTryD=0,dayTryG=0;   // what-if hours for the day plan (install / the whole job, and demo); 0 = the estimate's own
   /* the estimate's own split: demo, and everything else */
-  function daySplit(){estTick.clear();const t0=estJobTotal(e);let dm=0;if(estIsInstall(e)){try{dm=estInstall(e).demoAll||0;}catch(x){}}return {t0,dm,ins:t0-dm,split:dm>0.05};}
+  function daySplit(){estTick.clear();const t0=estJobTotal(e);let dm=0,gr=0;if(estIsInstall(e)){try{dm=estInstall(e).demoAll||0;const g=estHrCatHours(e).find(x=>x.c==='gr');gr=g?g.h:0;}catch(x){}}
+    return {t0,dm,gr,ins:t0-dm-gr,split:dm>0.05||gr>0.05,hasD:dm>0.05,hasG:gr>0.05};}
   function dayTargets(){const S0=daySplit();if(!S0.split)return {T:dayTry>0?dayTry:S0.t0,S0,k:dayTry>0&&S0.t0>0?dayTry/S0.t0:1};
-    const ti=dayTry>0?dayTry:S0.ins,td=dayTryD>0?dayTryD:S0.dm;return {T:ti+td,ti,td,S0,k:{demo:td/S0.dm,other:S0.ins>0?ti/S0.ins:1}};}
+    const ti=dayTry>0?dayTry:S0.ins,td=S0.hasD&&dayTryD>0?dayTryD:S0.dm,tg=S0.hasG&&dayTryG>0?dayTryG:S0.gr;
+    return {T:ti+td+tg,ti,td,tg,S0,k:{demo:S0.dm>0?td/S0.dm:1,gr:S0.gr>0?tg/S0.gr:1,other:S0.ins>0?ti/S0.ins:1}};}
   function dayPlanGet(){if(!dayC){try{const X=dayTargets();dayC=estDayPlan(e,0,0,X.k,hideK);}catch(x){console.warn('day plan',x);dayC=null;}}return dayC;}
   // this sheet's share of the plan: which copy of a typical sheet to show, and every piece of work up to the day picked
   function daySheet(){const D=dayPlanGet();if(!D||!D.days.length)return null;dayN=Math.max(1,Math.min(dayN,D.days.length));const mine=[];
@@ -8841,8 +8847,8 @@ function viewEstMeasure(app){
   function dayGo(n){const D=dayPlanGet();if(!D)return;dayN=Math.max(1,Math.min(n,D.days.length||1));daySave();renderInk();drawLabels();renderPro();}
   function dayToggle(on){dayOn=on==null?!dayOn:!!on;if(dayOn){if(mode!=='view')pickTool('pan');selNone();}daySave();refresh();renderPro();}
   // Use this: the job's hour rates scaled to hit the total, then (optionally) chosen figures onto the company standards, one by one
-  function dayUse(target,demoT){const raw=estRawOf(e);if(!raw){toast('Not available');return;}const inst=estIsInstall(e);
-    const CH=estHrCatHours(e),RT=estHrCatRates(e),D0=dayPlanGet(),dmC=CH.find(x=>x.c==='demo'),kD=demoT!=null&&dmC&&dmC.h>0?demoT/dmC.h:null,FX=kD!=null?{demo:kD}:null,f1=x=>(Math.round(x*10)/10).toFixed(1),pc=x=>(x>=1?'+':'−')+Math.abs(Math.round((x-1)*100))+'%';
+  function dayUse(target,setT){setT=setT||{};const raw=estRawOf(e);if(!raw){toast('Not available');return;}const inst=estIsInstall(e);
+    const CH=estHrCatHours(e),RT=estHrCatRates(e),D0=dayPlanGet(),FX0=Object.keys(setT).reduce((o,c)=>{const q=CH.find(x=>x.c===c);if(q&&q.h>0)o[c]=setT[c]/q.h;return o;},{}),FX=Object.keys(FX0).length?FX0:null,f1=x=>(Math.round(x*10)/10).toFixed(1),pc=x=>(x>=1?'+':'−')+Math.abs(Math.round((x-1)*100))+'%';
     if(!CH.length){toast('Nothing on this job to scale');return;}
     const co=(S.estsetArr&&S.estsetArr[0])||{id:'default'},N0=estStdNorm(co);
     const okG=d=>{const g=d.path[0],c=d.path[1];return inst?(g==='inst'||g==='cnt'||(g==='cats'&&(c==='install'||c==='demo'))):(g==='gen'||g==='cnt'||g==='cbuild'||(g==='cats'&&c==='clean'));};
@@ -8850,8 +8856,8 @@ function viewEstMeasure(app){
     ft.innerHTML=`<button type="button" class="btn block" id="uNo" style="flex:1">Cancel</button><button type="button" class="btn primary block" id="uGo" style="flex:1"></button>`;
     bd.innerHTML=`<p class="cl-note" style="margin:0 0 10px">The job is still figured exactly the same way — standards, fine-tuning and conditions. Then only the categories you tick are scaled, all by the same factor, until the job comes to <b>${f1(target)} h</b>. The rest stay as figured.</p>
       <div class="cl-subhead">Adjust these on this job</div>
-      ${CH.map(x=>FX&&x.c==='demo'?`<label class="coch"><input type="checkbox" checked disabled><span class="coch-l">${esc(x.l)} <span class="u-same">set to the demo hours you tried</span></span><span class="coch-v">${f1(x.h)} → <b>${f1(demoT)} h</b></span></label>`
-        :`<label class="coch"><input type="checkbox" data-uc="${x.c}"${FX&&x.c==='demo'?'':' checked'}><span class="coch-l">${esc(x.l)}</span><span class="coch-v">${f1(x.h)} h</span></label>`).join('')}
+      ${CH.map(x=>FX&&(x.c in FX)?`<label class="coch"><input type="checkbox" checked disabled><span class="coch-l">${esc(x.l)} <span class="u-same">set to the hours you tried</span></span><span class="coch-v">${f1(x.h)} → <b>${f1(setT[x.c])} h</b></span></label>`
+        :`<label class="coch"><input type="checkbox" data-uc="${x.c}" checked><span class="coch-l">${esc(x.l)}</span><span class="coch-v">${f1(x.h)} h</span></label>`).join('')}
       <div class="dp-ures" id="uRes"></div><div id="uChg"></div>
       <div class="cl-subhead" style="margin-top:14px">Also change the company standards?</div><p class="cl-note" style="margin:2px 0 8px;font-size:12.5px">Only figures in the categories ticked above, each by the same factor. Tick only the ones you want. Every estimate that follows the company standards changes with them.</p>
       <div id="uCo"></div>`;
@@ -8862,7 +8868,7 @@ function viewEstMeasure(app){
       if(!F){bd.querySelector('#uRes').innerHTML=cats.length?`<b style="color:#b45309">Those can’t reach ${f1(target)} h</b> — tick more categories.`:'Tick at least one category.';bd.querySelector('#uCo').innerHTML='';go.disabled=true;go.textContent='Use on this job';return;}
       go.disabled=false;
       {const fr=v=>v>=10?v.toFixed(1):v>=1?v.toFixed(2):v>=0.1?v.toFixed(3):v.toFixed(4),cap=D0&&D0.cap>0?D0.cap:0;
-        const rows=CH.map(x=>{const fx=FX&&x.c==='demo',on=fx||cats.indexOf(x.c)>=0,kk=fx?kD:on?F.K:1,rr=(RT[x.c]||[]);
+        const rows=CH.map(x=>{const fx=FX&&(x.c in FX),on=fx||cats.indexOf(x.c)>=0,kk=fx?FX[x.c]:on?F.K:1,rr=(RT[x.c]||[]);
           return `<tr class="${on?'on':'off'}"><td><b>${esc(x.l)}</b>${on?'':' <span class="u-same">stays as figured</span>'}</td><td class="n">${f1(x.h)} h</td><td class="n">${on?`<b>${f1(x.h*kk)} h</b>`:'—'}</td></tr>`
             +rr.map(q=>`<tr class="${on?'on':'off'} r"><td>${esc(q.l)}</td><td class="n">${fr(q.v)}</td><td class="n">${on?`<b>${fr(q.v*kk)}</b>`:'—'}</td></tr>`).join('');}).join('');
         const fixed=Math.max(0,F.t0-CH.reduce((t,x)=>t+x.h,0));
@@ -8871,7 +8877,7 @@ function viewEstMeasure(app){
           <tr class="tot"><td>Total</td><td class="n">${f1(F.t0)} h</td><td class="n">${f1(F.total)} h</td></tr>
           ${cap?`<tr class="tot r"><td>Crew days (${D0.crew} × ${D0.dayHr} h)</td><td class="n">${f1(F.t0/cap)}</td><td class="n">${f1(F.total/cap)}</td></tr>`:''}</tbody></table>
           <p class="cl-note" style="margin:6px 0 0;font-size:12px">Rates are the ones this job is priced with now (conditions not included). Nothing else on the job changes: quantities, sizes, conditions and the company standards stay as they are unless you tick a company figure below.</p>`;}
-      bd.querySelector('#uRes').innerHTML=`${FX?`Demo <b>×${kD.toFixed(3)}</b> (${pc(kD)}) · `:''}${cats.length?`ticked categories <b>×${F.K.toFixed(3)}</b> (${pc(F.K)})`:'nothing else scaled'} → job comes to <b>${f1(F.total)} h</b> (was ${f1(F.t0)} h).${F.K<0.4||F.K>2.5?' <span style="color:#b45309">That’s a big change for these categories.</span>':''}`;
+      bd.querySelector('#uRes').innerHTML=`${FX?Object.keys(FX).map(c=>`${c==='demo'?'Demo':c==='gr'?'Grilles':c} <b>×${FX[c].toFixed(3)}</b> (${pc(FX[c])}) · `).join(''):''}${cats.length?`ticked categories <b>×${F.K.toFixed(3)}</b> (${pc(F.K)})`:'nothing else scaled'} → job comes to <b>${f1(F.total)} h</b> (was ${f1(F.t0)} h).${F.K<0.4||F.K>2.5?' <span style="color:#b45309">That’s a big change for these categories.</span>':''}`;
       const N1=estStdNorm(estStdScaled(co,F.K));
       D=estStdDiff(N0,N1).filter(d=>typeof d.a==='number'&&typeof d.b==='number').filter(okG).filter(d=>cats.indexOf(estStdCatOf(d.path,inst))>=0);
       const keep=new Set([...bd.querySelectorAll('[data-ci]:checked')].map(x=>x.dataset.cp));
@@ -8887,7 +8893,7 @@ function viewEstMeasure(app){
         const grp=new Set(pick.map(d=>d.path[0]==='cats'?'cats:'+d.path[1]:d.path[0]));
         grp.forEach(g=>{if(g==='gen')Object.assign(cd,N.gen);else if(g.startsWith('cats:'))estSetCat(cd,g.slice(5),N.cats[g.slice(5)]);else cd[g]=N[g];});
         cd.tunedSig='';S.estsetArr=[cd];await pPut('estsettings',cd).catch(()=>toast('Not saved — check connection'));await estAutoRetune(true).catch(()=>{});}
-      dayTry=0;dayTryD=0;dayC=null;estTick.clear();renderInk();renderPro();toast(`This job now comes to ${f1(F.total)} h`+(pick.length?` · ${pick.length} company figure${pick.length>1?'s':''} changed`:''));};}
+      dayTry=0;dayTryD=0;dayTryG=0;dayC=null;estTick.clear();renderInk();renderPro();toast(`This job now comes to ${f1(F.total)} h`+(pick.length?` · ${pick.length} company figure${pick.length>1?'s':''} changed`:''));};}
   function dayHrK(){const P=estInstParts(e),o=Object.assign({},P.kc);if(Math.abs((P.hrK||1)-1)>1e-6)o.all=P.hrK;return o;}
   async function dayHrKReset(){const raw=estRawOf(e),PR=estInstParts(e).PR,x=Object.assign({},raw[PR.key]||{});delete x.hrK;delete x.hrKc;raw[PR.key]=x;await pPut('estimates',raw).catch(()=>toast('Not saved — check connection'));dayC=null;estTick.clear();renderInk();renderPro();toast('Job hours back to as figured');}
   function dayPanel(mk){const D=dayPlanGet(),f1=x=>(Math.round(x*10)/10).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1}),f0=x=>Math.round(x).toLocaleString();
@@ -8918,12 +8924,12 @@ function viewEstMeasure(app){
       ${(()=>{const ks=[...new Set(estDrawsOf(e.id).flatMap(dd=>estRunsOf(dd.id).map(r=>r.kind||'mps').concat(estGrilleList(dd).map(g=>g.k))))].filter(x=>DUCT_KINDS[x]);
         return ks.length>1?`<div class="tk-filt dp-filt">${ks.map(x=>`<button type="button" data-dfk="${x}" class="${hideK.has(x)?'':'on'}"><i style="background:${DUCT_KINDS[x].color}"></i>${DUCT_KINDS[x].short}</button>`).join('')}</div>${hideK.size?`<p class="dp-hidn">Only the types turned on. Hours not on the drawings (allowances, zones, hand-entered items) are left out. Equipment stays in.</p>`:''}`:'';})()}
       ${(()=>{const X=dayTargets(),S0=X.S0,pc=(a,b)=>(b>=a?'+':'−')+Math.abs(Math.round((b/a-1)*100))+'%',on=dayTry>0||dayTryD>0;
-        const btn=on?`<span class="dp-tryb"><button type="button" class="btn sm primary" id="dpUse">Use this</button><button type="button" class="linkbtn" id="dpTryX">Clear</button></span>`:'';
+        const on3=on||dayTryG>0,btn=on3?`<span class="dp-tryb"><button type="button" class="btn sm primary" id="dpUse">Use this</button><button type="button" class="linkbtn" id="dpTryX">Clear</button></span>`:'';
         if(!S0.split)return `<div class="dp-try${on?' on':''}"><label>Try a total <input class="inp" id="dpTry" inputmode="decimal" placeholder="${f1(S0.t0)}" value="${dayTry>0?fq(dayTry):''}"> h</label>
           ${on?`<span class="dp-tryk">${pc(S0.t0,X.T)} on every hour · was ${f1(S0.t0)} h</span>${btn}`:`<span class="dp-tryk faint">see the days at another total</span>`}</div>`;
-        return `<div class="dp-try dp-try2${on?' on':''}"><label>Install <input class="inp" id="dpTry" inputmode="decimal" placeholder="${f1(S0.ins)}" value="${dayTry>0?fq(dayTry):''}"> h</label>
-          <label>Demo <input class="inp" id="dpTryD" inputmode="decimal" placeholder="${f1(S0.dm)}" value="${dayTryD>0?fq(dayTryD):''}"> h</label>
-          ${on?`<span class="dp-tryk">${dayTry>0?`Install ${pc(S0.ins,X.ti)}`:'Install as figured'} · ${dayTryD>0?`Demo ${pc(S0.dm,X.td)}`:'demo as figured'} · ${f1(X.T)} h total (was ${f1(S0.t0)} h)</span>${btn}`:`<span class="dp-tryk faint">try install and demo hours on their own</span>`}</div>`;})()}
+        const parts=[['Install','dpTry',S0.ins,dayTry,X.ti,true],['Demo','dpTryD',S0.dm,dayTryD,X.td,S0.hasD],['Grilles','dpTryG',S0.gr,dayTryG,X.tg,S0.hasG]].filter(q=>q[5]);
+        return `<div class="dp-try dp-try2${on3?' on':''}">${parts.map(([l,id,now,v])=>`<label>${l} <input class="inp" id="${id}" inputmode="decimal" placeholder="${f1(now)}" value="${v>0?fq(v):''}"> h</label>`).join('')}
+          ${on3?`<span class="dp-tryk">${parts.map(([l,id,now,v,t])=>v>0?`${l} ${pc(now,t)}`:`${l.toLowerCase()} as figured`).join(' · ')} · ${f1(X.T)} h total (was ${f1(S0.t0)} h)</span>${btn}`:`<span class="dp-tryk faint">try ${parts.map(q=>q[0].toLowerCase()).join(', ').replace(/, ([^,]*)$/,' and $1')} hours on their own</span>`}</div>`;})()}
       ${(()=>{const K=dayHrK(),ks=Object.keys(K);if(!ks.length)return '';const nm={all:'everything'};(EST_HR_CATS[estIsInstall(e)?'install':'clean']).forEach(([c,l])=>nm[c]=l.replace(/ \(.*\)$/,'').toLowerCase());
         return `<div class="dp-hrk">Job hours: ${ks.map(c=>`${esc(nm[c]||c)} <b>×${K[c].toFixed(2)}</b>`).join(' · ')} <span>(set with Use this)</span><button type="button" class="linkbtn" id="dpHrK">Reset</button></div>`;})()}
       <div class="dp-strip" role="tablist">${D.days.map(x=>`<button type="button" role="tab" data-dpd="${x.n}" class="${x.n===dayN?'on':''}" title="Day ${x.n}${x.demo?' · demo':''} · ${f1(x.h)} h · crew ${x.crew}"${x.demo?' data-dm="1"':''}><span style="height:${Math.max(3,Math.round(Math.min(1.1,x.h/(x.cap||D.cap))*24))}px"></span></button>`).join('')}</div>
@@ -8944,10 +8950,10 @@ function viewEstMeasure(app){
     mk.querySelectorAll('[data-dpsh]').forEach(b=>b.onclick=()=>{if(b.dataset.dpsh!==d.id){go2(b.dataset.dpsh);return;}if(b.dataset.dprun)focusRun(b.dataset.dprun,true,true);});
     const setX=(k,v)=>{const raw=estRawOf(e),PR=estInstParts(e).PR,x=Object.assign({},raw[PR.key]||{});x[k]=v;raw[PR.key]=x;pPut('estimates',raw).catch(()=>toast('Not saved — check connection'));dayC=null;estTick.clear();renderPro();};
     {const c=mk.querySelector('#dpCrew');c.onchange=()=>{const v=Math.round(parseFloat(c.value));if(!(v>=1&&v<=200)){c.value=D.crew;toast('Crew: 1 or more people');return;}setX('crew',v);};}
-    {const S0=daySplit();[['#dpTry',v=>{dayTry=v>0&&Math.abs(v-(S0.split?S0.ins:S0.t0))>0.05?v:0;}],['#dpTryD',v=>{dayTryD=v>0&&Math.abs(v-S0.dm)>0.05?v:0;}]].forEach(([q,set])=>{const c=mk.querySelector(q);if(!c)return;
+    {const S0=daySplit();[['#dpTry',v=>{dayTry=v>0&&Math.abs(v-(S0.split?S0.ins:S0.t0))>0.05?v:0;}],['#dpTryD',v=>{dayTryD=v>0&&Math.abs(v-S0.dm)>0.05?v:0;}],['#dpTryG',v=>{dayTryG=v>0&&Math.abs(v-S0.gr)>0.05?v:0;}]].forEach(([q,set])=>{const c=mk.querySelector(q);if(!c)return;
         c.onchange=()=>{set(parseFloat(c.value));dayC=null;renderInk();renderPro();};c.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();c.blur();}};});
-      const x=mk.querySelector('#dpTryX');if(x)x.onclick=()=>{dayTry=0;dayTryD=0;dayC=null;renderInk();renderPro();};
-      const u=mk.querySelector('#dpUse');if(u)u.onclick=()=>{const X=dayTargets();dayUse(X.T,X.S0.split&&dayTryD>0?X.td:null);};const hk=mk.querySelector('#dpHrK');if(hk)hk.onclick=()=>dayHrKReset();
+      const x=mk.querySelector('#dpTryX');if(x)x.onclick=()=>{dayTry=0;dayTryD=0;dayTryG=0;dayC=null;renderInk();renderPro();};
+      const u=mk.querySelector('#dpUse');if(u)u.onclick=()=>{const X=dayTargets(),fx={};if(X.S0.split&&dayTryD>0)fx.demo=X.td;if(X.S0.split&&dayTryG>0)fx.gr=X.tg;dayUse(X.T,fx);};const hk=mk.querySelector('#dpHrK');if(hk)hk.onclick=()=>dayHrKReset();
       mk.querySelectorAll('[data-dfk]').forEach(b=>b.onclick=()=>{const x=b.dataset.dfk,n=mk.querySelectorAll('[data-dfk]').length;if(hideK.has(x))hideK.delete(x);else hideK.add(x);if(hideK.size>=n)hideK.clear();dayC=null;dayN=1;renderInk();renderPro();});}
     {const c=mk.querySelector('#dpDayCrew');const setD=v=>{const raw=estRawOf(e),PR=estInstParts(e).PR,x=Object.assign({},raw[PR.key]||{}),m=Object.assign({},x.dayCrew||{});if(v==null)delete m[dayN];else m[dayN]=v;x.dayCrew=m;raw[PR.key]=x;pPut('estimates',raw).catch(()=>toast('Not saved — check connection'));dayC=null;estTick.clear();renderInk();renderPro();};
       c.onchange=()=>{const v=Math.round(parseFloat(c.value));if(!(v>=1&&v<=200)){c.value=dy.crew;toast('Crew: 1 or more people');return;}setD(v===D.crew?null:v);};
