@@ -638,7 +638,7 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .dp-try{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}
 .dp-try.on{border-style:solid;border-color:#f59e0b;background:#fffbeb}.dp-try label{display:flex;align-items:center;gap:6px;font-weight:600}.dp-try input{width:64px;min-height:0;padding:4px 6px;text-align:right}
 .dp-tryk{color:#92400e;font-weight:600}.dp-tryk.faint{color:var(--muted);font-weight:400}.dp-tryb{display:flex;align-items:center;gap:10px;margin-left:auto}.dp-tryb .btn{min-height:0;padding:5px 12px}
-.pp-blk{border-top:1px solid var(--line);padding:8px 0 4px}.pp-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.pp-h .btn{min-height:0;padding:3px 12px;font-size:12.5px}
+.pp-blk{border-top:1px solid var(--line);padding:8px 0 4px}.pp-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.pp-at{margin-left:auto;font-size:11.5px;color:var(--muted)}.pp-h .btn{min-height:0;padding:3px 12px;font-size:12.5px}
 .pp-ol{margin:4px 0 4px;padding-left:20px;font-size:13px;line-height:1.45}.pp-exc{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:6px 0 4px;font-size:12.5px}
 .pp-exc span{border:1px solid #c9a27f;margin:-1px 0 0 -1px;background:#fde3cc;color:#3b2a1a;padding:2px 6px;display:flex;gap:8px}.pp-exc i{font-style:normal;width:10px;text-align:center}
 .dp-filt{margin:-2px 0 10px}.dp-hidn{font-size:12px;color:var(--muted);margin:-4px 0 10px}
@@ -7386,41 +7386,53 @@ function estAltCalc(e,aid){if(!estHasAlt(e))return null;const isA=x=>!!(x&&x.alt
 /* ---------- proposal text: the scope, notes and exclusions blocks, ready to paste into a proposal ---------- */
 const EST_PROP_DEF={
   inc:['Clean Ductwork Highlighted on Attached Drawing','Install Duct Access Using Sheet Metal Patch Pieces','Clean Diffusers','Provide Full Interactive Cleaning Report'],
-  notes:['Work Figured to be During Regular Working Hours','Replacement of Existing Grilles/Diffusers That Cannot be Restored Through Standard Cleaning is Excluded','Ductwork Needing Cleaned is Assumed to be Accessable to our Cleaning Equipment','Any damage, deterioration, delamination, friable material, mold or fungus growth, or moisture will require additional attention, not figured in proposal'],
-  exc:['Duct Wrap','Air Balance','Antimicrobial Products','Particle Testing','Insulation Repair','Duct Sealing','Abatement','Premium Time','Warranty','Duct Shafts','Premium Time','Temp. Dust Partitions','Lift Rental','Pressure Testing','Containment','Access to Ductwork','Off Hours Work/Overtime']};
-function estProp(){const co=(S.estsetArr&&S.estsetArr[0])||{},P=co.prop||{};const L=k=>Array.isArray(P[k])?P[k]:EST_PROP_DEF[k];return {inc:L('inc'),notes:L('notes'),exc:L('exc')};}
-/* Excel and Word both read an HTML table off the clipboard, so the cells, underline, fill and borders come through as in the proposal sheet */
-function estPropClip(part){const P=estProp(),ff="font-family:Arial,sans-serif;font-size:10pt;",u=`${ff}text-decoration:underline;`,td=(t,st)=>`<td style="${st}">${esc(t)}</td>`;
-  const blk=(head,L)=>[`<tr>${td(head,u+'font-weight:bold;')}</tr>`].concat(L.map((x,i)=>`<tr>${td((i+1)+'. '+x,u)}</tr>`));
-  const blkT=(head,L)=>[head].concat(L.map((x,i)=>(i+1)+'. '+x));
-  let rows=[],txt=[];
-  if(part==='inc'||part==='both'){rows=rows.concat(blk('Proposed Price To Include:',P.inc));txt=txt.concat(blkT('Proposed Price To Include:',P.inc));}
-  if(part==='both'){for(let i=0;i<5;i++){rows.push(`<tr>${td('',ff)}</tr>`);txt.push('');}}
-  if(part==='notes'||part==='both'){rows=rows.concat(blk('Notes:',P.notes));txt=txt.concat(blkT('Notes:',P.notes));}
-  if(part==='exc'){const b='border:0.5pt solid #000;background:#FCD5B4;'+ff;rows=P.exc.concat(['']).map(x=>`<tr><td style="${b}text-align:center;width:22px">${x?'x':''}</td><td style="${b}width:190px">${esc(x)}</td></tr>`);txt=P.exc.map(x=>'x\t'+x);}
-  return {html:`<html><body><table style="border-collapse:collapse">${rows.join('')}</table></body></html>`,text:txt.join('\r\n')};}
+  notes:['Work Figured to be During Regular Working Hours','Replacement of Existing Grilles/Diffusers That Cannot be Restored Through Standard Cleaning is Excluded','Ductwork Needing Cleaned is Assumed to be Accessable to our Cleaning Equipment','HVAC System Will Need to be Shut-Off During Cleaning','Any damage, deterioration, delamination, friable material, mold or fungus growth, or moisture will require additional attention, not figured in proposal'],
+  exc:['Duct Wrap','Air Balance','Antimicrobial Products','Particle Testing','Insulation Repair','Duct Sealing','Abatement','Premium Time','Warranty','Duct Shafts','Temp. Dust Partitions','Lift Rental','Pressure Testing','Containment','Access to Ductwork','Off Hours Work/Overtime']};
+function estProp(){const co=(S.estsetArr&&S.estsetArr[0])||{},P=co.prop||{};const L=k=>{const a=Array.isArray(P[k])?P[k]:EST_PROP_DEF[k],seen=new Set();return a.filter(x=>{const q=String(x).trim().toLowerCase();if(!q||seen.has(q))return false;seen.add(q);return true;});};return {inc:L('inc'),notes:L('notes'),exc:L('exc')};}
+/* The proposal sheet: rows 21-38 are each one cell merged across B:S (18 columns), a long line two rows deep; the include list sits in rows 21-30, the notes in 31-38,
+   the exclusions in W17:X34 (x, then the item). Excel only pastes onto merged cells when the copy has the same merges, so the copy is built in exactly that shape. */
+const EST_PROP_XL={span:18,perRow:130,inc:10,notes:8,exc:18,at:{inc:'B21',notes:'B31',both:'B21',exc:'W17'}};
+function estPropRows(t){return Math.max(1,Math.ceil(String(t).length/EST_PROP_XL.perRow));}
+function estPropFit(P){P=P||estProp();const n=(L)=>1+L.reduce((a,x,i)=>a+estPropRows((i+1)+'. '+x),0);return {inc:n(P.inc),notes:n(P.notes),exc:P.exc.length};}
+function estPropClip(part){const P=estProp(),X=EST_PROP_XL,ff="font-family:Arial,sans-serif;font-size:11pt;vertical-align:top;text-align:left;",u=ff+"text-decoration:underline;text-underline-style:single;",tr=h=>`<tr style="height:${h}pt">`;
+  const line=(t,b,rows)=>{const st=u+(b?'font-weight:bold;':'')+(rows>1?'white-space:normal;':'white-space:nowrap;');
+    let o=tr(14.25)+`<td colspan="${X.span}"${rows>1?` rowspan="${rows}"`:''} style="${st}">${t?`<font face="Arial" style="font-size:11pt">${b?'<b>':''}<u>${esc(t)}</u>${b?'</b>':''}</font>`:''}</td></tr>`;for(let i=1;i<rows;i++)o+=tr(14.25)+'</tr>';return o;};
+  const blk=(head,L,size)=>{let h=line(head,true,1),t=[head],used=1;L.forEach((x,i)=>{const s=(i+1)+'. '+x,r=estPropRows(s);h+=line(s,false,r);t.push(s);for(let k=1;k<r;k++)t.push('');used+=r;});
+    for(;used<size;used++){h+=line('',false,1);t.push('');}return {h,t};};
+  let html='',txt=[];
+  if(part==='inc'||part==='both'){const b=blk('Proposed Price To Include:',P.inc,X.inc);html+=b.h;txt=txt.concat(b.t);}
+  if(part==='notes'||part==='both'){const b=blk('Notes:',P.notes,X.notes);html+=b.h;txt=txt.concat(b.t);}
+  if(part==='exc'){const bx='border:0.5pt solid windowtext;background:#FCD5B4;'+ff.replace('11pt','10pt')+'white-space:nowrap;',L=P.exc.slice();while(L.length<X.exc)L.push('');
+    const fx=t=>t?`<font face="Arial" style="font-size:10pt">${esc(t)}</font>`:'';
+    html=L.map(x=>tr(14.25)+`<td bgcolor="#FCD5B4" align="center" style="${bx}text-align:center">${fx(x?'x':'')}</td><td bgcolor="#FCD5B4" style="${bx}">${fx(x)}</td></tr>`).join('');txt=L.map(x=>(x?'x':'')+'\t'+x);}
+  return {html:`<html><head><meta charset="utf-8"></head><body><table${part==='exc'?' border="1" cellspacing="0"':''} style="border-collapse:collapse">${html}</table></body></html>`,text:txt.join('\r\n'),at:X.at[part]};}
 async function estPropCopy(part){const c=estPropClip(part);
   try{if(window.ClipboardItem&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([c.html],{type:'text/html'}),'text/plain':new Blob([c.text],{type:'text/plain'})})]);}
-    else await navigator.clipboard.writeText(c.text);toast('Copied — paste it into the proposal');}catch(x){toast('Copy isn’t available here');}}
+    else await navigator.clipboard.writeText(c.text);toast('Copied — click '+c.at+' on the Proposal sheet and paste');}catch(x){toast('Copy isn’t available here');}}
 function estPropHtml(e){if(estIsInstall(e))return '';const P=estProp(),ol=L=>`<ol class="pp-ol">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`;
   return `<div class="card pp-card" style="padding:12px 16px;margin-top:12px"><div class="eyebrow" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span>Proposal text</span><button type="button" class="linkbtn" id="ppEdit" style="text-transform:none;letter-spacing:0">Edit</button></div>
-    <p class="cl-note" style="margin:0 0 8px;font-size:12.5px">Copy and paste into the proposal — it keeps the proposal sheet's format (underlines, the shaded exclusion boxes).</p>
-    <div class="pp-blk"><div class="pp-h"><b>Proposed Price To Include</b><button type="button" class="btn sm" data-ppc="inc">Copy</button></div>${ol(P.inc)}</div>
-    <div class="pp-blk"><div class="pp-h"><b>Notes</b><button type="button" class="btn sm" data-ppc="notes">Copy</button></div>${ol(P.notes)}</div>
-    <div class="pp-blk"><div class="pp-h"><b>Exclusions</b><button type="button" class="btn sm" data-ppc="exc">Copy</button></div><div class="pp-exc">${P.exc.map(x=>`<span><i>x</i>${esc(x)}</span>`).join('')}</div></div>
-    <button type="button" class="btn block" data-ppc="both" style="margin-top:8px">Copy include + notes together</button></div>`;}
+    <p class="cl-note" style="margin:0 0 8px;font-size:12.5px">Copy, click the cell shown on the Proposal sheet and paste — it comes in with the sheet's merged lines, underlines and shaded exclusion boxes.</p>${(()=>{const F=estPropFit(P),X=EST_PROP_XL,w=[];
+      if(F.inc>X.inc)w.push(`the include list needs ${F.inc} rows (rows 21–30 hold ${X.inc})`);if(F.notes>X.notes)w.push(`the notes need ${F.notes} rows (rows 31–38 hold ${X.notes})`);if(F.exc>X.exc)w.push(`${F.exc} exclusions (W17:X34 holds ${X.exc})`);
+      return w.length?`<p class="cl-note" style="margin:0 0 8px;font-size:12.5px;color:#b45309">Too long for the proposal sheet: ${w.join('; ')}. It will run into the next part of the sheet — shorten it in Edit.</p>`:'';})()}
+    <div class="pp-blk"><div class="pp-h"><b>Proposed Price To Include</b><span class="pp-at">paste at B21</span><button type="button" class="btn sm" data-ppc="inc">Copy</button></div>${ol(P.inc)}</div>
+    <div class="pp-blk"><div class="pp-h"><b>Notes</b><span class="pp-at">paste at B31</span><button type="button" class="btn sm" data-ppc="notes">Copy</button></div>${ol(P.notes)}</div>
+    <div class="pp-blk"><div class="pp-h"><b>Exclusions</b><span class="pp-at">paste at W17</span><button type="button" class="btn sm" data-ppc="exc">Copy</button></div><div class="pp-exc">${P.exc.map(x=>`<span><i>x</i>${esc(x)}</span>`).join('')}</div></div>
+    <button type="button" class="btn block" data-ppc="both" style="margin-top:8px">Copy include + notes together · paste at B21</button></div>`;}
 function estPropWire(root){root.querySelectorAll('[data-ppc]').forEach(b=>b.onclick=()=>estPropCopy(b.dataset.ppc));const ed=root.querySelector('#ppEdit');if(ed)ed.onclick=()=>estPropEdit();}
 function estPropEdit(){const P=estProp(),bd=document.createElement('div');
   const ta=(k,lab)=>`<label class="cl-subhead" style="display:block;margin:10px 0 4px">${lab}</label><textarea class="inp" data-pk="${k}" rows="${Math.min(14,P[k].length+1)}" style="width:100%;font:inherit;font-size:14px;line-height:1.45">${esc(P[k].join('\n'))}</textarea>`;
   bd.innerHTML=`<p class="cl-note" style="margin:0">One item per line — numbers are added when it's copied. These are the company's wording, used on every cleaning estimate.</p>${ta('inc','Proposed Price To Include')}${ta('notes','Notes')}${ta('exc','Exclusions')}
-    <button type="button" class="linkbtn" id="ppDef" style="margin-top:8px">Back to the original wording</button>`;
+    <p class="cl-note" id="ppFit" style="margin:10px 0 0;font-size:12.5px"></p><button type="button" class="linkbtn" id="ppDef" style="margin-top:8px">Back to the original wording</button>`;
   const ft=document.createElement('div');ft.style.cssText='display:flex;gap:8px;width:100%';ft.innerHTML=`<button type="button" class="btn block" id="pX" style="flex:1">Cancel</button><button type="button" class="btn primary block" id="pS" style="flex:1">Save</button>`;
   const ctl=sheetShell({title:'Proposal text',bodyNode:bd,footNode:ft});
+  const rd=()=>{const o={};bd.querySelectorAll('[data-pk]').forEach(t=>{o[t.dataset.pk]=t.value.split('\n').map(x=>x.replace(/^\s*(\d+[.)]|x\t|x\s{2,})\s*/i,'').trim()).filter(Boolean);});return o;};
+  const fit=()=>{const F=estPropFit(rd()),X=EST_PROP_XL,ok=(a,b)=>a<=b?'':' style="color:#b45309;font-weight:600"';bd.querySelector('#ppFit').innerHTML=`Room on the proposal sheet: include <b${ok(F.inc,X.inc)}>${F.inc} of ${X.inc}</b> rows · notes <b${ok(F.notes,X.notes)}>${F.notes} of ${X.notes}</b> rows · exclusions <b${ok(F.exc,X.exc)}>${F.exc} of ${X.exc}</b>. A line over about ${X.perRow} letters takes two rows.`;};
+  bd.querySelectorAll('[data-pk]').forEach(t=>t.oninput=fit);fit();
   const save=async prop=>{const co=(S.estsetArr&&S.estsetArr[0])||{id:'default'},cd=JSON.parse(JSON.stringify(co));cd.id=co.id||'default';if(prop)cd.prop=prop;else delete cd.prop;S.estsetArr=[cd];ctl.close();
     await pPut('estsettings',cd).catch(()=>toast('Not saved — check connection'));toast('Proposal text saved');render();};
   ft.querySelector('#pX').onclick=()=>ctl.close();
   bd.querySelector('#ppDef').onclick=()=>save(null);
-  ft.querySelector('#pS').onclick=()=>{const o={};bd.querySelectorAll('[data-pk]').forEach(t=>{o[t.dataset.pk]=t.value.split('\n').map(x=>x.replace(/^\s*(\d+[.)]|x\t|x\s{2,})\s*/i,'').trim()).filter(Boolean);});save(o);};}
+  ft.querySelector('#pS').onclick=()=>save(rd());}
 function estAltHtml(e){if(!estHasAlt(e))return '';return estAltUsed(e).map(a=>estAltCard(e,a)).join('');}
 function estAltCard(e,al){let A=null;try{A=estAltCalc(e,al.id);}catch(x){console.warn(x);}if(!A)return '';const f0=x=>Math.round(x).toLocaleString();
   const what=[A.nR?A.nR+' run'+(A.nR>1?'s':''):'',A.nG?A.nG+' grille'+(A.nG>1?'s':''):'',A.nU?A.nU+' unit'+(A.nU>1?'s':''):''].filter(Boolean).join(' · ')||'nothing in this trade';
