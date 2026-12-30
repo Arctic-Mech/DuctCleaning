@@ -5291,7 +5291,7 @@ async function estRenderWindow(pg,x0,y0,w,h,R){
   c.width=c.height=1;
   return {L,W:cw,H:ch,R,x0,y0};
 }
-const EST_WALL=160;   // luminance below this is a wall (black / gray duct lines); light-gray background (≈192) is not
+let EST_WALL=160;   // luminance below this is a wall (black / gray duct lines); light-gray background (≈192) is not
 // flood from window px (sx,sy); returns mask (holes filled) + bbox + which window sides it touched
 function estFloodWin(win,sx,sy){
   const {L,W,H}=win,T=EST_WALL;let s=-1;sx=Math.floor(sx);sy=Math.floor(sy);
@@ -5491,9 +5491,9 @@ const ESTVEC={};
 // light: also the screened-back gray lines. Existing duct to be demolished is usually drawn that way, so demo runs read them as walls.
 function estVecPage(d,light){const key=light?d.id+'|light':d.id;
   if(!(key in ESTVEC))ESTVEC[key]=(async()=>{const pg=await estPdfPage(d);if(!pg||typeof pdfjsLib==='undefined'||!pdfjsLib.OPS)return null;
-    const ol=await pg.getOperatorList();return estVecBuild(ol,pg.getViewport({scale:1}),pdfjsLib.OPS,light?EST_WALL_LIGHT:EST_WALL);})().catch(e=>{console.warn('vector read',e);return null;});
+    const ol=await pg.getOperatorList();return estVecBuild(ol,pg.getViewport({scale:1}),pdfjsLib.OPS,light?EST_WALL_LIGHT:160);})().catch(e=>{console.warn('vector read',e);return null;});
   return ESTVEC[key];}
-const EST_WALL_LIGHT=236;
+const EST_WALL_LIGHT=222;   /* gray duct lines ≈200–215; screened shading ≈230 stays background */
 function estVecBuild(ol,vp,OPS,thr){thr=thr||EST_WALL;
   const vt=vp.transform,PW=vp.width,PH=vp.height;
   const mul=(T,M)=>[T[0]*M[0]+T[2]*M[1],T[1]*M[0]+T[3]*M[1],T[0]*M[2]+T[2]*M[3],T[1]*M[2]+T[3]*M[3],T[0]*M[4]+T[2]*M[5]+T[4],T[1]*M[4]+T[3]*M[5]+T[5]];
@@ -6164,6 +6164,7 @@ async function estAutoRoute0(V,P0,P1,maxW,minW,pick,bound,deadline){let wmin=Inf
 async function estMeasureRun(d,ptsN,centre,raw,opt){const r=await estMeasureRun0(d,ptsN,centre,raw,opt);if(r||!opt||!opt.route)return r;
   if(opt.onNoRoute)opt.onNoRoute();return estMeasureRun0(d,ptsN,centre,raw,Object.assign({},opt,{route:false,onNoRoute:null}));}
 async function estMeasureRun0(d,ptsN,centre,raw,opt){opt=opt||{};
+  if(opt.demo===true&&!opt._lt){const keep=EST_WALL;EST_WALL=EST_WALL_LIGHT;try{return await estMeasureRun0(d,ptsN,centre,raw,Object.assign({},opt,{_lt:1}));}finally{EST_WALL=keep;}}   // demo: the existing duct is often drawn screened back in gray
   // pass 1 (first line each way) lines the run up on its duct; pass 2 (on the lined-up run) finds the walls proper:
   // lines that run on along the duct, looking past tags, crossing ducts and boxes inside it
   let pts=ptsN;const V=await estVecPage(d,opt.demo===true);   // the PDF's own vector lines (exact walls), when the drawing has them
@@ -6186,6 +6187,15 @@ async function estMeasureRun0(d,ptsN,centre,raw,opt){opt=opt||{};
       const r4=await estRunWallsHD(d,flat,{walls:true,V,hints,mask});if(r4){r=r4;pts=flat;}}}
   const PW=r.PW,PH=r.PH,segW=[],prof=[],L=[],R=[];
   const elbowOf=i=>elbows.find(e=>i>=e.i0&&i<e.i1);
+  /* the run's free start or end taken past where its duct stops (into a fitting box, a riser, open floor): the walls it found there are other lines,
+     more than twice as far apart (a reducer is less). That stretch keeps the duct's own width and centre */
+  {const all=[];r.segs.forEach(sg=>{if(sg&&sg.s&&sg.s.length)sg.lw.forEach(w=>{if(w>0)all.push(w);});});all.sort((a,b)=>a-b);const dom=all.length>=6?all[all.length>>1]:0;
+    const fix=(sg,ks)=>{let good=null;for(const k of ks){if(sg.lw[k]>0&&sg.lw[k]<=dom*2.2){good=k;break;}}if(good==null)return;let n=0;
+      for(const k of ks){if(k===good)break;sg.lw[k]=sg.lw[good];sg.lc[k]=sg.lc[good];n++;}
+      if(n){let a=0;for(let k=1;k<sg.s.length;k++)a+=(sg.lw[k]+sg.lw[k-1])/2*(sg.s[k]-sg.s[k-1]);sg.area=a;sg.wMean=sg.L>0?a/sg.L:sg.wMean;}};
+    const s0=r.segs[0],s1=r.segs[r.segs.length-1];
+    if(dom>0&&s0&&s0.s&&s0.s.length>2&&!elbowOf(0)&&s0.lw[0]>dom*2.2)fix(s0,s0.s.map((_,k)=>k));
+    if(dom>0&&s1&&s1.s&&s1.s.length>2&&!elbowOf(r.segs.length-1)&&s1.lw[s1.lw.length-1]>dom*2.2)fix(s1,s1.s.map((_,k)=>s1.s.length-1-k));}
   elbows.forEach(e=>{let Ls=0;for(let j=e.i0;j<e.i1;j++)Ls+=r.segs[j]?r.segs[j].L:0;e.w=Ls>0?e.area/Ls:0;});
   r.segs.forEach((sg,i)=>{const eb=elbowOf(i);
     if(eb){segW.push(+(eb.w/PW).toFixed(7));prof.push([[1,+(eb.w/PW).toFixed(7)]]);   // a followed fitting: its exact area over its centreline
@@ -8410,7 +8420,7 @@ function viewEstMeasure(app){
   let dayOn=false,dayN=1,dayC=null;{const ds=window.__estDay;if(ds&&ds.estId===d.estId&&ds.on){dayOn=true;dayN=ds.n||1;}}
   const daySave=()=>{window.__estDay={estId:d.estId,on:dayOn,n:dayN};};
   let selId=null;   // desktop: the markup picked on the plan or in the list (Delete, Ctrl+C, Shift+1–4 act on it)
-  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), straight=estStraightDefault(), showCal=(()=>{try{return localStorage.getItem('ductpro-tk-scale')==='1';}catch(e){return false;}})(), tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='count', grilleTmp=[], grilleKind='lps', grilleSize=null, cntPick=null, cntOpen=null, grDef=(()=>{try{return JSON.parse(localStorage.getItem('ductpro-grdef')||'{}')||{};}catch(e){return {};}})(), editMembers=[], hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
+  let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), straight=estStraightDefault(), showCal=(()=>{try{return localStorage.getItem('ductpro-tk-scale')==='1';}catch(e){return false;}})(), tempLone=false, tempLoneEnd=false, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='count', grilleTmp=[], grilleKind='lps', grilleSize=null, cntPick=null, cntOpen=null, grDef=(()=>{try{return JSON.parse(localStorage.getItem('ductpro-grdef')||'{}')||{};}catch(e){return {};}})(), editMembers=[], hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
   EVW={focusRun:id=>focusRun(id),edit:id=>startFillEdit(id),editSet:o=>{if(o.tool)editTool=o.tool;if(o.bucket!=null)editFill=!!o.bucket;if(o.smart!=null)editSmart=!!o.smart;if(o.brushIn>0)editR=Math.max(2,editR*o.brushIn/editBrushIn());renderBar();},editDone:()=>editDone(),get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
   const dotR=()=>Math.max(0.6,4200/(scale*baseW));   // ~4px on screen at any zoom
   const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();{const z=app.querySelector('#tkZoom');if(z)z.textContent=Math.round(scale*100)+'%';}
@@ -8995,7 +9005,7 @@ function viewEstMeasure(app){
   }
   function startCal(){mode='cal';temp=[];refresh();}
   function scaleSheet(){estScaleSheet(d,{onApply:()=>refresh(),onMeasure:()=>startCal()});}
-  function startRun(parent){runForced=!!parent;mode='run';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];snapGen++;tempTie=false;tempTieRun=null;runGroup=parent||null;refresh();}
+  function startRun(parent){runForced=!!parent;mode='run';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];snapGen++;tempTie=false;tempTieRun=null;tempLone=false;tempLoneEnd=false;runGroup=parent||null;refresh();}
   function startFill(){fillChooser();}
   let grilleSaveT=null;
   function saveGrilleSoon(){clearTimeout(grilleSaveT);grilleSaveT=setTimeout(()=>{pPut('estdrawings',d).catch(()=>toast('Not saved — check connection'));},600);}
@@ -9526,7 +9536,8 @@ function viewEstMeasure(app){
   function addPoint(cx,cy,shift,free){
     let tied=false;
     if(free)shift=false;
-    if(mode==='run'&&temp.length===0&&tieSnap&&!free){const sp=snapPoint(cx,cy);if(sp){cx=sp.x;cy=sp.y;tempTie=true;tempTieRun=sp.runId;tied=true;}}
+    if(mode==='run'){if(temp.length===0)tempLone=!!shift;else tempLoneEnd=!!shift;}   // Shift on the first tap: start free; on the last tap: the end doesn't join what it touches
+    if(mode==='run'&&temp.length===0&&tieSnap&&!free&&!shift){const sp=snapPoint(cx,cy);if(sp){cx=sp.x;cy=sp.y;tempTie=true;tempTieRun=sp.runId;tied=true;}}
     let {nx,ny}=toNorm(cx,cy);if(nx<0||nx>1||ny<0||ny>1){toast('Tap on the drawing');return;}
     let ruled=false;
     if((shift||straight)&&!free&&temp.length>=2&&(mode==='run'||mode==='cal'||mode==='ruler')){
@@ -9586,9 +9597,9 @@ function viewEstMeasure(app){
     {const rc=viewer.getBoundingClientRect();b.style.cssText=`position:fixed;right:${Math.round(innerWidth-rc.right+12)}px;top:${Math.round(rc.top+12)}px;z-index:60;background:#111827;color:#fff;border-radius:8px;padding:6px 10px;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none`;}
     b.innerHTML=`Width <span style="font-size:16px">${typedW}″</span> <span style="opacity:.65;font-weight:500">· next click saves</span>`+(v>0?'':' <span style="color:#fca5a5">enter a size</span>');}
   async function addRun(exit){
-    if(temp.length<4){if(exit){mode='view';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];tempTie=false;tempTieRun=null;runGroup=null;refresh();}else toast('Tap at least two points');return;}
+    if(temp.length<4){if(exit){mode='view';temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];tempTie=false;tempTieRun=null;tempLone=false;tempLoneEnd=false;runGroup=null;refresh();}else toast('Tap at least two points');return;}
     const tw=+typedW>0?+typedW:0;typedW='';typedShow();
-    const buf=temp,raw=[].concat(...tempRaw),myTie=tempTie,myTieRun=tempTieRun,myKind=estKind,myDemoTap=demoMode,myShape=estShape;
+    const myLone=tempLone,myLoneEnd=tempLoneEnd,buf=temp,raw=[].concat(...tempRaw),myTie=tempTie,myTieRun=tempTieRun,myKind=estKind,myDemoTap=demoMode,myShape=estShape;
     // which run this piece belongs to is decided now, at the tap — Finish right after must not split it off
     const id=uid();let groupId,role,label='';
     const sameK=g=>{const m0=estRunMain(estRunsOf(d.id),g);return !m0||((m0.kind||'mps')===myKind&&(!inst||runForced||!!m0.demo===demoMode));};   // a run is one duct type
@@ -9596,7 +9607,7 @@ function viewEstMeasure(app){
     else if(runGroup&&runForced&&sameK(runGroup)){groupId=runGroup;role='branch';}    // 'Add a branch' from a run's editor
     else{groupId=id;role='main';}                                    // first piece -> the main run
     runGroup=runForced?runGroup:null;                                 // the next piece decides for itself: on a run = branch, in space = new run
-    temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];tempTie=false;tempTieRun=null;   // new taps start the next piece right away
+    temp=[];tempTaps=[];tempPieces=[];tempArc=[];tempIds=[];tempRaw=[];tempTie=false;tempTieRun=null;tempLone=false;tempLoneEnd=false;   // new taps start the next piece right away
     if(exit)mode='view';refresh();
     await snapChain;                                  // let this run's own snaps finish (they edit buf)
     if(buf.length<4)return;
@@ -9606,8 +9617,7 @@ function viewEstMeasure(app){
     const run={id,estId:d.estId,drawId:d.id,trade,pts,kind:myKind,demo:myDemo,...(inst&&myShape!=='mix'?{shape:myShape}:{}),widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
     if(tw){run.widthMode='manual';run.manualWidthFt=tw/12;if(o.lfOnly)run.sl=true;}   // typed size: used as is, nothing measured
     if(exit){runGroup=null;}   // Add run stays on the same run; Finish ends it
-    if(role==='main'){const jp=estJoinPlan(d,estRunsOf(d.id).concat([run]),run.id),me=jp.after.find(x=>x.id===run.id);
-      if(me){run.groupId=me.groupId;run.role='branch';run.label='';role='branch';}}   // drawn on its own but touching a run of the same type: a branch of it
+    // started in open space: a new run, whatever its end touches (start on a run to branch it; Shift on the first tap starts a new run even there)
     altTag(run,run.role!=='main'?estRunMain(estRunsOf(d.id),run.groupId):null);
     const joined=run.role!=='main'&&!runForced?estRunMain(estRunsOf(d.id),run.groupId):null;
     S.estruns.push(run);if(joined)addedPop(run,joined);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
