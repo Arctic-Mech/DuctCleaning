@@ -633,6 +633,8 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .dp-l{display:flex;flex-direction:column;min-width:0}.dp-l small{color:var(--muted);font-size:11.5px}.dp-cut{font-weight:600;color:#b45309}
 .dp-sh{font-size:11px;color:var(--muted)}.dp-h{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .dp-note{font-size:11.5px;margin:0}
+.tk-added{position:absolute;top:46px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#0f172a;color:#fff;font-size:13px;padding:7px 10px 7px 14px;border-radius:10px;z-index:7;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tk-added .linkbtn{color:#93c5fd;font-weight:600;font-size:13px}.tk-added-x{background:none;border:0;color:#94a3b8;cursor:pointer;font-size:13px;padding:2px 4px;min-height:0}
 .dp-dcrew{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:2px 0 8px}.dp-dcrew label{display:flex;align-items:center;gap:6px;font-weight:600}.dp-dcrew input{width:46px;min-height:0;padding:4px 6px;text-align:center}
 .dp-own{font-size:11.5px;color:#b45309;font-weight:600}.dp-own.faint{color:var(--muted);font-weight:400}
 .dp-left{font-size:12.5px;margin:-2px 0 8px;color:var(--muted)}.dp-left b{color:var(--ink)}
@@ -5486,11 +5488,13 @@ async function estRunWidthsHD(d,pts){const r=await estRunWallsHD(d,pts,{walls:tr
 // and kept with their gray level, width and dash; text, images and fills are left out. Light-gray strokes (the
 // architectural background) are dropped, like in the measuring render. A grid makes ray queries fast.
 const ESTVEC={};
-function estVecPage(d){
-  if(!(d.id in ESTVEC))ESTVEC[d.id]=(async()=>{const pg=await estPdfPage(d);if(!pg||typeof pdfjsLib==='undefined'||!pdfjsLib.OPS)return null;
-    const ol=await pg.getOperatorList();return estVecBuild(ol,pg.getViewport({scale:1}),pdfjsLib.OPS);})().catch(e=>{console.warn('vector read',e);return null;});
-  return ESTVEC[d.id];}
-function estVecBuild(ol,vp,OPS){
+// light: also the screened-back gray lines. Existing duct to be demolished is usually drawn that way, so demo runs read them as walls.
+function estVecPage(d,light){const key=light?d.id+'|light':d.id;
+  if(!(key in ESTVEC))ESTVEC[key]=(async()=>{const pg=await estPdfPage(d);if(!pg||typeof pdfjsLib==='undefined'||!pdfjsLib.OPS)return null;
+    const ol=await pg.getOperatorList();return estVecBuild(ol,pg.getViewport({scale:1}),pdfjsLib.OPS,light?EST_WALL_LIGHT:EST_WALL);})().catch(e=>{console.warn('vector read',e);return null;});
+  return ESTVEC[key];}
+const EST_WALL_LIGHT=236;
+function estVecBuild(ol,vp,OPS,thr){thr=thr||EST_WALL;
   const vt=vp.transform,PW=vp.width,PH=vp.height;
   const mul=(T,M)=>[T[0]*M[0]+T[2]*M[1],T[1]*M[0]+T[3]*M[1],T[0]*M[2]+T[2]*M[3],T[1]*M[2]+T[3]*M[3],T[0]*M[4]+T[2]*M[5]+T[4],T[1]*M[4]+T[3]*M[5]+T[5]];
   let ctm=[1,0,0,1,0,0],lw=1,dash=false,lum=0;const stack=[];
@@ -5502,7 +5506,7 @@ function estVecBuild(ol,vp,OPS){
     const n=Math.max(2,Math.min(24,Math.ceil(L/1.5)));let q=p0;
     for(let i=1;i<=n;i++){const t=i/n,u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,e=t*t*t;const r=[a*p0[0]+b*p1[0]+c*p2[0]+e*p3[0],a*p0[1]+b*p1[1]+c*p2[1]+e*p3[1]];seg(q,r);q=r;}};
   const scaleOf=()=>Math.sqrt(Math.abs(ctm[0]*ctm[3]-ctm[1]*ctm[2]))||1;
-  const commit=()=>{if(lum<EST_WALL&&path.length){const w=Math.max(0.1,lw*scaleOf());
+  const commit=()=>{if(lum<thr&&path.length){const w=Math.max(0.1,lw*scaleOf());
       for(let i=0;i<path.length;i+=4){X.push(path[i]);Y.push(path[i+1]);X2.push(path[i+2]);Y2.push(path[i+3]);LW.push(w);LU.push(lum);DA.push(dash?1:0);}}path=[];};
   const fn=ol.fnArray,args=ol.argsArray;
   for(let k=0;k<fn.length;k++){const f=fn[k],a=args[k];
@@ -6162,7 +6166,7 @@ async function estMeasureRun(d,ptsN,centre,raw,opt){const r=await estMeasureRun0
 async function estMeasureRun0(d,ptsN,centre,raw,opt){opt=opt||{};
   // pass 1 (first line each way) lines the run up on its duct; pass 2 (on the lined-up run) finds the walls proper:
   // lines that run on along the duct, looking past tags, crossing ducts and boxes inside it
-  let pts=ptsN;const V=await estVecPage(d);   // the PDF's own vector lines (exact walls), when the drawing has them
+  let pts=ptsN;const V=await estVecPage(d,opt.demo===true);   // the PDF's own vector lines (exact walls), when the drawing has them
   if(V&&centre){if(raw&&raw.length>=4)ptsN=raw;ptsN=estCollapseArcs(ptsN,V.PW,V.PH);pts=ptsN;}
   /* two taps (start and end): the duct's own path between them, through its elbows and offsets */
   if(V&&centre&&opt.route&&ptsN.length===4){const fpt=estFpp(d)*(d.w||1)/V.PW,rt=fpt>0?await estAutoRoute(V,[ptsN[0]*V.PW,ptsN[1]*V.PH],[ptsN[2]*V.PW,ptsN[3]*V.PH],Math.max(160,9/fpt),(4/12)/fpt):null;
@@ -8394,6 +8398,14 @@ function viewEstMeasure(app){
     const body=document.createElement('div');body.innerHTML=`<p class="cl-note" style="margin:0 0 8px">Which alternate?</p>${L.map(a=>`<button type="button" class="btn block" data-ap="${esc(a.id)}" style="margin-bottom:6px;justify-content:flex-start">${esc(a.name)}</button>`).join('')}<button type="button" class="linkbtn" id="apNew">+ New alternate</button>`;
     const ctl=sheetShell({title:'Add alternate',bodyNode:body});body.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{ctl.close();cb(b.dataset.ap);});body.querySelector('#apNew').onclick=()=>{ctl.close();altNew(cb);};}
   const altTag=(o,gm)=>{if(altOn&&altCur)o.alt=altCur;else if(gm&&gm.alt)o.alt=gm.alt;return o;};   // a branch added to an alternate's run goes with it
+  // a piece that joined a run on its own (it touched it): say which, with a one-click way out in case that was an accident
+  let popT=null;
+  function addedPop(run,m){const w=app.querySelector('#evWrap');if(!w)return;let el=w.querySelector('#tkAdded');if(!el){el=document.createElement('div');el.id='tkAdded';el.className='tk-added';w.appendChild(el);}
+    const nm=m.label||estGroupLabel(estRunsOf(d.id),m)||'a run';el.innerHTML=`<span>Added to <b>${esc(nm)}</b></span><button type="button" class="linkbtn" id="tkAddedOwn">Make it its own run</button><button type="button" class="tk-added-x" aria-label="OK">✕</button>`;
+    const close=()=>{clearTimeout(popT);el.remove();};popT=setTimeout(close,7000);el.querySelector('.tk-added-x').onclick=close;
+    el.querySelector('#tkAddedOwn').onclick=()=>{close();const cur=S.estruns.find(x=>x.id===run.id);if(!cur)return;const before=[histClone(cur)],c=histClone(cur);
+      c.groupId=c.id;c.role='main';c.tieStart=false;c.label=estAutoLabel(estRunsOf(d.id).filter(x=>x.id!==c.id),c.kind||'mps',!!c.demo);
+      putRuns([c]);HIST.u.push({k:'edit',before,after:[histClone(c)],at:now()});HIST.r=[];refresh();toast(c.label+' — its own run now');};}
   // Day plan: the estimate's hours shown day by day on the drawings (kept on while you move between this estimate's sheets)
   let dayOn=false,dayN=1,dayC=null;{const ds=window.__estDay;if(ds&&ds.estId===d.estId&&ds.on){dayOn=true;dayN=ds.n||1;}}
   const daySave=()=>{window.__estDay={estId:d.estId,on:dayOn,n:dayN};};
@@ -9597,13 +9609,14 @@ function viewEstMeasure(app){
     if(role==='main'){const jp=estJoinPlan(d,estRunsOf(d.id).concat([run]),run.id),me=jp.after.find(x=>x.id===run.id);
       if(me){run.groupId=me.groupId;run.role='branch';run.label='';role='branch';}}   // drawn on its own but touching a run of the same type: a branch of it
     altTag(run,run.role!=='main'?estRunMain(estRunsOf(d.id),run.groupId):null);
-    S.estruns.push(run);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
+    const joined=run.role!=='main'&&!runForced?estRunMain(estRunsOf(d.id),run.groupId):null;
+    S.estruns.push(run);if(joined)addedPop(run,joined);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
     if(estShape!=='mix'){estShape='mix';renderPro();}
     refresh();
     if(o.lfOnly||tw){toast((role==='branch'?'Branch':run.label)+' · '+ft1(estLenFt(run.pts,d))+' lf'+(tw?' · '+tw+'″':'')+(run.demo?' demo':'')+' added');return;}   // linear feet only: the line is exactly your taps, no width/sf
     hint.innerHTML=`${I.info}<span>Reading width…</span>`;
     const two=!o.noSnap&&!run.tieStart&&(raw.length?raw.length:pts.length)===4;if(two)hint.innerHTML=`${I.info}<span>Finding the duct path…</span>`;
-    try{const m=await estMeasureRun(d,pts,!o.noSnap,raw.length===pts.length?null:raw,{route:two,demo:inst?demoMode:null,onNoRoute:()=>toast('Couldn’t follow the duct between the two taps — add a tap at each turn')});
+    try{const m=await estMeasureRun(d,pts,!o.noSnap,raw.length===pts.length?null:raw,{route:two,demo:inst?!!run.demo:null,onNoRoute:()=>toast('Couldn’t follow the duct between the two taps — add a tap at each turn')});
       if(m){{const keep=run.tieStart?run.pts.slice(0,2):null;run.pts=m.pts;if(keep){run.pts[0]=keep[0];run.pts[1]=keep[1];}}run.segW=m.segW;/* measured points (centred, elbows as arcs) always go with their widths */run.wProf=m.wProf;run.edgeL=m.edgeL;run.edgeR=m.edgeR;}
       else{const img=await estImage(d);const e=estDetectEdges(pts,img,estMaxPx(d,img));
         if(e){run.edgeL=e.edgeL;run.edgeR=e.edgeR;}
