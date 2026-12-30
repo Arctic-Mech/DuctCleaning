@@ -4155,8 +4155,19 @@ function estDayPlan(e,crew,dayHr){const inst=estIsInstall(e),P=inst?estInstall(e
       if(runs.length){const big=runs.reduce((a,b)=>((b.sf||b.lf)>(a.sf||a.lf)?b:a)),eqs=items.filter(i=>i.k==='eq'&&i.drawId===L[0].drawId),E=ends(big);
         pos=eqs.length?(Math.min(...eqs.map(q=>dist(E[0],q.pt)))<=Math.min(...eqs.map(q=>dist(E[1],q.pt)))?E[0]:E[1]):E[0];}
       else pos=L.reduce((a,b)=>(b.pt[1]+b.pt[0]<a.pt[1]+a.pt[0]?b:a)).pt;
-      while(L.length){let bi=0,bd=Infinity,rv=false;L.forEach((i,j)=>{const E=ends(i),d0=dist(pos,E[0]),d1=dist(pos,E[1]);if(d0<bd){bd=d0;bi=j;rv=false;}if(d1<bd){bd=d1;bi=j;rv=true;}});
-        const it=L.splice(bi,1)[0];if(rv&&it.sp){const q=[];for(let j=it.sp.length-2;j>=0;j-=2)q.push(it.sp[j],it.sp[j+1]);it.sp=q;}pos=ends(it)[1];order.push(it);}});
+      // a run is worked start to finish (main, branches, and the grilles and units on it) before the crew moves on
+      const G=new Map();L.filter(i=>i.k==='run').forEach(i=>{if(!G.has(i.gid))G.set(i.gid,[]);G.get(i.gid).push(i);});
+      const near=(pt,i)=>{if(!i.sp)return dist(pt,i.pt);let b=Infinity;for(let j=0;j+1<i.sp.length;j+=2)b=Math.min(b,dist(pt,[i.sp[j],i.sp[j+1]]));return b;};
+      const solo=[];L.filter(i=>i.k!=='run').forEach(i=>{let bg=null,bd=Infinity;G.forEach((ps,g)=>ps.forEach(r=>{const dd=near(i.pt,r);if(dd<bd){bd=dd;bg=g;}}));
+        const f=estFpp(d),ft=f>0?bd*f:null;if(bg!=null&&(ft==null?bd<0.06*Math.max(W,H):ft<=25))G.get(bg).push(i);else solo.push([i]);});
+      const groups=[...G.values()].concat(solo);
+      const gH=g=>g.reduce((t,i)=>t+(i.h||0),0),gD=g=>Math.min(...g.map(i=>{const E=ends(i);return Math.min(dist(pos,E[0]),dist(pos,E[1]));}));
+      while(groups.length){const acc=order.reduce((t,i)=>t+(i.h||0),0),left=cap>0?cap-(acc%cap):Infinity,rem=left<0.01?cap:left;
+        const byD=groups.map((g,j)=>({g,j,d:gD(g),h:gH(g)})).sort((a,b)=>a.d-b.d);let pick=byD[0];
+        if(cap>0&&pick.h>rem+1e-6&&pick.h<=cap&&rem>=Math.min(1,cap*0.15)){const fit=byD.find(x=>x.h<=rem+1e-6);if(fit)pick=fit;}   // finish the day on a run that fits, rather than start one it can't finish
+        const g=groups.splice(pick.j,1)[0];
+        while(g.length){let bi=0,bd=Infinity,rv=false;g.forEach((i,j)=>{const E=ends(i),d0=dist(pos,E[0]),d1=dist(pos,E[1]);if(d0<bd){bd=d0;bi=j;rv=false;}if(d1<bd){bd=d1;bi=j;rv=true;}});
+          const it=g.splice(bi,1)[0];if(rv&&it.sp){const q=[];for(let j=it.sp.length-2;j>=0;j-=2)q.push(it.sp[j],it.sp[j+1]);it.sp=q;}pos=ends(it)[1];order.push(it);}}});
     off.filter(o=>o.ph===ph).forEach(o=>order.push(o));});
   // cut into days
   const days=[];let cur=null,used=0;const nd=()=>{cur={n:days.length+1,h:0,segs:[]};days.push(cur);used=0;};
