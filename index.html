@@ -6407,7 +6407,10 @@ async function estFillProbe(d,nx,ny){
   if(r.status==='leak'&&EST_WALL<EST_WALL_LIGHT){const keep=EST_WALL;let q=null;EST_WALL=EST_WALL_LIGHT;try{q=await estFillProbeRaw(d,nx,ny);}catch(x){q=null;}finally{EST_WALL=keep;}
     if(q&&q.status==='ok'&&q.wMedPt>0){const pg=await estPdfPage(d),PW=pg?pg.getViewport({scale:1}).width:0,fpp=estFpp(d),wFt=PW>0&&fpp>0?q.wMedPt/PW*(d.w||1)*fpp:0;
       const okW=fpp>0?wFt>=0.25&&wFt<=8:true,okL=(q.lenAWPt||0)>=0.9*q.wMedPt,okA=q.fillFrac<0.02;
-      if(okW&&okL&&okA){q.light=true;r=q;}}}
+      /* a thin frame closed off around something (a fan or unit in its curb): the outline as a whole is the piece, so judge its size */
+      let okF=false;if(okA&&fpp>0&&q.fillPoly&&q.fillPoly.length>=6){let x0=1,x1=0,y0=1,y1=0;for(let i=0;i+1<q.fillPoly.length;i+=2){x0=Math.min(x0,q.fillPoly[i]);x1=Math.max(x1,q.fillPoly[i]);y0=Math.min(y0,q.fillPoly[i+1]);y1=Math.max(y1,q.fillPoly[i+1]);}
+        const a=(x1-x0)*(d.w||1)*fpp,b=(y1-y0)*(d.h||1)*fpp,m=Math.min(a,b);okF=m>=0.25&&m<=8&&Math.max(a,b)<=40;}
+      if(okA&&((okW&&okL)||okF)){q.light=true;r=q;}}}
   if(r.status==='ok'&&r.engine==='vector-hd'){cache.push(r);if(cache.length>400)cache.shift();}
   return r;}
 async function estFillProbeRaw(d,nx,ny){
@@ -10161,7 +10164,9 @@ function viewEstMeasure(app){
   }
   let runSheetCtl=null;
   // F / E with a run picked (or its editor open): straight into editing its area, paint bucket first
-  function keyEdit(k){const id=(runSheetCtl&&document.querySelector('.scrim.open')&&runSheetCtl.id)||selId;if(!id||mode!=='view')return false;
+  function keyEdit(k){
+    if(mode==='filledit'){const t=k==='e'?'erase':'add';if(editTool!==t){editTool=t;renderBar();toast(t==='erase'?'Erase':(editFill?'Fill':'Paint'));}return true;}   // already editing an area: F / E switch between fill and erase
+    const id=(runSheetCtl&&document.querySelector('.scrim.open')&&runSheetCtl.id)||selId;if(!id||mode!=='view')return false;
     const r=S.estruns.find(x=>x.id===id);if(!r||r.widthMode==='manual'||r.widthMode==='line')return false;
     if(runSheetCtl&&document.querySelector('.scrim.open')){try{runSheetCtl.ctl.close();}catch(e){}}runSheetCtl=null;
     startFillEdit(id);editFill=true;editTool=k==='e'?'erase':'add';brushHide();renderBar();toast(k==='e'?'Erase · click inside the area':'Fill · click inside the area');return true;}
