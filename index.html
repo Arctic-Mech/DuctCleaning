@@ -658,6 +658,15 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .u-chg tr.on td b{color:var(--accent,#2563eb)}.u-chg tr.off td{color:var(--muted)}.u-chg .u-same{font-size:11.5px;font-weight:400;color:var(--muted)}.u-chg tr.tot td{font-weight:700;border-top:2px solid var(--line)}.u-chg td.n small{margin-left:6px;font-size:11px;color:var(--muted)}.u-chg td.n small.big{color:#b45309;font-weight:700}.u-chg tr.sec td{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);padding-top:12px}
 .u-chg tr.tot.r td{font-weight:500;border-top:0;color:var(--muted)}
 .mj-what{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:var(--muted);display:grid;gap:6px}.mj-what b{color:var(--ink)}
+.tk-jr{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:30;width:min(440px,calc(100% - 20px));background:var(--card,#fff);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:10px 12px;font-size:13px}
+.tk-jrh{display:flex;align-items:center;gap:8px}.tk-jrh span{color:var(--muted);font-size:12px}.tk-jrx{margin-left:auto;background:none;border:0;cursor:pointer;color:var(--muted);font-size:15px;min-height:0;padding:2px 4px}
+.tk-jrp{margin:6px 0 8px;line-height:1.4}.tk-jrp .jm{color:#16a34a;font-weight:700}.tk-jrp .jj{color:#d97706;font-weight:700}.tk-jrp .jo{color:#64748b;font-weight:700}
+.tk-jrl{max-height:220px;overflow:auto;border-top:1px solid var(--line)}
+.tk-jrr{display:flex;align-items:center;gap:7px;padding:5px 2px;border-bottom:1px solid var(--line)}.tk-jrr i{width:9px;height:9px;border-radius:50%;flex:none}.tk-jrr small{color:var(--muted)}
+.tk-jrr em{font-style:normal;font-size:11.5px;font-weight:700;margin-left:auto;padding:1px 7px;border-radius:8px}.tk-jrr.main em{background:#dcfce7;color:#15803d}.tk-jrr.join em{background:#fef3c7;color:#b45309}.tk-jrr.out em,.tk-jrr.cut em{background:#e2e8f0;color:#475569}
+.tk-jrr .linkbtn{font-size:12px}.tk-jrr.out b,.tk-jrr.cut b{opacity:.6}
+.tk-jrb{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}.tk-jrb .btn{min-height:0;padding:6px 12px;font-size:13px}.tk-jrb kbd{font-size:10.5px;opacity:.7}
+.tk-jrn{margin:8px 0 0;font-size:12px;color:var(--muted)}
 .tk-eye{background:none;border:0;padding:0 3px 0 0;min-height:0;cursor:pointer;color:var(--muted);vertical-align:middle;display:inline-flex}.tk-eye svg{width:14px;height:14px}.tk-eye.off{color:#b45309}
 .tk-mr.hid td{opacity:.55}.tk-mr.hid td:first-child{opacity:1}
 .tk-hidn{display:flex;align-items:center;gap:6px;font-size:12px;color:#b45309;padding:6px 2px}.tk-hidn svg{width:14px;height:14px}
@@ -4295,7 +4304,7 @@ function estFitTotal(e,target,cats,fixed){fixed=fixed||{};const raw=estRawOf(e)|
   const all=EST_HR_CATS[estIsInstall(e)?'install':'clean'].map(q=>q[0]),pick=(cats&&cats.length?cats:(Object.keys(fixed).length?[]:all)).filter(c=>!(c in fixed)),K0=+x.hrK>0?+x.hrK:1,kc0=Object.assign({},x.hrKc||{});
   /* an older single factor is folded into every category, so nothing moves that wasn't chosen */
   const mk=K=>{const o={};all.forEach(c=>{const v=(+kc0[c]>0?+kc0[c]:1)*K0*(c in fixed?fixed[c]:pick.indexOf(c)>=0?K:1);if(Math.abs(v-1)>1e-9)o[c]=+v.toFixed(5);});return o;};
-  const tot=K=>{const y=Object.assign({},x,{hrKc:mk(K)});delete y.hrK;raw[key]=y;estTick.clear();try{return estJobTotal(raw);}catch(q){return NaN;}};
+  const tot=K=>{const y=Object.assign({},x,{hrKc:mk(K)});delete y.hrK;raw[key]=y;estTick.clear();try{return estJobTotal(e);}catch(q){return NaN;}};   // e, not raw: a cleaning estimate seen as an install job is totalled as the install job it's shown as
   let out=null;try{const keepF=fixed;fixed={};const t0=tot(1);fixed=keepF;if(!(t0>0)||!(target>0))return null;let K=1,t=tot(1);
     for(let it=0;it<10&&pick.length;it++){const a=tot(K*1.01);const sl=(a-t)/(K*0.01);if(!(sl>1e-9))break;K=Math.max(0.01,K+(target-t)/sl);t=tot(K);if(Math.abs(t-target)<0.005)break;}
     out={K,total:t,t0,key,kc:mk(K),cats:pick};}
@@ -6549,15 +6558,21 @@ function estJoinPlan(d,rs,only){const W=d.w||1,H=d.h||1,f=estFpp(d),sc=f>0?f:1,t
   const par={},fnd=g=>{while(par[g]!==g)g=par[g];return g;},uni=(a,b)=>{a=fnd(a);b=fnd(b);if(a!==b)par[b]=a;};
   rs.forEach(r=>{par[estGroupOf(r)]=estGroupOf(r);});
   const key=r=>(r.kind||'mps')+'|'+estRunTr(r)+'|'+(r.demo?1:0);
+  const edges=[];
   lines.forEach(a=>{const L=P.get(a.id),ends=[L[0],L[L.length-1]];lines.forEach(b=>{if(a===b||estGroupOf(a)===estGroupOf(b)||key(a)!==key(b))return;
-    if(ends.some(q=>near(q,b)))uni(estGroupOf(a),estGroupOf(b));});});
+    if(ends.some(q=>near(q,b))){uni(estGroupOf(a),estGroupOf(b));edges.push([estGroupOf(a),estGroupOf(b)]);}});});
   const comp={};Object.keys(par).forEach(g=>{const c=fnd(g);(comp[c]=comp[c]||[]).push(g);});
   const len={};rs.forEach(r=>{const g=estGroupOf(r);len[g]=(len[g]||0)+estRunLenFt(r,d);});
-  const after=[];let n=0;
+  const after=[],comps=[];let n=0;
   Object.values(comp).forEach(gs=>{if(gs.length<2)return;if(only&&gs.indexOf(only)<0)return;
     const pool=only&&gs.length>1?gs.filter(g=>g!==only):gs,main=pool.slice().sort((a,b)=>len[b]-len[a])[0];n+=gs.length-1;
+    comps.push({gs:gs.slice().sort((a,b)=>len[b]-len[a]),main,len,edges:edges.filter(e=>gs.indexOf(e[0])>=0)});
     rs.forEach(r=>{const g=estGroupOf(r);if(gs.indexOf(g)<0||g===main)return;after.push(Object.assign(JSON.parse(JSON.stringify(r)),{groupId:main,role:estIsFill(r)?(r.role||'fill'):'branch'}));});});
-  return {after,n};}
+  return {after,n,comps};}
+// the groups of a connected set that reach the main through the pieces still in (leaving one out can cut others off)
+function estJoinReach(c,main,out){const seen=new Set([main]),st=[main];
+  while(st.length){const g=st.pop();c.edges.forEach(([a,b])=>{const o=a===g?b:b===g?a:null;if(o&&!seen.has(o)&&!out.has(o)){seen.add(o);st.push(o);}});}
+  return seen;}
 /* A job can mix real drawings and single-line ones: each run remembers how it was drawn (widthMode 'line' = single line).
    Any single-line run puts the whole job on lf rates (single-line runs have no sq ft) and gives those runs the average size. */
 function estLineAny(e){if(!e)return false;if(e.lfOnly)return true;const id=e.id;return estTickMemo('la:'+id,()=>S.estruns.some(r=>r.estId===id&&(r.widthMode==='line'||r.sl)));}
@@ -8781,6 +8796,51 @@ function viewEstMeasure(app){
   const daySave=()=>{window.__estDay={estId:d.estId,on:dayOn,n:dayN};};
   let selId=null;   // desktop: the markup picked on the plan or in the list (Delete, Ctrl+C, Shift+1–4 act on it)
   let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), straight=estStraightDefault(), showCal=(()=>{try{return localStorage.getItem('ductpro-tk-scale')==='1';}catch(e){return false;}})(), tempLone=false, tempLoneEnd=false, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='count', grilleTmp=[], grilleKind='lps', grilleSize=null, cntPick=null, cntOpen=null, grDef=(()=>{try{return JSON.parse(localStorage.getItem('ductpro-grdef')||'{}')||{};}catch(e){return {};}})(), editMembers=[], hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
+  /* Join connected, one connected set at a time: see what goes where on the drawing, change the main or leave a piece out, then join, skip or stop to fix it */
+  let joinRev=null;const jrEl=document.createElement('div');jrEl.className='tk-jr';jrEl.hidden=true;viewer.appendChild(jrEl);['pointerdown','pointerup','pointermove','wheel','dblclick','contextmenu'].forEach(t=>jrEl.addEventListener(t,ev=>ev.stopPropagation(),{passive:true}));   // the card is not the drawing: no panning, picking or zooming through it
+
+  function joinStart(){const jp=estJoinPlan(d,estRunsOf(d.id));if(!jp.comps.length){toast('Nothing connected to join');return;}
+    if(mode!=='view')pickTool('pan');selNone();joinRev={comps:jp.comps,i:0,done:0,skip:0,joined:0};joinStep(0);}
+  function joinCur(){return joinRev&&joinRev.comps[joinRev.i];}
+  function joinStep(i){const live=new Set(estRunsOf(d.id).map(estGroupOf));
+    while(i<joinRev.comps.length){const c=joinRev.comps[i];c.gs=c.gs.filter(g=>live.has(g));if(c.gs.length>=2){if(!live.has(c.main))c.main=c.gs[0];break;}i++;}
+    joinRev.i=i;if(i>=joinRev.comps.length){joinEnd();return;}
+    const c=joinRev.comps[i];c.out=c.out||new Set();
+    // fit the whole set on screen
+    let bb=null;estRunsOf(d.id).filter(r=>c.gs.indexOf(estGroupOf(r))>=0).forEach(r=>{const b=runBBox(r);if(b)bb=bb?[Math.min(bb[0],b[0]),Math.min(bb[1],b[1]),Math.max(bb[2],b[2]),Math.max(bb[3],b[3])]:b;});
+    if(bb){const vw=viewer.clientWidth||baseW,vh=viewer.clientHeight||baseH,w=Math.max(bb[2]-bb[0],0.02)*1.35,ht=Math.max(bb[3]-bb[1],0.02)*1.35;
+      scale=Math.max(0.2,Math.min(8,vw/(w*baseW),(vh-200)/(ht*baseH)));tx=vw/2-(bb[0]+bb[2])/2*baseW*scale;ty=(vh+160)/2-(bb[1]+bb[3])/2*baseH*scale;apply();}
+    joinCard();renderInk();}
+  function joinCard(){const c=joinCur();if(!c){jrEl.hidden=true;return;}const rs=estRunsOf(d.id),reach=estJoinReach(c,c.main,c.out);
+    const lab=g=>{const m=estRunMain(rs,g)||rs.find(r=>estGroupOf(r)===g)||{};return (m.label||estGroupLabel(rs,m)||'Run');};
+    const kc=g=>{const m=estRunMain(rs,g)||rs.find(r=>estGroupOf(r)===g)||{};return estKindOf(m).color;};
+    const nJ=[...reach].filter(g=>g!==c.main).length;
+    jrEl.innerHTML=`<div class="tk-jrh"><b>Join connected</b><span>${joinRev.i+1} of ${joinRev.comps.length}</span><button type="button" class="tk-jrx" data-jr="stop" title="Stop (Esc) — nothing more is joined">✕</button></div>
+      <p class="tk-jrp">${nJ?`<b>${nJ}</b> run${nJ!==1?'s':''} would become branches of <b>${esc(lab(c.main))}</b>. Check the drawing: <span class="jm">green</span> is the main, <span class="jj">amber</span> joins it${c.out.size?', <span class="jo">gray</span> stays its own run':''}.`:`Nothing left to join into <b>${esc(lab(c.main))}</b> here.`}</p>
+      <div class="tk-jrl">${c.gs.map(g=>{const st=g===c.main?'main':c.out.has(g)?'out':reach.has(g)?'join':'cut';
+        return `<div class="tk-jrr ${st}" data-g="${g}"><i style="background:${kc(g)}"></i><b>${esc(lab(g))}</b><small>${ft1(c.len[g]||0)} lf</small>
+          <em>${st==='main'?'Main':st==='join'?'Joins':st==='out'?'Left out':'Not touching — stays apart'}</em>
+          ${st==='main'?'':`<button type="button" class="linkbtn" data-jm="${g}" title="Make this the main run">Make main</button><button type="button" class="linkbtn" data-jx="${g}">${c.out.has(g)?'Put back':'Leave out'}</button>`}</div>`;}).join('')}</div>
+      <div class="tk-jrb"><button type="button" class="btn primary" data-jr="join"${nJ?'':' disabled'}>Join these <kbd>Enter</kbd></button><button type="button" class="btn" data-jr="skip">Skip <kbd>S</kbd></button>
+        ${joinRev.comps.length-joinRev.i>1?`<button type="button" class="btn" data-jr="all" title="Join this set and every set after it as suggested">Join all the rest</button>`:''}</div>
+      <p class="tk-jrn">Something wrong? <button type="button" class="linkbtn" data-jr="stop">Stop and fix it</button> — what's joined so far stays, then press Join connected again.</p>`;
+    jrEl.hidden=false;
+    jrEl.querySelectorAll('[data-jm]').forEach(b=>b.onclick=()=>{c.main=b.dataset.jm;c.out.delete(c.main);joinCard();renderInk();});
+    jrEl.querySelectorAll('[data-jx]').forEach(b=>b.onclick=()=>{const g=b.dataset.jx;if(c.out.has(g))c.out.delete(g);else c.out.add(g);joinCard();renderInk();});
+    jrEl.querySelectorAll('.tk-jrr').forEach(r=>{r.onmouseenter=()=>{joinRev.hov=r.dataset.g;renderInk();};r.onmouseleave=()=>{joinRev.hov=null;renderInk();};});
+    jrEl.querySelectorAll('[data-jr]').forEach(b=>b.onclick=()=>joinAct(b.dataset.jr));}
+  function joinApply(c){const reach=estJoinReach(c,c.main,c.out),rs=estRunsOf(d.id),mv=rs.filter(r=>{const g=estGroupOf(r);return g!==c.main&&reach.has(g);});if(!mv.length)return 0;
+    const before=mv.map(histClone),after=mv.map(r=>Object.assign(JSON.parse(JSON.stringify(r)),{groupId:c.main,role:estIsFill(r)?(r.role||'fill'):'branch'}));
+    // the new main keeps its own role; if it was a branch of nothing else, make sure it reads as a main
+    putRuns(after);HIST.u.push({k:'edit',before,after:after.map(histClone),at:now()});HIST.r=[];return reach.size-1;}
+  function joinAct(a){if(!joinRev)return;const c=joinCur();
+    if(a==='stop'){joinEnd(true);return;}
+    if(a==='join'){joinRev.joined+=joinApply(c);joinRev.done++;}
+    else if(a==='skip')joinRev.skip++;
+    else if(a==='all'){for(let i=joinRev.i;i<joinRev.comps.length;i++){const ci=joinRev.comps[i];ci.out=ci.out||new Set();const live=new Set(estRunsOf(d.id).map(estGroupOf));ci.gs=ci.gs.filter(g=>live.has(g));if(ci.gs.length<2)continue;if(!live.has(ci.main))ci.main=ci.gs[0];joinRev.joined+=joinApply(ci);joinRev.done++;}joinEnd();return;}
+    joinStep(joinRev.i+1);refresh();}
+  function joinEnd(stopped){const r=joinRev;joinRev=null;jrEl.hidden=true;jrEl.innerHTML='';refresh();
+    if(r)toast(r.joined?`${r.joined} run${r.joined!==1?'s':''} joined${r.skip?' · '+r.skip+' set'+(r.skip!==1?'s':'')+' skipped':''}${stopped?' · stopped':''} · Ctrl+Z undoes them one set at a time`:stopped?'Stopped — nothing joined':'Nothing joined');}
   /* runs hidden from view (not from the totals), so a fill under or over them can be checked. Kept for this sheet while the app is open */
   const hideR=(()=>{const o=window.__estHideR||(window.__estHideR={});return o[d.id]||(o[d.id]=new Set());})();
   const runHid=r=>hideR.has(estGroupOf(r));
@@ -8869,6 +8929,10 @@ function viewEstMeasure(app){
         else if(hr.autoCenter&&hr.autoCenter.length>=4)dd=ptsPath(hr.autoCenter);
         else if(hr.fillPoly&&hr.fillPoly.length>=6)dd=ptsPath(hr.fillPoly)+'Z';
         if(dd)h+=`<path class="ehl${fl?' ehlf':''}" d="${dd}" fill="none" stroke="#f59e0b" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" style="pointer-events:none"/>`;}}
+    {const c=joinCur();if(c){const reach=estJoinReach(c,c.main,c.out),w=(dotR()*3.2).toFixed(2);
+      estRunsOf(d.id).forEach(r=>{const g=estGroupOf(r);if(c.gs.indexOf(g)<0)return;const col=g===c.main?'#16a34a':c.out.has(g)||!reach.has(g)?'#64748b':'#f59e0b';
+        let dd='';if(r.pts&&r.pts.length>=4)dd=ptsPath(r.pts);else if(r.center&&r.center.length)r.center.forEach(cp=>{dd+=ptsPath(cp.pts);});else if(r.autoCenter&&r.autoCenter.length>=4)dd=ptsPath(r.autoCenter);else if(r.fillPoly&&r.fillPoly.length>=6)dd=ptsPath(r.fillPoly)+'Z';
+        if(dd)h+=`<path class="ejr${joinRev.hov===g?' hov':''}" d="${dd}" fill="none" stroke="${col}" stroke-width="${joinRev.hov===g?(dotR()*5).toFixed(2):w}"${c.out.has(g)||!reach.has(g)?` stroke-dasharray="${(dotR()*2).toFixed(2)} ${(dotR()*1.6).toFixed(2)}"`:''} stroke-linecap="round" stroke-linejoin="round" opacity="0.85" style="pointer-events:none"/>`;});}}
     if(d.cal&&showCal&&!d.cal.preset){const [ax,ay]=toPx(d.cal.a[0],d.cal.a[1]),[bx,by]=toPx(d.cal.b[0],d.cal.b[1]);
       h+=`<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="var(--warn)" stroke-width="3" stroke-dasharray="8 5" vector-effect="non-scaling-stroke"/>`;
       h+=`<circle class="esc" cx="${ax}" cy="${ay}" r="${dotR().toFixed(2)}" fill="#fff" stroke="var(--warn)" stroke-width="2.4" vector-effect="non-scaling-stroke"/><circle class="esc" cx="${bx}" cy="${by}" r="${dotR().toFixed(2)}" fill="#fff" stroke="var(--warn)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;}
@@ -9249,8 +9313,7 @@ function viewEstMeasure(app){
         mkAnchor=id;mkSub=tr.classList.contains('sub');mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=id;focusRun(id,!tr.classList.contains('sub'),true);renderBar();winBox(true);refreshHead();};tr.ondblclick=()=>runSheet(tr.dataset.mr,tr.classList.contains('sub'));});
     winBox(false);
     {const eb=mk.querySelector('#tkEdit');if(eb)eb.onclick=ev=>{ev.stopPropagation();openEdit();};}
-    {const jb=mk.querySelector('#tkJoin');if(jb)jb.onclick=()=>{const jp=estJoinPlan(d,estRunsOf(d.id));if(!jp.after.length)return;const ids=new Set(jp.after.map(x=>x.id)),before=S.estruns.filter(x=>ids.has(x.id)).map(histClone);
-      putRuns(jp.after);HIST.u.push({k:'edit',before,after:jp.after.map(histClone),at:now()});HIST.r=[];selNone();refresh();toast(jp.n+' connected run'+(jp.n!==1?'s':'')+' joined · Ctrl+Z to undo');};}
+    {const jb=mk.querySelector('#tkJoin');if(jb)jb.onclick=()=>joinStart();}
     // status bar
     st.innerHTML=`<button type="button" class="tk-sb" id="tkSc" title="Change the scale">${I.ruler}<span>${d.cal?esc(estScaleLabel(d)):'No scale'}</span></button>
       <button type="button" class="tk-sb tk-st${d.done==='done'?' on':''}" id="tkStDone" title="Mark this sheet taken off">✓ DONE</button><button type="button" class="tk-sb tk-st nd${d.done==='none'?' on':''}" id="tkStNone" title="Nothing to take off on this sheet">NO DUCT</button><button type="button" class="tk-sb" id="tkNext" title="Next sheet not marked (N)">NEXT ›</button><button type="button" class="tk-sb tk-rep${estRep(d)>1?' on':''}" id="tkRep" title="Typical sheet: count everything on it more than once (identical floors)">×${estRep(d)}</button>
@@ -10438,6 +10501,10 @@ function viewEstMeasure(app){
       +sec('View',[['+ / −','Zoom in / out'],['0','Fit the sheet'],['Shift+D','Fade the drawing'],['PgUp / PgDn','Previous / next sheet'],['N','Next sheet not yet checked'],['Wheel','Zoom at the pointer'],['Middle-drag','Pan, in any tool'],['?','This list']]);
     sheetShell({title:'Keyboard shortcuts',bodyNode:body});}
   const onKey=e=>{if(S.route[S.route.length-1]!=='estmeasure'){window.removeEventListener('keydown',onKey);return;}
+    if(joinRev&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))){
+      if(e.key==='Enter'){e.preventDefault();const c=joinCur();if(c&&estJoinReach(c,c.main,c.out).size>1)joinAct('join');return;}
+      if(e.key==='s'||e.key==='S'){e.preventDefault();joinAct('skip');return;}
+      if(e.key==='Escape'){e.preventDefault();joinAct('stop');return;}}
     {const tg=e.target,typ=tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable);
      if(PRO()&&!typ&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.querySelector('.scrim.open')){
        if((e.key==='y'||e.key==='Y')&&mode==='view'){e.preventDefault();dayToggle();return;}
