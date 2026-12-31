@@ -6400,7 +6400,14 @@ function estPtInPolyN(fp,nx,ny){let c=false;for(let i=0,j=fp.length-2;i<fp.lengt
 async function estFillProbe(d,nx,ny){
   const cache=ESTPROBE[d.id]||(ESTPROBE[d.id]=[]);
   for(const c of cache)if(estPtInPolyN(c.fillPoly,nx,ny))return c;
-  const r=await estFillProbeRaw(d,nx,ny);
+  let r=await estFillProbeRaw(d,nx,ny);
+  /* existing duct is often drawn in light gray, and the dark-line pass runs straight through it. Try again reading light
+     gray as walls; keep that only if it is a duct-shaped band (a sensible width at this scale, longer than wide), so shading
+     or a room outline can never become a fill */
+  if(r.status==='leak'&&EST_WALL<EST_WALL_LIGHT){const keep=EST_WALL;let q=null;EST_WALL=EST_WALL_LIGHT;try{q=await estFillProbeRaw(d,nx,ny);}catch(x){q=null;}finally{EST_WALL=keep;}
+    if(q&&q.status==='ok'&&q.wMedPt>0){const pg=await estPdfPage(d),PW=pg?pg.getViewport({scale:1}).width:0,fpp=estFpp(d),wFt=PW>0&&fpp>0?q.wMedPt/PW*(d.w||1)*fpp:0;
+      const okW=fpp>0?wFt>=0.25&&wFt<=8:true,okL=(q.lenAWPt||0)>=0.9*q.wMedPt,okA=q.fillFrac<0.02;
+      if(okW&&okL&&okA){q.light=true;r=q;}}}
   if(r.status==='ok'&&r.engine==='vector-hd'){cache.push(r);if(cache.length>400)cache.shift();}
   return r;}
 async function estFillProbeRaw(d,nx,ny){
@@ -9934,8 +9941,9 @@ function viewEstMeasure(app){
   function addPoint(cx,cy,shift,free){
     let tied=false;
     if(free)shift=false;
-    if(mode==='run'){if(temp.length===0)tempLone=!!free;else tempLoneEnd=!!shift;}   // Ctrl on the first tap: start free. Shift only straightens — holding it while drawing must not stop a branch tying on
-    if(mode==='run'&&temp.length===0&&tieSnap&&!free){const sp=snapPoint(cx,cy);if(sp){cx=sp.x;cy=sp.y;tempTie=true;tempTieRun=sp.runId;tied=true;}}
+    if(mode==='run'){if(temp.length===0)tempLone=!!(shift||free);else tempLoneEnd=!!shift;}   // Shift (or Ctrl) on the first tap: a new run even on top of another
+    /* the first tap on a run of this type makes a branch of it — always. Tie-in only says whether the tap is also pulled onto the run's line */
+    if(mode==='run'&&temp.length===0&&!free&&!shift){const sp=snapPoint(cx,cy);if(sp){tempTie=true;tempTieRun=sp.runId;if(tieSnap){cx=sp.x;cy=sp.y;tied=true;}}}
     let {nx,ny}=toNorm(cx,cy);if(nx<0||nx>1||ny<0||ny>1){toast('Tap on the drawing');return;}
     let ruled=false;
     if((shift||straight)&&!free&&temp.length>=2&&(mode==='run'||mode==='cal'||mode==='ruler')){
@@ -10015,7 +10023,7 @@ function viewEstMeasure(app){
     const run={id,estId:d.estId,drawId:d.id,trade,pts,kind:myKind,demo:myDemo,...(inst&&myShape!=='mix'?{shape:myShape}:{}),widthMode:o.lfOnly?'line':'auto',edgeL:null,edgeR:null,widthFrac:0,manualWidthFt:0,tieStart:role==='branch'?true:myTie,groupId,role,label,createdAt:now()};
     if(tw){run.widthMode='manual';run.manualWidthFt=tw/12;if(o.lfOnly)run.sl=true;}   // typed size: used as is, nothing measured
     if(exit){runGroup=null;}   // Add run stays on the same run; Finish ends it
-    // started in open space: a new run, whatever its end touches (start on a run to branch it; Ctrl on the first tap starts a new run even there)
+    // started in open space: a new run, whatever its end touches (start on a run to branch it; Shift on the first tap starts a new run even there)
     altTag(run,run.role!=='main'?estRunMain(estRunsOf(d.id),run.groupId):null);
     const joined=run.role!=='main'&&!runForced?estRunMain(estRunsOf(d.id),run.groupId):null;
     S.estruns.push(run);if(joined)addedPop(run,joined);pPut('estruns',run).catch(()=>toast('Not saved — check connection'));   // on the plan right away (branches can tie to it)
