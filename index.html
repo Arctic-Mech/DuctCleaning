@@ -658,6 +658,9 @@ details.lib-sug>summary::-webkit-details-marker{display:none}details.lib-sug>sum
 .u-chg tr.on td b{color:var(--accent,#2563eb)}.u-chg tr.off td{color:var(--muted)}.u-chg .u-same{font-size:11.5px;font-weight:400;color:var(--muted)}.u-chg tr.tot td{font-weight:700;border-top:2px solid var(--line)}.u-chg td.n small{margin-left:6px;font-size:11px;color:var(--muted)}.u-chg td.n small.big{color:#b45309;font-weight:700}.u-chg tr.sec td{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);padding-top:12px}
 .u-chg tr.tot.r td{font-weight:500;border-top:0;color:var(--muted)}
 .mj-what{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:var(--muted);display:grid;gap:6px}.mj-what b{color:var(--ink)}
+.tk-eye{background:none;border:0;padding:0 3px 0 0;min-height:0;cursor:pointer;color:var(--muted);vertical-align:middle;display:inline-flex}.tk-eye svg{width:14px;height:14px}.tk-eye.off{color:#b45309}
+.tk-mr.hid td{opacity:.55}.tk-mr.hid td:first-child{opacity:1}
+.tk-hidn{display:flex;align-items:center;gap:6px;font-size:12px;color:#b45309;padding:6px 2px}.tk-hidn svg{width:14px;height:14px}
 .dp-try2 label{margin-right:10px}.dp-try2 .inp{width:76px}
 .dp-ures{margin:8px 0 0;padding:9px 12px;border-radius:10px;background:var(--surface-2);font-size:13.5px}
 .dp-hrk{font-size:12.5px;margin:-4px 0 10px;color:var(--muted)}.dp-hrk b{color:#92400e}.dp-hrk .linkbtn{margin-left:8px;font-size:12.5px}
@@ -5389,7 +5392,13 @@ function estPdfPage(d){
   return ESTPDF[d.id];
 }
 // render page-point window [x0,y0,w,h] at R px/pt -> {L (luminance), W, H, R, x0, y0}
+const ESTWINC=new WeakMap();   // the last few drawings of a page's windows: the light-gray retry asks for exactly the same ones
 async function estRenderWindow(pg,x0,y0,w,h,R){
+  const key=[x0,y0,w,h,R].map(v=>+v.toFixed(4)).join('|');let C=ESTWINC.get(pg);if(!C){C=[];ESTWINC.set(pg,C);}
+  const hit=C.find(c=>c.key===key);if(hit)return hit.win;
+  const win=await estRenderWindow0(pg,x0,y0,w,h,R);C.push({key,win});let tot=0;for(let i=C.length-1;i>=0;i--){tot+=C[i].win.L.length;if(tot>60e6||C.length-i>6){C.splice(0,i+(tot>60e6?1:0));break;}}
+  return win;}
+async function estRenderWindow0(pg,x0,y0,w,h,R){
   const cw=Math.max(2,Math.ceil(w*R)),ch=Math.max(2,Math.ceil(h*R));
   const c=document.createElement('canvas');c.width=cw;c.height=ch;
   const g=c.getContext('2d',{alpha:false,willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,cw,ch);
@@ -5402,28 +5411,35 @@ async function estRenderWindow(pg,x0,y0,w,h,R){
 }
 let EST_WALL=160;   // luminance below this is a wall (black / gray duct lines); light-gray background (≈192) is not
 // flood from window px (sx,sy); returns mask (holes filled) + bbox + which window sides it touched
-function estFloodWin(win,sx,sy){
+function estFloodWin(win,sx,sy,edge){   // edge: the window sides that are the page's own edge — reaching one is a leak for certain
   const {L,W,H}=win,T=EST_WALL;let s=-1;sx=Math.floor(sx);sy=Math.floor(sy);
   for(let rr=0;rr<=6&&s<0;rr++)for(let dy=-rr;dy<=rr&&s<0;dy++)for(let dx=-rr;dx<=rr;dx++){
     if(Math.max(Math.abs(dx),Math.abs(dy))!==rr)continue;const x=sx+dx,y=sy+dy;
     if(x>=0&&y>=0&&x<W&&y<H&&L[y*W+x]>=T){s=y*W+x;break;}}
   if(s<0)return {onLine:true};
-  const mask=new Uint8Array(W*H);mask[s]=1;const st=[s];let minx=W,miny=H,maxx=0,maxy=0,count=0;const touch={l:0,r:0,t:0,b:0};
-  while(st.length){const p=st.pop(),x=p%W,y=(p-x)/W;count++;
+  /* the same 4-way flood as always — which pixels it reaches doesn't depend on the order — on typed arrays, so it runs several times faster */
+  let st=new Int32Array(1<<16),sp=0;const push=v=>{if(sp===st.length){const b=new Int32Array(st.length*2);b.set(st);st=b;}st[sp++]=v;};
+  const mask=new Uint8Array(W*H);mask[s]=1;push(s);let minx=W,miny=H,maxx=0,maxy=0,count=0;const touch={l:0,r:0,t:0,b:0};
+  while(sp){const p=st[--sp],y=(p/W)|0,x=p-y*W;count++;
     if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;
     if(x===0)touch.l=1;if(x===W-1)touch.r=1;if(y===0)touch.t=1;if(y===H-1)touch.b=1;
-    if(x>0&&!mask[p-1]&&L[p-1]>=T){mask[p-1]=1;st.push(p-1);}
-    if(x<W-1&&!mask[p+1]&&L[p+1]>=T){mask[p+1]=1;st.push(p+1);}
-    if(y>0&&!mask[p-W]&&L[p-W]>=T){mask[p-W]=1;st.push(p-W);}
-    if(y<H-1&&!mask[p+W]&&L[p+W]>=T){mask[p+W]=1;st.push(p+W);}}
+    if(edge&&((touch.l&&edge.l)||(touch.r&&edge.r)||(touch.t&&edge.t)||(touch.b&&edge.b)))return {leak:true,touch};   // nothing more to learn
+    if(!(edge&&edge.full)&&touch.l&&touch.r&&touch.t&&touch.b)return {mask,minx,miny,maxx,maxy,count,touch};   // runs off every side: the caller looks wider all round — the answer can't change
+    let q=p-1;if(x>0&&!mask[q]&&L[q]>=T){mask[q]=1;push(q);}
+    q=p+1;if(x<W-1&&!mask[q]&&L[q]>=T){mask[q]=1;push(q);}
+    q=p-W;if(y>0&&!mask[q]&&L[q]>=T){mask[q]=1;push(q);}
+    q=p+W;if(y<H-1&&!mask[q]&&L[q]>=T){mask[q]=1;push(q);}}
+  if(touch.l||touch.r||touch.t||touch.b)return {mask,minx,miny,maxx,maxy,count,touch};   // it runs off the window: the caller looks wider, so the holes don't matter yet
   // fill holes: anything inside the bbox not reachable from outside is part of the region (labels, text, dashes)
-  const bw=maxx-minx+3,bh=maxy-miny+3,ext=new Uint8Array(bw*bh),q=[];
-  const inM=(bx,by)=>{const x=bx+minx-1,y=by+miny-1;return x>=minx&&x<=maxx&&y>=miny&&y<=maxy&&mask[y*W+x];};
-  for(let bx=0;bx<bw;bx++){q.push(bx,bx+(bh-1)*bw);}for(let by=0;by<bh;by++){q.push(by*bw,by*bw+bw-1);}
-  for(const i of q)ext[i]=1;
-  while(q.length){const i=q.pop(),bx=i%bw,by=(i-bx)/bw;
-    const nb=[[bx-1,by],[bx+1,by],[bx,by-1],[bx,by+1]];
-    for(const [nx,ny] of nb){if(nx<0||ny<0||nx>=bw||ny>=bh)continue;const j=ny*bw+nx;if(ext[j]||inM(nx,ny))continue;ext[j]=1;q.push(j);}}
+  const bw=maxx-minx+3,bh=maxy-miny+3,ext=new Uint8Array(bw*bh);sp=0;
+  const inM=(bx,by)=>{const x=bx+minx-1,y=by+miny-1;return x>=minx&&x<=maxx&&y>=miny&&y<=maxy&&mask[y*W+x]===1;};
+  const seed=i=>{if(!ext[i]){ext[i]=1;push(i);}};
+  for(let bx=0;bx<bw;bx++){seed(bx);seed(bx+(bh-1)*bw);}for(let by=0;by<bh;by++){seed(by*bw);seed(by*bw+bw-1);}
+  while(sp){const i=st[--sp],by=(i/bw)|0,bx=i-by*bw;
+    if(bx>0){const j=i-1;if(!ext[j]&&!inM(bx-1,by)){ext[j]=1;push(j);}}
+    if(bx<bw-1){const j=i+1;if(!ext[j]&&!inM(bx+1,by)){ext[j]=1;push(j);}}
+    if(by>0){const j=i-bw;if(!ext[j]&&!inM(bx,by-1)){ext[j]=1;push(j);}}
+    if(by<bh-1){const j=i+bw;if(!ext[j]&&!inM(bx,by+1)){ext[j]=1;push(j);}}}
   for(let y=miny;y<=maxy;y++)for(let x=minx;x<=maxx;x++){const p=y*W+x;if(!mask[p]&&!ext[(y-miny+1)*bw+(x-minx+1)]){mask[p]=1;count++;}}
   return {mask,minx,miny,maxx,maxy,count,touch};
 }
@@ -6400,20 +6416,21 @@ function estPtInPolyN(fp,nx,ny){let c=false;for(let i=0,j=fp.length-2;i<fp.lengt
 async function estFillProbe(d,nx,ny){
   const cache=ESTPROBE[d.id]||(ESTPROBE[d.id]=[]);
   for(const c of cache)if(estPtInPolyN(c.fillPoly,nx,ny))return c;
-  let r=await estFillProbeRaw(d,nx,ny);
+  let r=await estFillProbeRaw(d,nx,ny,{early:true});
+  const ductish=async q=>{if(!(q&&q.status==='ok'&&q.wMedPt>0))return false;const pg=await estPdfPage(d),PW=pg?pg.getViewport({scale:1}).width:0,fpp=estFpp(d),wFt=PW>0&&fpp>0?q.wMedPt/PW*(d.w||1)*fpp:0;
+    const okW=fpp>0?wFt>=0.25&&wFt<=8:true,okL=(q.lenAWPt||0)>=0.9*q.wMedPt,okA=q.fillFrac<0.02;
+    let okF=false;if(okA&&fpp>0&&q.fillPoly&&q.fillPoly.length>=6){let x0=1,x1=0,y0=1,y1=0;for(let i=0;i+1<q.fillPoly.length;i+=2){x0=Math.min(x0,q.fillPoly[i]);x1=Math.max(x1,q.fillPoly[i]);y0=Math.min(y0,q.fillPoly[i+1]);y1=Math.max(y1,q.fillPoly[i+1]);}
+      const a=(x1-x0)*(d.w||1)*fpp,b=(y1-y0)*(d.h||1)*fpp,m=Math.min(a,b);okF=m>=0.25&&m<=8&&Math.max(a,b)<=40;}
+    return okA&&((okW&&okL)||okF);};
+  if(r.early){if(await ductish(r)){r.light=true;delete r.early;}else r=await estFillProbeRaw(d,nx,ny);}   // not duct-shaped: the usual way
   /* existing duct is often drawn in light gray, and the dark-line pass runs straight through it. Try again reading light
      gray as walls; keep that only if it is a duct-shaped band (a sensible width at this scale, longer than wide), so shading
      or a room outline can never become a fill */
   if(r.status==='leak'&&EST_WALL<EST_WALL_LIGHT){const keep=EST_WALL;let q=null;EST_WALL=EST_WALL_LIGHT;try{q=await estFillProbeRaw(d,nx,ny);}catch(x){q=null;}finally{EST_WALL=keep;}
-    if(q&&q.status==='ok'&&q.wMedPt>0){const pg=await estPdfPage(d),PW=pg?pg.getViewport({scale:1}).width:0,fpp=estFpp(d),wFt=PW>0&&fpp>0?q.wMedPt/PW*(d.w||1)*fpp:0;
-      const okW=fpp>0?wFt>=0.25&&wFt<=8:true,okL=(q.lenAWPt||0)>=0.9*q.wMedPt,okA=q.fillFrac<0.02;
-      /* a thin frame closed off around something (a fan or unit in its curb): the outline as a whole is the piece, so judge its size */
-      let okF=false;if(okA&&fpp>0&&q.fillPoly&&q.fillPoly.length>=6){let x0=1,x1=0,y0=1,y1=0;for(let i=0;i+1<q.fillPoly.length;i+=2){x0=Math.min(x0,q.fillPoly[i]);x1=Math.max(x1,q.fillPoly[i]);y0=Math.min(y0,q.fillPoly[i+1]);y1=Math.max(y1,q.fillPoly[i+1]);}
-        const a=(x1-x0)*(d.w||1)*fpp,b=(y1-y0)*(d.h||1)*fpp,m=Math.min(a,b);okF=m>=0.25&&m<=8&&Math.max(a,b)<=40;}
-      if(okA&&((okW&&okL)||okF)){q.light=true;r=q;}}}
+    if(await ductish(q)){q.light=true;r=q;}}   // duct-shaped: a sensible band width at this scale, or a thin frame round a fan/unit judged by its outline
   if(r.status==='ok'&&r.engine==='vector-hd'){cache.push(r);if(cache.length>400)cache.shift();}
   return r;}
-async function estFillProbeRaw(d,nx,ny){
+async function estFillProbeRaw(d,nx,ny,opt){
   const pg=await estPdfPage(d);
   if(!pg){const img=await estImage(d);const r=estFillAt(img,nx,ny,Math.round(img.W*img.H*0.06));   // image-only drawing: old raster path
     if(r.onLine)return {status:'onLine'};if(r.leak||!r.fillPoly)return {status:'leak'};return {status:'ok',fillFrac:r.fillFrac,fillPoly:r.fillPoly,engine:'raster'};}
@@ -6425,8 +6442,15 @@ async function estFillProbeRaw(d,nx,ny){
     R=Math.min(R,MAXS/w,MAXS/h,Math.sqrt(MAXA/(w*h)));
     if(R<3)return {status:'leak'};
     const win=await estRenderWindow(pg,x0,y0,w,h,R);
-    const fl=estFloodWin(win,(px-x0)*R,(py-y0)*R);
+    const fl=estFloodWin(win,(px-x0)*R,(py-y0)*R,{l:x0<=0.01,r:x1>=PW-0.01,t:y0<=0.01,b:y1>=PH-0.01});
     if(fl.onLine)return {status:'onLine'};
+    /* gray duct: the dark-line fill pours out onto the paper (covers most of this first window, off all four sides) while
+       light-gray walls close it off right here. Say so now, instead of growing page-sized windows only to leak. */
+    if(opt&&opt.early&&it===0&&EST_WALL<EST_WALL_LIGHT&&(fl.leak||(fl.touch.l&&fl.touch.r&&fl.touch.t&&fl.touch.b))){
+      const full=estFloodWin(win,(px-x0)*R,(py-y0)*R,{full:true});
+      if(!full.onLine&&full.count>0.35*win.W*win.H){const keep=EST_WALL;let lf;EST_WALL=EST_WALL_LIGHT;try{lf=estFloodWin(win,(px-x0)*R,(py-y0)*R);}finally{EST_WALL=keep;}
+        if(lf&&!lf.onLine&&!lf.touch.l&&!lf.touch.r&&!lf.touch.t&&!lf.touch.b){const q=build(win,lf,x0,y0,R);if(q.status==='ok'){q.early=true;return q;}}}}
+    if(fl.leak)return {status:'leak'};
     const grow=[];
     if(fl.touch.l){if(x0<=0.01)return {status:'leak'};grow.push('l');}
     if(fl.touch.r){if(x1>=PW-0.01)return {status:'leak'};grow.push('r');}
@@ -6435,6 +6459,10 @@ async function estFillProbeRaw(d,nx,ny){
     if(grow.length){const gw=Math.max(150,w),gh=Math.max(150,h);
       if(grow.includes('l'))x0=Math.max(0,x0-gw);if(grow.includes('r'))x1=Math.min(PW,x1+gw);
       if(grow.includes('t'))y0=Math.max(0,y0-gh);if(grow.includes('b'))y1=Math.min(PH,y1+gh);continue;}
+    return build(win,fl,x0,y0,R);
+  }
+  return {status:'leak'};
+  function build(win,fl,x0,y0,R){
     const op=estOutlinePoly(win,fl);if(!op)return {status:'leak'};
     const areaPt=op.areaPx/(R*R);
     const ptPoly=op.poly.map(p=>[x0+p[0]/R,y0+p[1]/R]);
@@ -8753,6 +8781,10 @@ function viewEstMeasure(app){
   const daySave=()=>{window.__estDay={estId:d.estId,on:dayOn,n:dayN};};
   let selId=null;   // desktop: the markup picked on the plan or in the list (Delete, Ctrl+C, Shift+1–4 act on it)
   let scale=1,tx=0,ty=0, mode='view', temp=[], estKind=estDefaultKind(), tieSnap=estTieDefault(), straight=estStraightDefault(), showCal=(()=>{try{return localStorage.getItem('ductpro-tk-scale')==='1';}catch(e){return false;}})(), tempLone=false, tempLoneEnd=false, tempTie=false, tempTieRun=null, runGroup=null, tempTaps=[], tempPieces=[], tempArc=[], tempIds=[], tempRaw=[], tapSeq=0, snapChain=Promise.resolve(), snapGen=0, fillTarget=null, fillStep='pour', fillGroupId=null, fillLeadId=null, fillTemp=[], editRun=null, editTool='add', editR=14, editCv=null, editGW=0, editGH=0, editGroupCol='#000', editPainting=false, editFill=false, grilleStep='count', grilleTmp=[], grilleKind='lps', grilleSize=null, cntPick=null, cntOpen=null, grDef=(()=>{try{return JSON.parse(localStorage.getItem('ductpro-grdef')||'{}')||{};}catch(e){return {};}})(), editMembers=[], hlRun=null, hlT=null, hideK=new Set();   // hideK: duct types switched off in the legend, so a busy sheet can be read one type at a time // temp: flat normalized pts being placed; editFill = paint-bucket (flood) instead of brush
+  /* runs hidden from view (not from the totals), so a fill under or over them can be checked. Kept for this sheet while the app is open */
+  const hideR=(()=>{const o=window.__estHideR||(window.__estHideR={});return o[d.id]||(o[d.id]=new Set());})();
+  const runHid=r=>hideR.has(estGroupOf(r));
+  function hideToggle(gs,on){gs.forEach(g=>{if(on==null?!hideR.has(g):on)hideR.add(g);else hideR.delete(g);});if(selId&&hideR.has(estGroupOf(S.estruns.find(x=>x.id===selId)||{})))selNone();refresh();}
   EVW={focusRun:id=>focusRun(id),edit:id=>startFillEdit(id),editSet:o=>{if(o.tool)editTool=o.tool;if(o.bucket!=null)editFill=!!o.bucket;if(o.smart!=null)editSmart=!!o.smart;if(o.brushIn>0)editR=Math.max(2,editR*o.brushIn/editBrushIn());renderBar();},editDone:()=>editDone(),get scale(){return scale;},get state(){return {mode,temp:temp.slice(),taps:tempTaps.slice(),tie:tempTie,arc:tempArc.slice()};},nc:(nx,ny)=>{const r=viewer.getBoundingClientRect();return [r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];}};
   const dotR=()=>Math.max(0.6,4200/(scale*baseW));   // ~4px on screen at any zoom
   const apply=()=>{stage.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;drawLabels();{const z=app.querySelector('#tkZoom');if(z)z.textContent=Math.round(scale*100)+'%';}
@@ -8812,7 +8844,7 @@ function viewEstMeasure(app){
     let s=hl+`<path d="${ptsPath(arr)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${temp?' stroke-dasharray="6 4"':`${demo?' stroke-dasharray="9 6"':''} data-run="${id}" style="cursor:pointer;pointer-events:auto"`}/>`;
     return s;}
   function renderInk(){
-    let h='';const rs=estRunsOf(d.id).filter(r=>!hideK.has(r.kind||'mps'));
+    let h='';const rs=estRunsOf(d.id).filter(r=>!hideK.has(r.kind||'mps')&&!runHid(r));
     // ALL area of one run (its fills and drawn bands) shares a single 0.3-opacity layer, so pours,
     // branches and tie-ins read as ONE flat shade with no darker overlaps
     const areaG={},ao=[];rs.forEach(r=>{const g=estGroupOf(r)+(r.demo?'|demo':'');if(!areaG[g]){areaG[g]=[];ao.push(g);}areaG[g].push(r);});   // demo pieces apart: one demo tap must not fade the whole run
@@ -9157,7 +9189,8 @@ function viewEstMeasure(app){
       if(!off&&altSome){mem.forEach(x=>{if(x.alt){ALT.L+=estRunLenFt(x,d);ALT.A+=estAreaFt(x,d);}});}
       if(!off&&!altAll){TL+=L;TA+=A;const kk=(m.demo?'demo:':'')+k;tot[kk]=tot[kk]||{k,demo:!!m.demo,L:0,A:0};tot[kk].L+=L;tot[kk].A+=A;}
       const lab=m.label||estGroupLabel(rs,m)||'Run';
-      let h=`<tr class="tk-mr${off?' off':''}${(m.id===selId&&!(mkSub&&mem.length>1))||selX.has(m.id)?' sel':''}" data-mr="${m.id}" title="Click to pick and flash it · Ctrl/Shift-click to pick more · double-click for properties · Delete removes it"><td><i class="tk-dot" style="background:${DUCT_KINDS[k].color}"></i></td>
+      const hid=hideR.has(g);
+      let h=`<tr class="tk-mr${off?' off':''}${hid?' hid':''}${(m.id===selId&&!(mkSub&&mem.length>1))||selX.has(m.id)?' sel':''}" data-mr="${m.id}" title="Click to pick and flash it · Ctrl/Shift-click to pick more · double-click for properties · Delete removes it"><td><button type="button" class="tk-eye${hid?' off':''}" data-eye="${g}" title="${hid?'Show':'Hide'} this run on the drawing (H) — it still counts in the totals">${hid?I.eyeoff:I.eye}</button><i class="tk-dot" style="background:${DUCT_KINDS[k].color}"></i></td>
         <td class="tk-subj">${altAll?altB(m.alt):''}<b>${esc(lab)}</b><small>${altSome&&!altAll?'some ALT · ':''}${m.demo?'Demo · ':''}${mem.some(x=>+x.labPct>0||+x.shopPct>0)?`<span style="color:#b45309">+${[mem.some(x=>+x.labPct>0)?'field':'',mem.some(x=>+x.shopPct>0)?'shop':''].filter(Boolean).join('/')} %</span> · `:''}${DUCT_KINDS[k].short}${inst?' · '+(m.shape==='round'?'○ round':m.shape==='rect'?'▭ rect':'shape not set'):''}${mem.length>1?` · <button type="button" class="tk-tw" data-tw="${g}">${tkOpen.has(g)?'▾':'▸'} ${mem.length} parts</button>`:''}</small></td>
         <td class="num"${mem.length>1?'':` data-wc="${m.id}"`}>${ws.length?ws.slice(0,3).join('/')+'″':'—'}</td><td class="num">${ft1(L)}</td><td class="num">${A>=0.05?fmtS(A):'—'}</td><td class="tk-altc"><input type="checkbox" data-altg="${esc(g)}"${altAll?' checked':''}${altSome&&!altAll?' data-mixed="1"':''} aria-label="Add alternate"></td></tr>`;
       if(mem.length>1&&tkOpen.has(g))[m].concat(mem.filter(x=>x.id!==m.id)).forEach(x=>{h+=`<tr class="tk-mr sub${off?' off':''}${(x.id===selId&&(x.id!==m.id||mkSub))?' sel':''}" data-mr="${x.id}"><td></td><td class="tk-subj">${x.id===m.id?'Main line':x.widthMode==='fill'?'Fill':'Branch'}${+x.labPct>0?` <small style="color:#b45309">+${+x.labPct}% field</small>`:''}${+x.shopPct>0?` <small style="color:#b45309">+${+x.shopPct}% shop</small>`:''}${inst?` <small>${x.shape==='round'?'○ round':x.shape==='rect'?'▭ rect':'shape not set'}</small>`:''}</td><td class="num" data-wc="${x.id}">${x.widthMode==='manual'?Math.round(x.manualWidthFt*12*2)/2+'″':''}</td><td class="num">${ft1(estRunLenFt(x,d))}</td><td class="num">${fmtS(estAreaFt(x,d))}</td><td class="tk-altc"><input type="checkbox" data-altr="${x.id}"${x.alt?' checked':''} aria-label="Add alternate"></td></tr>`;});
@@ -9180,9 +9213,12 @@ function viewEstMeasure(app){
         ${Object.values(esz).map(o=>`<tr class="tk-cg${cntOpen===o.key?' sel':''}" data-cg="${esc(o.key)}" title="Click to set weight and mounting"><td><i class="tk-dot sq" style="background:#0369a1"></i></td><td class="tk-subj">${o.alt?altB(o.alt):''}${o.demo?'<b style="color:#dc2626">Demo</b> equipment':o.eq?esc(((()=>{for(const lt of ['install','clean']){try{const q=estInstStdFor(estAs(e,lt)).equip.find(q=>q.id===o.eq);if(q)return q;}catch(x){}}return null;})()||{name:'Equipment'}).name):'Equipment'} <small>${o.eq?'from Standards':o.wt+' lb · '+(EST_MOUNTS.find(x=>x[0]===o.mt)||[,''])[1]}${o.lab>0?` · <span style="color:#b45309">+${o.lab}% labor</span>`:''}</small></td><td class="num" colspan="3">${o.n}</td><td class="tk-altc"><input type="checkbox" data-altc="${esc(o.key)}"${o.alt?' checked':''} aria-label="Add alternate"></td></tr>${cEd(o)}`).join('')}
         ${nd?`<tr><td><i class="tk-dot sq" style="background:var(--muted)"></i></td><td class="tk-subj">Access doors <small>every ${ft1(per)} ft</small></td><td class="num" colspan="3">${nd}</td><td></td></tr>`:''}</tbody></table>`:''}</div>
       <div class="tk-foot">${Object.values(tot).map(o=>`<div class="tk-fr"><i class="tk-dot" style="background:${DUCT_KINDS[o.k].color}"></i><span>${o.demo?'Demo ':''}${DUCT_KINDS[o.k].label}</span><b>${ft1(o.L)} lf</b><b>${fmtS(o.A)} sf</b></div>`).join('')}
+        ${hideR.size?`<div class="tk-hidn">${I.eyeoff} ${hideR.size} run${hideR.size!==1?'s':''} hidden on the drawing (still counted) <button type="button" class="linkbtn" id="tkShowAll">Show all</button></div>`:''}
         <div class="tk-fr tk-ft"><span>Sheet total${hideK.size?' (shown types)':''}${ALT.L>0?' · base':''}</span><b>${ft1(TL)} lf</b><b>${fmtS(TA)} sf</b></div>
         ${ALT.L>0?`<div class="tk-fr tk-ft pp-fr" style="grid-template-columns:1fr auto auto;border-top:0;margin-top:0;color:#6d28d9"><span>Add alternate</span><b>${ft1(ALT.L)} lf</b><b>${fmtS(ALT.A)} sf</b></div>`:''}</div>`;
     mk.querySelectorAll('[data-mixed]').forEach(x=>x.indeterminate=true);
+    mk.querySelectorAll('[data-eye]').forEach(b=>{b.onclick=ev=>{ev.stopPropagation();hideToggle([b.dataset.eye]);};b.ondblclick=ev=>ev.stopPropagation();});
+    {const hb=mk.querySelector('#tkShowAll');if(hb)hb.onclick=()=>{hideR.clear();refresh();};}
     // Add alt: runs (a whole run from its row, one part from a part row) and counts (the whole row)
     mk.querySelectorAll('.tk-altc input').forEach(cb=>{cb.onclick=ev=>ev.stopPropagation();cb.ondblclick=ev=>ev.stopPropagation();
       cb.onchange=()=>{if(cb.checked){cb.checked=false;altPick(aid=>doAlt(aid));}else doAlt(null);};
@@ -9903,7 +9939,7 @@ function viewEstMeasure(app){
   // a branch up to 18px; a tap anywhere inside a filled main ties onto it.
   function snapPoint(cx,cy){let best=null,bs=Infinity,bestRun=null;const r=viewer.getBoundingClientRect();
     const sc=(nx,ny)=>[r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH],pxFt=(()=>{const f=estFpp(d);return f>0?scale*baseW/((d.w||1)*f):0;})();
-    estRunsOf(d.id).filter(run=>!hideK.has(run.kind||'mps')&&(!inst||!!run.demo===demoMode)).forEach(run=>{const main=estIsMain(run);
+    estRunsOf(d.id).filter(run=>!hideK.has(run.kind||'mps')&&!runHid(run)&&(!inst||!!run.demo===demoMode)).forEach(run=>{const main=estIsMain(run);
       if(estIsFill(run)){const poly=run.fillPoly;if(!poly||poly.length<6)return;let inside=false;
         for(let i=0,j=poly.length-2;i<poly.length;j=i,i+=2){const [xi,yi]=sc(poly[i],poly[i+1]),[xj,yj]=sc(poly[j],poly[j+1]);if(((yi>cy)!==(yj>cy))&&(cx<(xj-xi)*(cy-yi)/((yj-yi)||1)+xi))inside=!inside;}
         if(inside&&bs>4){bs=4;best=[cx,cy];bestRun=estGroupOf(run);}return;}
@@ -9916,7 +9952,7 @@ function viewEstMeasure(app){
   // gets the click; among overlapping fills the smallest wins; and where a branch meets its main, the branch wins.
   function runAt(cx,cy){const r=viewer.getBoundingClientRect();const sc=(nx,ny)=>[r.left+tx+nx*scale*baseW,r.top+ty+ny*scale*baseH];
     const hits=[];
-    estRunsOf(d.id).filter(run=>!hideK.has(run.kind||'mps')).forEach(run=>{   // a type switched off in the legend is not there to tap either
+    estRunsOf(d.id).filter(run=>!hideK.has(run.kind||'mps')&&!runHid(run)).forEach(run=>{   // a type switched off in the legend is not there to tap either
       const sub=!estIsMain(run);
       if(run.widthMode==='fill'&&run.fillPoly&&run.fillPoly.length>=6){const poly=run.fillPoly;let inside=false,A=0;
         for(let i=0,j=poly.length-2;i<poly.length;j=i,i+=2){const [xi,yi]=sc(poly[i],poly[i+1]),[xj,yj]=sc(poly[j],poly[j+1]);A+=xj*yi-xi*yj;
@@ -10167,7 +10203,8 @@ function viewEstMeasure(app){
   function keyEdit(k){
     if(mode==='filledit'){const t=k==='e'?'erase':'add';if(editTool!==t){editTool=t;renderBar();toast(t==='erase'?'Erase':(editFill?'Fill':'Paint'));}return true;}   // already editing an area: F / E switch between fill and erase
     const id=(runSheetCtl&&document.querySelector('.scrim.open')&&runSheetCtl.id)||selId;if(!id||mode!=='view')return false;
-    const r=S.estruns.find(x=>x.id===id);if(!r||r.widthMode==='manual'||r.widthMode==='line')return false;
+    const r=S.estruns.find(x=>x.id===id);if(!r)return false;
+    if(r.widthMode==='manual'||r.widthMode==='line'){toast(r.widthMode==='line'?'This run is a single line (linear feet only) — there’s no area to fill or erase':'This run has a typed size, so its area is size × length — there’s nothing to fill or erase. Switch it to Measured to paint it');return true;}
     if(runSheetCtl&&document.querySelector('.scrim.open')){try{runSheetCtl.ctl.close();}catch(e){}}runSheetCtl=null;
     startFillEdit(id);editFill=true;editTool=k==='e'?'erase':'add';brushHide();renderBar();toast(k==='e'?'Erase · click inside the area':'Fill · click inside the area');return true;}
   function recalibrateNote(){ // when scale changes, auto widths (widthFrac) stay valid; nothing to recompute
@@ -10394,7 +10431,7 @@ function viewEstMeasure(app){
     body.innerHTML=sec('Tools',[['V','Select / pan'],['M','Measure — check a length, nothing saved'],['K','Set or change the scale'],['R','Run'],['F','Fill'],['G','Grilles'],['T','Equipment']].concat(inst?[]:[['D','Access doors']]))
       +sec('Duct type',kinds.map((k,i)=>[String(i+1),DUCT_KINDS[k].label]))
       +sec('While measuring',[['Enter','Add the run / done'],['Type a number','Width in inches for this run or branch (after the first point) — the next click saves it'],['Esc','Finish and save, same as Enter'],['Backspace','Remove the last point'],['Shift','Hold for straight (0° / 45° / 90°)'],['Ctrl','Hold to place anywhere — no straight or run snapping']])
-      +sec('Picked markup',[['Click','Pick it to edit — fill, erase, branch, type, delete'],['Double-click','Properties'],['Shift / Ctrl click','Add or drop more picks'],['Ctrl A','Pick every run on the sheet'],['F / E','Fill / erase its area (paint bucket)'],['Delete','Delete it'],['Shift 1–4','Change its duct type'],['Ctrl C','Copy it'],['Ctrl Shift C','Copy the whole sheet, counts too'],['Ctrl V','Paste in place — on this or another sheet'],['Esc','Let go']])
+      +sec('Picked markup',[['Click','Pick it to edit — fill, erase, branch, type, delete'],['H','Hide it on the drawing to check what’s under it — still counted (H with nothing picked, or Shift+H, shows all)'],['Double-click','Properties'],['Shift / Ctrl click','Add or drop more picks'],['Ctrl A','Pick every run on the sheet'],['F / E','Fill / erase its area (paint bucket)'],['Delete','Delete it'],['Shift 1–4','Change its duct type'],['Ctrl C','Copy it'],['Ctrl Shift C','Copy the whole sheet, counts too'],['Ctrl V','Paste in place — on this or another sheet'],['Esc','Let go']])
       +sec('Painting (fill / erase)',[['Drag','Straight line from where you start'],['Ctrl drag','Paint or erase freely'],['B','Brush / bucket'],['+ / −','Brush size (it stays that size next time)'],['Enter or Esc','Save the area']])
       +sec('Access doors',[['Click','Add a door — click a door to move or remove it'],['Shift click','Take a door off'],['Ctrl Z','Undo the last door change']])
       +sec('Edit',[['Ctrl Z','Undo — deletes, pastes and type changes too'],['Ctrl Shift Z or Ctrl Y','Redo']])
@@ -10404,18 +10441,25 @@ function viewEstMeasure(app){
     {const tg=e.target,typ=tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable);
      if(PRO()&&!typ&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.querySelector('.scrim.open')){
        if((e.key==='y'||e.key==='Y')&&mode==='view'){e.preventDefault();dayToggle();return;}
+       if((e.key==='h'||e.key==='H')&&mode==='view'){e.preventDefault();
+        if(e.shiftKey){if(hideR.size){hideR.clear();refresh();toast('All runs shown');}return;}
+        const ids=[selId,...selX].filter(Boolean),gs=[...new Set(ids.map(id=>estGroupOf(S.estruns.find(x=>x.id===id)||{id})))].filter(Boolean);
+        if(gs.length){hideToggle(gs,true);toast(gs.length+' run'+(gs.length!==1?'s':'')+' hidden · Shift+H shows all');}
+        else if(hideR.size){hideR.clear();refresh();toast('All runs shown');}else toast('Pick a run, then H hides it');return;}
        if(dayOn){if(e.key==='ArrowRight'||e.key===']'){e.preventDefault();dayGo(dayN+1);return;}if(e.key==='ArrowLeft'||e.key==='['){e.preventDefault();dayGo(dayN-1);return;}
          if(e.key==='Escape'){e.preventDefault();dayToggle(false);return;}}}}
     if((e.ctrlKey||e.metaKey)&&((e.key==='z'||e.key==='Z')&&e.shiftKey||e.key==='y'||e.key==='Y')){if(mode==='filledit')return;e.preventDefault();redoLast();return;}
     if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoLast();return;}
-    {const tg1=e.target,ty1=tg1&&(tg1.tagName==='INPUT'||tg1.tagName==='TEXTAREA'||tg1.tagName==='SELECT'||tg1.isContentEditable);
+    {const tg1=e.target,numBox=tg1&&((tg1.tagName==='INPUT'&&(tg1.type==='number'||/^(decimal|numeric)$/.test(tg1.inputMode||'')||tg1.type==='checkbox'||tg1.type==='radio'))||tg1.tagName==='SELECT'),
+       ty1=tg1&&!((e.key==='f'||e.key==='F'||e.key==='e'||e.key==='E')&&numBox)&&(tg1.tagName==='INPUT'||tg1.tagName==='TEXTAREA'||tg1.tagName==='SELECT'||tg1.isContentEditable);   // F / E still work from a number box or a dropdown in the editor
+     if(!ty1&&numBox&&/^[fFeE]$/.test(e.key))tg1.blur();
      if(!ty1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='f'||e.key==='F'||e.key==='e'||e.key==='E')&&(!document.querySelector('.scrim.open')||runSheetCtl)&&keyEdit(e.key.toLowerCase())){e.preventDefault();return;}
      if(!ty1&&runSheetCtl&&document.querySelector('.scrim.open')&&mode==='view'&&(e.key==='Delete'||(e.shiftKey&&/^Digit[1-4]$/.test(e.code||''))||((e.ctrlKey||e.metaKey)&&/^[cCvV]$/.test(e.key)&&!String(window.getSelection&&window.getSelection()||'')))){const c=runSheetCtl.ctl;runSheetCtl=null;try{c.close();}catch(x){}document.querySelectorAll('.scrim.open').forEach(x=>x.classList.remove('open'));}}
     {const tg0=e.target,typ0=tg0&&(tg0.tagName==='INPUT'||tg0.tagName==='TEXTAREA'||tg0.isContentEditable);
      if(!typ0&&PRO()&&(e.ctrlKey||e.metaKey)&&!document.querySelector('.scrim.open')){
       if(e.key==='c'||e.key==='C'){if(window.getSelection&&String(window.getSelection()))return;e.preventDefault();copySel(e.shiftKey);return;}
       if(e.key==='v'||e.key==='V'){e.preventDefault();pasteClip();return;}
-      if((e.key==='a'||e.key==='A')&&mode==='view'){e.preventDefault();const rs=estRunsOf(d.id).filter(r=>!hideK.has(r.kind||'mps')),ms=[...new Set(rs.map(estGroupOf))].map(g=>(estRunMain(rs,g)||rs.find(r=>estGroupOf(r)===g)).id);
+      if((e.key==='a'||e.key==='A')&&mode==='view'){e.preventDefault();const rs=estRunsOf(d.id).filter(r=>!hideK.has(r.kind||'mps')&&!runHid(r)),ms=[...new Set(rs.map(estGroupOf))].map(g=>(estRunMain(rs,g)||rs.find(r=>estGroupOf(r)===g)).id);
         selNone();if(ms.length){selId=ms[0];ms.slice(1).forEach(x=>selX.add(x));}refresh();toast(ms.length?ms.length+' runs picked':'Nothing on this sheet');return;}}}
     // desktop shortcuts while measuring: Enter = Add run / Done, Esc = Finish / Cancel, Backspace = remove the last tap
     const tg=e.target,typing=tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable);
