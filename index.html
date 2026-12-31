@@ -6558,8 +6558,9 @@ function estJoinPlan(d,rs,only){const W=d.w||1,H=d.h||1,f=estFpp(d),sc=f>0?f:1,t
   const par={},fnd=g=>{while(par[g]!==g)g=par[g];return g;},uni=(a,b)=>{a=fnd(a);b=fnd(b);if(a!==b)par[b]=a;};
   rs.forEach(r=>{par[estGroupOf(r)]=estGroupOf(r);});
   const key=r=>(r.kind||'mps')+'|'+estRunTr(r)+'|'+(r.demo?1:0);
-  const edges=[];
+  const edges=[],nj=new Set((Array.isArray(d.noJoin)?d.noJoin:[]).map(String));   // pairs you said not to join: never suggested again
   lines.forEach(a=>{const L=P.get(a.id),ends=[L[0],L[L.length-1]];lines.forEach(b=>{if(a===b||estGroupOf(a)===estGroupOf(b)||key(a)!==key(b))return;
+    if(nj.has(estJoinPair(estGroupOf(a),estGroupOf(b))))return;
     if(ends.some(q=>near(q,b))){uni(estGroupOf(a),estGroupOf(b));edges.push([estGroupOf(a),estGroupOf(b)]);}});});
   const comp={};Object.keys(par).forEach(g=>{const c=fnd(g);(comp[c]=comp[c]||[]).push(g);});
   const len={};rs.forEach(r=>{const g=estGroupOf(r);len[g]=(len[g]||0)+estRunLenFt(r,d);});
@@ -6569,6 +6570,7 @@ function estJoinPlan(d,rs,only){const W=d.w||1,H=d.h||1,f=estFpp(d),sc=f>0?f:1,t
     comps.push({gs:gs.slice().sort((a,b)=>len[b]-len[a]),main,len,edges:edges.filter(e=>gs.indexOf(e[0])>=0)});
     rs.forEach(r=>{const g=estGroupOf(r);if(gs.indexOf(g)<0||g===main)return;after.push(Object.assign(JSON.parse(JSON.stringify(r)),{groupId:main,role:estIsFill(r)?(r.role||'fill'):'branch'}));});});
   return {after,n,comps};}
+const estJoinPair=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 // the groups of a connected set that reach the main through the pieces still in (leaving one out can cut others off)
 function estJoinReach(c,main,out){const seen=new Set([main]),st=[main];
   while(st.length){const g=st.pop();c.edges.forEach(([a,b])=>{const o=a===g?b:b===g?a:null;if(o&&!seen.has(o)&&!out.has(o)){seen.add(o);st.push(o);}});}
@@ -8815,7 +8817,7 @@ function viewEstMeasure(app){
     const lab=g=>{const m=estRunMain(rs,g)||rs.find(r=>estGroupOf(r)===g)||{};return (m.label||estGroupLabel(rs,m)||'Run');};
     const kc=g=>{const m=estRunMain(rs,g)||rs.find(r=>estGroupOf(r)===g)||{};return estKindOf(m).color;};
     const nJ=[...reach].filter(g=>g!==c.main).length;
-    jrEl.innerHTML=`<div class="tk-jrh"><b>Join connected</b><span>${joinRev.i+1} of ${joinRev.comps.length}</span><button type="button" class="tk-jrx" data-jr="stop" title="Stop (Esc) — nothing more is joined">✕</button></div>
+    jrEl.innerHTML=`<div class="tk-jrh"><b>Join connected</b><span>${joinRev.i+1} of ${joinRev.comps.length} · skipped or left out won't be asked again</span><button type="button" class="tk-jrx" data-jr="stop" title="Stop (Esc) — nothing more is joined">✕</button></div>
       <p class="tk-jrp">${nJ?`<b>${nJ}</b> run${nJ!==1?'s':''} would become branches of <b>${esc(lab(c.main))}</b>. Check the drawing: <span class="jm">green</span> is the main, <span class="jj">amber</span> joins it${c.out.size?', <span class="jo">gray</span> stays its own run':''}.`:`Nothing left to join into <b>${esc(lab(c.main))}</b> here.`}</p>
       <div class="tk-jrl">${c.gs.map(g=>{const st=g===c.main?'main':c.out.has(g)?'out':reach.has(g)?'join':'cut';
         return `<div class="tk-jrr ${st}" data-g="${g}"><i style="background:${kc(g)}"></i><b>${esc(lab(g))}</b><small>${ft1(c.len[g]||0)} lf</small>
@@ -8833,11 +8835,15 @@ function viewEstMeasure(app){
     const before=mv.map(histClone),after=mv.map(r=>Object.assign(JSON.parse(JSON.stringify(r)),{groupId:c.main,role:estIsFill(r)?(r.role||'fill'):'branch'}));
     // the new main keeps its own role; if it was a branch of nothing else, make sure it reads as a main
     putRuns(after);HIST.u.push({k:'edit',before,after:after.map(histClone),at:now()});HIST.r=[];return reach.size-1;}
+  /* what you turn down is remembered on the sheet: a skipped set, or a run left out of its main, is not suggested again */
+  function joinNo(c,all){const reach=estJoinReach(c,c.main,c.out),L=new Set(Array.isArray(d.noJoin)?d.noJoin:[]),n0=L.size;
+    c.edges.forEach(([a,b])=>{const ia=reach.has(a),ib=reach.has(b);if(all||ia!==ib)L.add(estJoinPair(a,b));});
+    if(L.size!==n0){d.noJoin=[...L];pPut('estdrawings',d).catch(()=>{});}}
   function joinAct(a){if(!joinRev)return;const c=joinCur();
     if(a==='stop'){joinEnd(true);return;}
-    if(a==='join'){joinRev.joined+=joinApply(c);joinRev.done++;}
-    else if(a==='skip')joinRev.skip++;
-    else if(a==='all'){for(let i=joinRev.i;i<joinRev.comps.length;i++){const ci=joinRev.comps[i];ci.out=ci.out||new Set();const live=new Set(estRunsOf(d.id).map(estGroupOf));ci.gs=ci.gs.filter(g=>live.has(g));if(ci.gs.length<2)continue;if(!live.has(ci.main))ci.main=ci.gs[0];joinRev.joined+=joinApply(ci);joinRev.done++;}joinEnd();return;}
+    if(a==='join'){joinNo(c,false);joinRev.joined+=joinApply(c);joinRev.done++;}
+    else if(a==='skip'){joinNo(c,true);joinRev.skip++;}
+    else if(a==='all'){for(let i=joinRev.i;i<joinRev.comps.length;i++){const ci=joinRev.comps[i];ci.out=ci.out||new Set();const live=new Set(estRunsOf(d.id).map(estGroupOf));ci.gs=ci.gs.filter(g=>live.has(g));if(ci.gs.length<2)continue;if(!live.has(ci.main))ci.main=ci.gs[0];joinNo(ci,false);joinRev.joined+=joinApply(ci);joinRev.done++;}joinEnd();return;}
     joinStep(joinRev.i+1);refresh();}
   function joinEnd(stopped){const r=joinRev;joinRev=null;jrEl.hidden=true;jrEl.innerHTML='';refresh();
     if(r)toast(r.joined?`${r.joined} run${r.joined!==1?'s':''} joined${r.skip?' · '+r.skip+' set'+(r.skip!==1?'s':'')+' skipped':''}${stopped?' · stopped':''} · Ctrl+Z undoes them one set at a time`:stopped?'Stopped — nothing joined':'Nothing joined');}
@@ -9268,7 +9274,7 @@ function viewEstMeasure(app){
     const nd=!inst&&d.cal&&per>0?estDoorsOf(d,per).length:0;
     const keepMk=(mk.querySelector('.tk-tblw')||{}).scrollTop||0;
     const jpN=estJoinPlan(d,rs).n;
-    mk.innerHTML=`<div class="tk-ph"><b>Markups</b><span>${selId?`<button type="button" class="btn sm" id="tkEdit" style="padding:3px 12px;min-height:0;font-size:12.5px;margin-right:8px">Edit${selX.size?' '+(1+selX.size):''}</button>`:''}${jpN?`<button type="button" class="linkbtn" id="tkJoin" title="Runs that touch a run of the same type become branches of it">Join ${jpN} connected</button> · `:''}${gs.length} run${gs.length!==1?'s':''}</span></div>
+    mk.innerHTML=`<div class="tk-ph"><b>Markups</b><span>${selId?`<button type="button" class="btn sm" id="tkEdit" style="padding:3px 12px;min-height:0;font-size:12.5px;margin-right:8px">Edit${selX.size?' '+(1+selX.size):''}</button>`:''}${jpN?`<button type="button" class="linkbtn" id="tkJoin" title="Runs that touch a run of the same type become branches of it">Join ${jpN} connected</button> · `:''}${Array.isArray(d.noJoin)&&d.noJoin.length?`<button type="button" class="linkbtn" id="tkJoinReset" style="font-size:12px;padding:0" title="Joins you skipped or left out on this sheet are not suggested — click to suggest them again">${d.noJoin.length} not joined ↺</button> · `:''}${gs.length} run${gs.length!==1?'s':''}</span></div>
       ${used.length?`<div class="tk-filt">${used.map(k=>`<button type="button" data-fk="${k}" class="${hideK.has(k)?'':'on'}"><i style="background:${DUCT_KINDS[k].color}"></i>${DUCT_KINDS[k].short}</button>`).join('')}</div>`:''}
       <div class="tk-tblw"><table class="tk-tbl"><thead><tr><th></th><th>Subject</th><th class="num">Size</th><th class="num">LF</th><th class="num">SF</th><th class="tk-altc" title="Check off as an Add alternate">Alt</th></tr></thead>
       <tbody>${rows||`<tr><td></td><td colspan="5" class="tk-empty">${d.cal?'Nothing measured on this sheet yet. Pick <b>Run</b> or <b>Fill</b> above.':'Set the scale to start measuring.'}</td></tr>`}</tbody></table>
@@ -9313,7 +9319,8 @@ function viewEstMeasure(app){
         mkAnchor=id;mkSub=tr.classList.contains('sub');mk.querySelectorAll('.tk-mr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');selX.clear();selId=id;focusRun(id,!tr.classList.contains('sub'),true);renderBar();winBox(true);refreshHead();};tr.ondblclick=()=>runSheet(tr.dataset.mr,tr.classList.contains('sub'));});
     winBox(false);
     {const eb=mk.querySelector('#tkEdit');if(eb)eb.onclick=ev=>{ev.stopPropagation();openEdit();};}
-    {const jb=mk.querySelector('#tkJoin');if(jb)jb.onclick=()=>joinStart();}
+    {const jb=mk.querySelector('#tkJoin');if(jb)jb.onclick=()=>joinStart();
+     const jr=mk.querySelector('#tkJoinReset');if(jr)jr.onclick=()=>{delete d.noJoin;pPut('estdrawings',d).catch(()=>{});refresh();toast('Skipped joins will be suggested again');};}
     // status bar
     st.innerHTML=`<button type="button" class="tk-sb" id="tkSc" title="Change the scale">${I.ruler}<span>${d.cal?esc(estScaleLabel(d)):'No scale'}</span></button>
       <button type="button" class="tk-sb tk-st${d.done==='done'?' on':''}" id="tkStDone" title="Mark this sheet taken off">✓ DONE</button><button type="button" class="tk-sb tk-st nd${d.done==='none'?' on':''}" id="tkStNone" title="Nothing to take off on this sheet">NO DUCT</button><button type="button" class="tk-sb" id="tkNext" title="Next sheet not marked (N)">NEXT ›</button><button type="button" class="tk-sb tk-rep${estRep(d)>1?' on':''}" id="tkRep" title="Typical sheet: count everything on it more than once (identical floors)">×${estRep(d)}</button>
