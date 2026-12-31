@@ -4582,7 +4582,7 @@ function estStdDiff(a,b,path,out){path=path||[];out=out||[];
   if(isO(a)&&isO(b)){[...new Set(Object.keys(b).concat(Object.keys(a)))].forEach(k=>estStdDiff(a[k],b[k],path.concat([k]),out));return out;}
   if(typeof a==='number'&&typeof b==='number'){if(Math.abs(a-b)>1e-9)out.push({path,a,b});return out;}
   if(JSON.stringify(a)!==JSON.stringify(b))out.push({path,a,b});return out;}
-function estStdDiffLabel(d,T){const P=d.path,W={hrPerLf:'hours per lf',hrPerSf:'hours per sf',hrPerBranch:'hours per branch',lfPerDoor:'access door every ___ ft',hrPerGrille:'hours per grille',hrPerTu:'hours per equipment item',
+function estStdDiffLabel(d,T){const P=d.path;{const j=P.map(q=>typeof q==='object'?q.v:q).join('/');if(j==='inst/mat/wt/dhpl')return 'Demo · hours per lb of metal (weight pricing)';if(j==='inst/mat/wt/kH')return 'Install · weight hours ×';}const W={hrPerLf:'hours per lf',hrPerSf:'hours per sf',hrPerBranch:'hours per branch',lfPerDoor:'access door every ___ ft',hrPerGrille:'hours per grille',hrPerTu:'hours per equipment item',
     wideIn:'wide duct over (in)',wideF:'wide duct ×',narrowIn:'narrow duct under (in)',narrowF:'narrow duct ×',zoneHr:'hours per zone',contingency:'contingency %',crew:'crew size',dayHr:'hours per day',hr:'hours',name:'name',group:'group',label:'name',f:'×',
     allowList:'allowances list',hard:'hard lid ceiling ×',lift:'from a lift ×',max:'up to (lb)',seam:'seam allowance (in)',depth:'assumed depth (in)',extra:'fittings, hangers & sealant %',tax:'sales tax %',price:'price',gauges:'gauge',wt:'weight',mount:'mounting',ceil:'ceiling',acc:'access',styles:'grille style',type:'',bands:'',heightF:'height',equip:'',conds:'condition'};
   const G={gen:'General',cnt:'Grille & equipment time',inst:'Install build-up',cbuild:'Cleaning build-up'},parts=[];
@@ -9050,10 +9050,16 @@ function viewEstMeasure(app){
           ${cap?`<tr class="tot r"><td>Crew days (${D0.crew} × ${D0.dayHr} h)</td><td class="n">${f1(F.t0/cap)}</td><td class="n">${f1(F.total/cap)}</td></tr>`:''}</tbody></table>
           <p class="cl-note" style="margin:6px 0 0;font-size:12px">Rates are the ones this job is priced with now (conditions not included). Nothing else on the job changes: quantities, sizes, conditions and the company standards stay as they are unless you tick a company figure below.</p>`;}
       bd.querySelector('#uRes').innerHTML=`${FX?Object.keys(FX).map(c=>`${c==='demo'?'Demo':c==='gr'?'Grilles':c} <b>×${FX[c].toFixed(3)}</b> (${pc(FX[c])}) · `).join(''):''}${cats.length?`ticked categories <b>×${F.K.toFixed(3)}</b> (${pc(F.K)})`:'nothing else scaled'} → job comes to <b>${f1(F.total)} h</b> (was ${f1(F.t0)} h).${F.K<0.4||F.K>2.5?' <span style="color:#b45309">That’s a big change for these categories.</span>':''}`;
-      const N1=estStdNorm(estStdScaled(co,F.K));
-      D=estStdDiff(N0,N1).filter(d=>typeof d.a==='number'&&typeof d.b==='number').filter(okG).filter(d=>cats.indexOf(estStdCatOf(d.path,inst))>=0);
+      /* company figures: the ticked categories by the shared factor, and each category you typed hours for (demo, grilles…) by its own */
+      /* company figures: the ticked categories by the shared factor, and each category you typed hours for (demo, grilles…) by its own.
+         Figures still at the app's starting value aren't stored in the company doc, so the filled-in standards are scaled too — only figures that truly moved by the factor are offered */
+      const num=d=>typeof d.a==='number'&&typeof d.b==='number'&&d.a>0,N1=estStdNorm(estStdScaled(co,F.K));D=[];
+      const addD=(k,catOk)=>{if(!(Math.abs(k-1)>1e-6))return;[estStdNorm(estStdScaled(co,k)),estStdNorm(estStdScaled(N0,k))].forEach(Nk=>
+        estStdDiff(N0,Nk).filter(num).filter(okG).filter(d=>catOk(estStdCatOf(d.path,inst))&&Math.abs(d.b-d.a*k)<=Math.max(1e-6,d.a*k*0.002)).forEach(d=>{const id=JSON.stringify(d.path);if(!D.some(x=>JSON.stringify(x.path)===id))D.push(Object.assign(d,{N:Nk}));}));};
+      addD(F.K,c=>cats.indexOf(c)>=0);
+      if(FX)Object.keys(FX).forEach(c=>addD(FX[c],x=>x===c));
       const keep=new Set([...bd.querySelectorAll('[data-ci]:checked')].map(x=>x.dataset.cp));
-      bd.querySelector('#uCo').innerHTML=D.length?D.map((d,i)=>{const id=JSON.stringify(d.path);return `<label class="coch"><input type="checkbox" data-ci="${i}" data-cp="${esc(id)}"${keep.has(id)?' checked':''}><span class="coch-l">${esc(estStdDiffLabel(d,N1))}</span><span class="coch-v">${esc(estStdDiffVal(d.a))} → <b>${esc(estStdDiffVal(d.b))}</b></span></label>`;}).join(''):'<p class="cl-note">No company hour figures in those categories (fine-tuned rates come from your finished jobs).</p>';
+      bd.querySelector('#uCo').innerHTML=D.length?D.map((d,i)=>{const id=JSON.stringify(d.path);return `<label class="coch"><input type="checkbox" data-ci="${i}" data-cp="${esc(id)}"${keep.has(id)?' checked':''}><span class="coch-l">${esc(estStdDiffLabel(d,d.N||N1))}</span><span class="coch-v">${esc(estStdDiffVal(d.a))} → <b>${esc(estStdDiffVal(d.b))}</b></span></label>`;}).join(''):'<p class="cl-note">No company hour figures in those categories (fine-tuned rates come from your finished jobs).</p>';
       bd.querySelectorAll('[data-ci]').forEach(x=>x.onchange=lab);lab();};
     const lab=()=>{const n=bd.querySelectorAll('[data-ci]:checked').length;ft.querySelector('#uGo').textContent=n?`This job + ${n} company figure${n>1?'s':''}`:'Use on this job';};
     bd.querySelectorAll('[data-uc]').forEach(x=>x.onchange=upd);upd();
